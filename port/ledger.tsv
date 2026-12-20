@@ -1,5 +1,6 @@
 path	status	note
 .cursor-plugin/plugin.json	removed	Cursor plugin manifest. apstack installs with npx skills add, which reads only skill folders.
+.github/workflows/checks.yml	added	Runs the port checks and their tests on every PR and on main.
 .gitignore	unported	
 CREDITS.md	added	Credit to Lauren Tan and upstream pstack at the pinned commit.
 DESIGN.md	added	The agreed apstack design.
