@@ -1,0 +1,48 @@
+name	pattern	source
+`Task`	`Task`|\bTask (tool|subagent|call)	upstream TERMS
+`AskQuestion`	AskQuestion	upstream TERMS
+todolist	(?i)\btodo ?list\b	upstream TERMS
+generalPurpose	generalPurpose	upstream TERMS
+poteto-agent	poteto-agent	upstream TERMS
+comment-sicko	comment-sicko	upstream TERMS
+`readonly: true`	readonly: (true|false)|readonly/Ask	upstream TERMS
+`environment: "cloud"`	environment: "(cloud|local)"	upstream TERMS
+cloud_base_branch	cloud_base_branch	upstream TERMS
+`run_in_background: true`	run_in_background	upstream TERMS
+`resume`	`resume`	upstream TERMS
+`file_attachments`	file_attachments	upstream TERMS
+claude-	\bclaude-[a-z]+-\d	upstream TERMS
+grok-	\bgrok-\d	upstream TERMS
+gpt-	\bgpt-\d	upstream TERMS
+inherit-parent	inherit-parent	upstream TERMS
+pstack-models.mdc	pstack-models\.mdc	upstream TERMS
+.cursor/skills/	\.cursor/skills	upstream TERMS
+~/.cursor/plugins/	\.cursor/plugins|\.cursor-plugin	upstream TERMS
+.cursor/rules/	\.cursor/rules|always-applied rule	upstream TERMS
+agent-transcripts	agent-transcripts|\.cursor/projects	upstream TERMS
+Cursor-only features	Bugbot|Cursor [Aa]utomation|cursor\.(sh|com)/automations|[Cc]loud [Aa]gent|built-in PR tool	upstream TERMS
+skill by bold name	the \*\*{skill}\*\* skill	upstream ROUTE_KEY
+skill by slash command	`/{skill}`	upstream ROUTE_KEY
+pstack	(?i)\bpstack\b	DESIGN.md: the product name becomes apstack
+Cursor	(?i)\bcursor\b	DESIGN.md
+Claude	(?i)\bclaude\b	DESIGN.md: Claude Code
+Codex	(?i)\bcodex\b	DESIGN.md
+Grok	(?i)\bgrok\b	DESIGN.md: Grok Build
+Gemini	(?i)\bgemini\b	DESIGN.md
+Orca	(?i)\borca\b	DESIGN.md
+T3 Code	(?i)\bt3 ?code\b	DESIGN.md
+GitHub	(?i)\bgithub\b	DESIGN.md: GitHub forge adapter
+gh	`gh`|\bgh (api|auth|issue|pr|release|repo|run|search|workflow)\b	DESIGN.md: GitHub forge adapter
+model family	(?i)\b(opus|sonnet|haiku|fable|gpt|openai|anthropic)\b	DESIGN.md: model-specific rules become role rules
+Slack	\bSlack\b	upstream text
+Linear	\bLinear\b	upstream text
+Tailscale	(?i)\btailscale\b	upstream text
+Origin	\bOrigin\b|\borigin pr\b	upstream text: forge CLI
+Graphite	\bGraphite\b|`gt`	upstream text: forge CLI
+Pele	\bPele\b	upstream text: renders a visual
+cursor-team-kit skills	\b(cursor-team-kit|control-ui|control-cli|deslop)\b	upstream text: drive a UI, drive a CLI, code cleanup pass
+xcrun	\b(xcrun|simctl)\b	upstream text: app-data cleanup
+Agents Window	(?i)\bagents window\b	upstream text
+SendToUser	SendToUser	upstream text
+TodoWrite	TodoWrite	upstream text
+AskUserQuestion	AskUserQuestion	upstream text
