@@ -33,6 +33,7 @@ docs/guide/10-recipes-and-pitfalls.md	unported
 docs/guide/README.md	unported	
 docs/harness/claude-code.md	unported	
 plugin.json	unported	Kept. Vendor-neutral manifest and the home of the apstack version string (0.15.51-aN). Port it with the README.
+port/README.md	added	How to port a file and record its exceptions.
 port/adapters-and-sheets.tsv	added	Adapter and sheet files that may name tools. Check A skips them.
 port/allowed-names.tsv	added	Rules that let a match of one ban through check A.
 port/banned-names.tsv	added	Names that core text must not contain. Read by checks A and B.
