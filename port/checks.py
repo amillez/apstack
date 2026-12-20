@@ -10,9 +10,9 @@ A  banned names: a core file whose status is ported, verbatim or added names no 
    tool, product or bot. Spans that match port/allowed-names.tsv do not count. A line
    recorded in port/name-exceptions.tsv may hold the one name its row allows.
 B  1:1 diff: a file that came from vendor keeps its vendor mode. An unported or verbatim
-   file equals its vendor source. In a ported file, every removed nonblank vendor line holds
-   a banned name, and no hunk adds more nonblank lines than it removes, unless
-   port/hunk-exceptions.tsv records that exact hunk.
+   file equals its vendor source. A ported file differs from it in text hunks. In each hunk,
+   every removed nonblank vendor line holds a banned name, and the hunk adds no more nonblank
+   lines than it removes, unless port/hunk-exceptions.tsv records that exact hunk.
 C  ledger completeness: every file on main and every vendor file is accounted for exactly
    once, every file on main is a regular file, each kind sits where it belongs, and only the
    areas DESIGN.md defers are deferred.
@@ -70,10 +70,13 @@ Entry = namedtuple("Entry", "mode blob")
 Hunk = namedtuple("Hunk", "lines digest removed added")
 
 
-def git(*args, ok_codes=(0,)):
-    proc = subprocess.run(["git", *args], capture_output=True, encoding="utf-8", errors="replace")
+def git(*args, ok_codes=(0,), raw=False):
+    """Run git. Output is decoded by hand, because text mode would turn a carriage return into a newline."""
+    proc = subprocess.run(["git", *args], capture_output=True)
     if proc.returncode not in ok_codes:
-        sys.exit(f"git {' '.join(args)} failed: {proc.stderr.strip()}")
+        sys.exit(f"git {' '.join(args)} failed: {proc.stderr.decode('utf-8', 'replace').strip()}")
+    if not raw:
+        proc.stdout = proc.stdout.decode("utf-8", "replace")
     return proc
 
 
@@ -131,6 +134,14 @@ class Repo:
 
     def text(self, blob):
         return git("cat-file", "blob", blob).stdout
+
+    def is_text(self, blob):
+        data = git("cat-file", "blob", blob, raw=True).stdout
+        try:
+            data.decode("utf-8")
+        except UnicodeDecodeError:
+            return False
+        return b"\0" not in data
 
     def _table(self, path, columns):
         if path not in self.main:
@@ -226,7 +237,7 @@ class Repo:
             match = HUNK.match(line)
             if match:
                 found.append((f"{match[1]},{match[2] if match[2] is not None else 1}", []))
-            elif found and line.startswith(("-", "+")):
+            elif found and line.startswith(("-", "+", "\\")):
                 found[-1][1].append(line)
         return [Hunk(lines, digest("\n".join(body)), [b[1:] for b in body if b[0] == "-"],
                      [b[1:] for b in body if b[0] == "+"]) for lines, body in found]
@@ -240,6 +251,8 @@ def check_a(repo):
         entry = repo.main.get(row.path)
         if row.status not in SCANNED or row.kind != "core" or entry is None or entry.mode not in REGULAR_MODES:
             continue
+        if not repo.is_text(entry.blob):
+            problems.append(f"{row.path}: not UTF-8 text. Core files hold text only.")
         for number, line in enumerate(lines_of(repo.text(entry.blob)), start=1):
             for name in repo.names_in(line):
                 key = (row.path, name, digest(line))
@@ -276,7 +289,10 @@ def check_b(repo):
         if mine.blob == theirs.blob:
             problems.append(f"{row.path}: ported but equal to {vendor}. Mark it verbatim.")
             continue
-        for hunk in repo.hunks(theirs.blob, mine.blob):
+        hunks = repo.hunks(theirs.blob, mine.blob)
+        if not hunks:
+            problems.append(f"{row.path}: differs from {vendor}, but git finds no text hunks in it. Check for binary content.")
+        for hunk in hunks:
             key = (row.path, hunk.lines, hunk.digest)
             if key in excepted:
                 used.add(key)
