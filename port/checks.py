@@ -7,7 +7,8 @@
 The checks read the Git index, so stage your changes before you run them.
 
 A  banned names: a core file whose status is ported, verbatim or added is UTF-8 text and
-   names no banned tool, product or bot. Spans that match port/allowed-names.tsv do not count.
+   names no banned tool, product or bot. A match of a ban does not count when a rule in
+   port/allowed-names.tsv for that ban matches a span of the line that covers it.
    A line recorded in port/name-exceptions.tsv may hold the one name its row allows. A file
    is core unless port/adapters-and-sheets.tsv declares it or it is repo metadata.
 B  1:1 diff: a file that came from vendor keeps its vendor mode. Its vendor source is its
@@ -113,8 +114,12 @@ class Repo:
         self.name_exceptions = self._table(NAME_EXCEPTIONS, ["path", "name", "digest", "reason"])
         self.base = self._snapshot()
         self.vendor = self._tree(self.base) if self.base else {}
-        self.allowed = [pattern for _, pattern in self._patterns(ALLOWED)]
-        self.banned = self._patterns(BANNED)
+        self.banned = [(row.name, row.pattern) for row in self._patterns(BANNED, ["name", "pattern", "source"])]
+        self.allowed = {}
+        for row in self._patterns(ALLOWED, ["name", "ban", "pattern", "source"]):
+            if row.ban not in dict(self.banned):
+                self.problems.append(f"{ALLOWED}:{row.number}: {row.name} names ban {row.ban!r}, which is not in {BANNED}")
+            self.allowed.setdefault(row.ban, []).append(row.pattern)
         self.moved = self._moves()
         self.covered = {source: destination for destination, source in self.moved.items()}
         self.kinds = self._kinds()
@@ -167,17 +172,18 @@ class Repo:
             rows.append(Row(number, *fields))
         return rows
 
-    def _patterns(self, path):
+    def _patterns(self, path, columns):
+        """The rows of a name table, with `pattern` compiled and {skill} standing for any skill name."""
         skills = sorted({p.split("/")[1] for p in {*self.main, *self.vendor}
                          if re.fullmatch(r"skills/[^/]+/SKILL\.md", p)})
         skill = "(?:" + "|".join(map(re.escape, skills)) + ")"
-        patterns = []
-        for row in self._table(path, ["name", "pattern", "source"]):
+        rows = []
+        for row in self._table(path, columns):
             try:
-                patterns.append((row.name, re.compile(row.pattern.replace("{skill}", skill))))
+                rows.append(row._replace(pattern=re.compile(row.pattern.replace("{skill}", skill))))
             except re.error as error:
                 self.problems.append(f"{path}:{row.number}: bad pattern for {row.name}: {error}")
-        return patterns
+        return rows
 
     def _snapshot(self):
         if SNAPSHOT not in self.main:
@@ -279,9 +285,14 @@ class Repo:
                     self.problems.append(f"{path}:{row.number}: exception needs a reason")
 
     def names_in(self, line):
-        for pattern in self.allowed:
-            line = pattern.sub(lambda match: " " * len(match[0]), line)
-        return [name for name, pattern in self.banned if pattern.search(line)]
+        """Bans with a match in `line` that no allow rule for that ban covers."""
+        found = []
+        for name, pattern in self.banned:
+            allowed = [match.span() for rule in self.allowed.get(name, []) for match in rule.finditer(line)]
+            if any(not any(start <= match.start() and match.end() <= end for start, end in allowed)
+                   for match in pattern.finditer(line)):
+                found.append(name)
+        return found
 
     def hunks(self, old_blob, new_blob):
         diff = git("diff", "-U0", "--no-color", "--no-ext-diff", "--diff-algorithm=myers", old_blob, new_blob).stdout

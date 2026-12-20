@@ -36,11 +36,13 @@ skill by slash command\t`/{skill}`\ttest
 GitHub\t(?i)\\bgithub\ttest
 """
 
+ALLOW_RELEASE = "name\tban\tpattern\tsource\nTLA+ release\tGitHub\thttps://github\\.com/tlaplus/tlaplus/releases/\\S+\ttest\n"
+
 MOVES = "source\tdestination\treason\nskills/setup-pstack/\tskills/setup-apstack/\ttest\n"
 
 TABLES = {
     "port/adapters-and-sheets.tsv": "path\tkind\treason\n",
-    "port/allowed-names.tsv": "name\tpattern\tsource\n",
+    "port/allowed-names.tsv": "name\tban\tpattern\tsource\n",
     "port/banned-names.tsv": BANNED,
     "port/hunk-exceptions.tsv": "path\tvendor_lines\tdigest\treason\n",
     "port/moves.tsv": MOVES,
@@ -203,20 +205,22 @@ class CheckATest(CheckTest):
         self.repo.write("notes.md", "Move the cursor to the end of the line, then open Cursor.\n")
         self.assertFails("a", "notes.md:1: banned name Cursor", "port/name-exceptions.tsv:2: no line of notes.md")
 
-    def test_allowed_names_table_masks_an_approved_dependency_url(self):
+    def test_allow_rule_lets_its_ban_through_an_approved_url(self):
         # Review finding 7.
-        self.repo.write("port/allowed-names.tsv",
-                        "name\tpattern\tsource\nTLA+ release\thttps://github\\.com/tlaplus/tlaplus/releases/\\S+\ttest\n")
+        self.repo.write("port/allowed-names.tsv", ALLOW_RELEASE)
         self.repo.write("notes.md", "Download https://github.com/tlaplus/tlaplus/releases/v1/tla2tools.jar first.\n")
         self.repo.mark("notes.md", "added", "notes")
         self.assertPasses("a")
         self.repo.write("notes.md", "Download https://github.com/other/tool first.\n")
         self.assertFails("a", "notes.md:1: banned name GitHub")
 
+    def test_allow_rule_must_name_a_ban(self):
+        self.repo.write("port/allowed-names.tsv", ALLOW_RELEASE.replace("\tGitHub\t", "\tGitLab\t"))
+        self.assertFails("a", "port/allowed-names.tsv:2: TLA+ release names ban 'GitLab'")
+
     def test_allow_rule_does_not_hide_another_ban_inside_its_match(self):
         # Round 2 review: the release URL pattern absorbed a query parameter that names Cursor.
-        self.repo.write("port/allowed-names.tsv",
-                        "name\tpattern\tsource\nTLA+ release\thttps://github\\.com/tlaplus/tlaplus/releases/\\S+\ttest\n")
+        self.repo.write("port/allowed-names.tsv", ALLOW_RELEASE)
         self.repo.write("notes.md", "Download https://github.com/tlaplus/tlaplus/releases/v1/tla2tools.jar?next=https://cursor.com\n")
         self.repo.mark("notes.md", "added", "notes")
         self.assertFails("a", "notes.md:1: banned name Cursor")
@@ -331,6 +335,17 @@ class ProductionTableTest(CheckTest):
             with self.subTest(line=line):
                 self.repo.write("notes.md", line + "\n")
                 self.assertPasses("a")
+
+    def test_statechart_dependency_line_passes_with_a_name_exception(self):
+        # Round 2 review: the real TLA+ download line fails as GitHub until a row records it.
+        line = next(line for line in (HERE.parent / "skills/statechart/scripts/run.ts").read_text().splitlines()
+                    if "tla2tools.jar,checksum" in line)
+        self.repo.write("notes.md", line + "\n")
+        self.assertFails("a", "notes.md:1: banned name GitHub")
+        digest = hashlib.sha256(line.encode()).hexdigest()[:12]
+        self.repo.write("port/name-exceptions.tsv",
+                        f"path\tname\tdigest\treason\nnotes.md\tGitHub\t{digest}\tPinned TLA+ download.\n")
+        self.assertPasses("a")
 
     def test_allowed_name_does_not_hide_a_route_through_a_skill_of_that_name(self):
         # Round 2 review: the git allow pattern erased the bold skill route to a skill named git.
