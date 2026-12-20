@@ -18,7 +18,7 @@ apstack, short for "abstract pstack", is a 1:1 port of the pstack plugin. Its co
 
 ## How a name leaves the core text
 
-Core text names no tool, product, or bot except `git`. A name leaves the text in one of three ways.
+Core text names no tool, product, or bot outside [Names that stay in core](#names-that-stay-in-core). A name leaves the text in one of three ways.
 
 1. Plain wording covers what every harness does with its own tools, such as "ask the user", "keep a task list", and "write a skill".
 2. A facts sheet per harness covers what an agent cannot guess: the transcript location, the skill folders, the slash-only marker, and app-data cleanup. Sheets ship for Claude Code, Codex, Grok Build, and Gemini. Setup writes a sheet for any other harness. The running agent picks its own sheet. A user's sheet wins over a shipped one.
@@ -64,6 +64,8 @@ These names stay in the core text:
 - The TLA+ and Lean toolchain of the `statechart` skill and the formal verification skills.
 - `jq` and `rg` as script dependencies.
 
+`port/allowed-names.tsv` holds this list as patterns, and the banned-name check reads it.
+
 ### Model rules become role rules
 
 A rule written for one model becomes a rule for a role. For example, an "escalation" role runs only when the user names it or after two failed default runs. Effort is free text that apstack passes through unchanged.
@@ -91,7 +93,7 @@ One skill runs another with one fixed wording: read the sibling `SKILL.md` and f
 
 ## Upkeep
 
-- Upstream sits on the `vendor` branch. Each sync is a merge into `main`.
+- Upstream sits on the `vendor` branch. Each sync is a merge into `main` that lands as a merge commit, never a squash or a rebase, so the next sync keeps the ancestry.
 - A version is upstream's version plus a counter, such as `0.15.51-a1`.
 - Presets and sheets carry the label "unproven" until each has run a real task.
 
