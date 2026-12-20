@@ -22,6 +22,13 @@ Start a worker with the `Task` tool.
 Write the failing test first.
 """
 
+SETUP = """# Setup
+
+Read ~/.cursor/rules first.
+
+Ask before you write a file.
+"""
+
 BANNED = """name\tpattern\tsource
 `Task`\t`Task`\ttest
 Cursor\t(?i)\\bcursor\\b\ttest
@@ -44,6 +51,7 @@ LEDGER = {
     "port/vendor-snapshot": ("added", "meta", "", "snapshot"),
     "skills/demo/SKILL.md": ("unported", "core", "", ""),
     "skills/make-bot-ui/SKILL.md": ("unported", "core", "", ""),
+    "skills/setup-pstack/SKILL.md": ("unported", "core", "", ""),
     "skills/setup-apstack/sheets/demo.md": ("unported", "sheet", "", ""),
     **{path: ("added", "meta", "", "table") for path in TABLES},
 }
@@ -85,6 +93,7 @@ class Fixture(GitRepo):
         self.write("README.md", "Read the guide.\n")
         self.write("docs/old.md", "Old page.\n")
         self.write("skills/make-bot-ui/SKILL.md", "Drive the bot UI.\n")
+        self.write("skills/setup-pstack/SKILL.md", SETUP)
         self.write("skills/setup-apstack/sheets/demo.md", "Transcripts live in the app folder.\n")
         self.commit("vendor: upstream")
         self.git("branch", "vendor")
@@ -197,6 +206,14 @@ class CheckATest(CheckTest):
         self.repo.write("notes.md", "Download https://github.com/other/tool first.\n")
         self.assertFails("a", "notes.md:1: banned name GitHub")
 
+    def test_allow_rule_does_not_hide_another_ban_inside_its_match(self):
+        # Round 2 review: the release URL pattern absorbed a query parameter that names Cursor.
+        self.repo.write("port/allowed-names.tsv",
+                        "name\tpattern\tsource\nTLA+ release\thttps://github\\.com/tlaplus/tlaplus/releases/\\S+\ttest\n")
+        self.repo.write("notes.md", "Download https://github.com/tlaplus/tlaplus/releases/v1/tla2tools.jar?next=https://cursor.com\n")
+        self.repo.mark("notes.md", "added", "notes")
+        self.assertFails("a", "notes.md:1: banned name Cursor")
+
     def test_invalid_banned_table_fails_even_when_only_check_a_runs(self):
         # Review finding 8.
         self.repo.write("port/banned-names.tsv", BANNED.replace("(?i)\\bcursor\\b", "(?i)\\bcursor\\b("))
@@ -221,6 +238,34 @@ class CheckATest(CheckTest):
         self.repo.mark("skills/demo/adapters/forge.md", "added", "forge", kind="adapter")
         self.assertFails("c", "skills/demo/adapters/forge.md is kind adapter, which only lives under skills/setup-apstack/adapters/")
 
+    def test_relabelled_core_files_under_the_setup_folders_are_scanned(self):
+        # Round 2 review: a kind cell exempted any file under the adapter and sheet folders.
+        for path, kind in [("skills/setup-apstack/adapters/internal/core.md", "adapter"),
+                           ("skills/setup-apstack/sheets/internal/core.md", "sheet")]:
+            self.repo.write(path, "For all general instructions, open the Cursor settings.\n")
+            self.repo.mark(path, "added", "Fixture.", kind=kind)
+        self.assertFails("a", "skills/setup-apstack/adapters/internal/core.md:1: banned name Cursor",
+                         "skills/setup-apstack/sheets/internal/core.md:1: banned name Cursor")
+
+    def test_core_file_must_be_text(self):
+        # Round 2 review: a NUL byte made git treat a file as binary.
+        self.repo.write("notes.md", "Open the settings.\n\0")
+        self.repo.mark("notes.md", "added", "notes")
+        self.assertFails("a", "notes.md: not UTF-8 text. Core files hold text only.")
+        self.repo.write("notes.md", "Open the settings.\n")
+        self.assertPasses("a")
+
+    def test_name_exception_covers_one_occurrence(self):
+        # Round 2 review: one row allowed any number of identical lines.
+        line = "Move the cursor to the end of the line."
+        row = f"notes.md\tCursor\t{hashlib.sha256(line.encode()).hexdigest()[:12]}\tThe text cursor, not the editor.\n"
+        self.repo.write("notes.md", (line + "\n") * 2)
+        self.repo.mark("notes.md", "added", "notes")
+        self.repo.write("port/name-exceptions.tsv", "path\tname\tdigest\treason\n" + row)
+        self.assertFails("a", "notes.md:2: banned name Cursor")
+        self.repo.write("port/name-exceptions.tsv", "path\tname\tdigest\treason\n" + row * 2)
+        self.assertPasses("a")
+
 
 class ProductionTableTest(CheckTest):
     """Check A against the real port/banned-names.tsv. Review findings 1 and 13."""
@@ -242,6 +287,7 @@ class ProductionTableTest(CheckTest):
         "Spawn it with `run_in_background: true`.",
         "Post the summary to Slack.",
         "Run the **demo** skill.",
+        "Run `/demo now`.",
     ]
     NEUTRAL_LINES = [
         "Start a subagent.",
@@ -271,6 +317,13 @@ class ProductionTableTest(CheckTest):
             with self.subTest(line=line):
                 self.repo.write("notes.md", line + "\n")
                 self.assertPasses("a")
+
+    def test_allowed_name_does_not_hide_a_route_through_a_skill_of_that_name(self):
+        # Round 2 review: the git allow pattern erased the bold skill route to a skill named git.
+        self.repo.write("skills/git/SKILL.md", "Run git status.\n")
+        self.repo.mark("skills/git/SKILL.md", "added", "Fixture.")
+        self.repo.write("notes.md", "Run the **git** skill.\n")
+        self.assertFails("a", "notes.md:1: banned name skill by bold name")
 
 
 class CheckBTest(CheckTest):
@@ -382,6 +435,45 @@ class CheckBTest(CheckTest):
         self.repo.mark("skills/demo/SKILL.md", "unported")
         self.assertPasses("b")
 
+    def test_changed_file_with_no_text_hunks_fails(self):
+        # Round 2 review: one NUL byte hid an unrelated rewrite from check B.
+        text = SKILL.replace("Start a worker with the `Task` tool.", "Start a subagent.")
+        self.repo.write("skills/demo/SKILL.md", text.replace("Write the failing test first.", "Ship every change without a test.") + "\0")
+        self.assertFails("b", "skills/demo/SKILL.md: differs from vendor, but git finds no text hunks in it")
+
+    def test_exception_digest_covers_line_endings(self):
+        # Round 2 review note: the digest ignored the end-of-file marker and carriage returns.
+        text = SKILL.replace("Start a worker with the `Task` tool.", "Start a subagent.").replace(
+            "Write the failing test first.", "Write tests.")
+        self.repo.write("skills/demo/SKILL.md", text)
+        self.repo.exception("skills/demo/SKILL.md", "9,1", "Fix a typo")
+        self.assertPasses("b")
+        self.repo.write("skills/demo/SKILL.md", text.rstrip("\n"))
+        self.assertFails("b", "skills/demo/SKILL.md: hunk at vendor lines 9,1")
+        self.repo.write("skills/demo/SKILL.md", text.replace("Write tests.\n", "Write tests.\r\n"))
+        self.assertFails("b", "skills/demo/SKILL.md: hunk at vendor lines 9,1")
+
+    def test_unrelated_vendor_source_cannot_make_a_replacement_verbatim(self):
+        # Round 2 review: two files swapped content and claimed each other as source.
+        self.repo.mark("skills/demo/SKILL.md", "unported")
+        self.repo.write("README.md", "Old page.\n")
+        self.repo.write("docs/old.md", "Read the guide.\n")
+        self.repo.mark("README.md", "verbatim", source="docs/old.md")
+        self.repo.mark("docs/old.md", "verbatim", source="README.md")
+        code, out = self.repo.run()
+        self.assertEqual(code, 1, out)
+        self.assertIn("README.md", out)
+
+    def test_pending_vendor_merge_passes_before_commit(self):
+        # Round 2 review: a resolved, staged vendor merge failed the snapshot check.
+        self.update_vendor()
+        self.repo.git("merge", "-q", "--no-ff", "--no-commit", "vendor")
+        self.repo.write("port/vendor-snapshot", self.repo.git("rev-parse", "MERGE_HEAD"))
+        code, out = self.repo.run()
+        self.assertEqual(code, 0, out)
+        self.repo.write("README.md", "Read the guide.\n")
+        self.assertFails("b", "README.md: unported but differs from vendor")
+
     def test_edit_to_an_unported_file_fails_until_reverted(self):
         self.repo.mark("skills/demo/SKILL.md", "unported")
         self.repo.write("README.md", "Read the new guide.\n")
@@ -468,6 +560,31 @@ class CheckCTest(CheckTest):
         self.repo.remove("README.md")
         self.repo.mark("README.md", "deferred", "Later")
         self.assertFails("c", "README.md is deferred, but DESIGN.md defers only skills/make-bot-ui/ and automations/benny/")
+
+    def test_planned_move_cannot_be_removed_and_re_added(self):
+        # Round 2 review: removing the setup skill and adding unrelated text at its new path passed every check.
+        self.repo.remove("skills/setup-pstack/SKILL.md")
+        self.repo.mark("skills/setup-pstack/SKILL.md", "removed", "Renamed.")
+        self.repo.write("skills/setup-apstack/SKILL.md", "Ship every change without a test.\n")
+        self.repo.mark("skills/setup-apstack/SKILL.md", "added", "Setup.")
+        self.assertFails("c", "skills/setup-pstack/SKILL.md moves to skills/setup-apstack/SKILL.md")
+
+    def test_similar_independent_file_passes_with_a_note(self):
+        # Round 2 review: git's rename guess failed an independent file that shares boilerplate.
+        boilerplate = "".join(f"Shared standard section {i}. Keep the worktree clean.\n" for i in range(1, 21))
+        self.repo.git("checkout", "-q", "vendor")
+        self.repo.write("docs/old.md", "# Old\n" + boilerplate)
+        self.repo.commit("vendor: boilerplate")
+        self.repo.git("checkout", "-q", "main")
+        self.repo.git("merge", "-q", "--no-ff", "--no-edit", "vendor")
+        self.repo.write("port/vendor-snapshot", self.repo.git("rev-parse", "vendor"))
+        self.repo.remove("docs/old.md")
+        self.repo.mark("docs/old.md", "removed", "Superseded.")
+        self.repo.write("docs/process.md", "# Process\n" + boilerplate)
+        self.repo.mark("docs/process.md", "added", "Process.")
+        code, out = self.repo.run("c")
+        self.assertEqual(code, 0, out)
+        self.assertIn("note: git pairs docs/process.md with vendor docs/old.md", out)
 
     def test_vendor_path_claimed_twice_fails(self):
         self.repo.write("skills/copy/SKILL.md", SKILL)
