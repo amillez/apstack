@@ -9,7 +9,7 @@ The checks read the Git index, so stage your changes before you run them.
 A  banned names: a core file whose status is ported, verbatim or added is UTF-8 text and
    names no banned tool, product or bot. A match of a ban does not count when a rule in
    port/allowed-names.tsv for that ban matches a span of the line that covers it.
-   A line recorded in port/name-exceptions.tsv may hold the one name its row allows. A file
+   Each row of port/name-exceptions.tsv lets one line hold the one name the row allows. A file
    is core unless port/adapters-and-sheets.tsv declares it or it is repo metadata.
 B  1:1 diff: a file that came from vendor keeps its vendor mode. Its vendor source is its
    own path, or the source of an approved move in port/moves.tsv. An unported or verbatim
@@ -274,7 +274,7 @@ class Repo:
             seen = set()
             for row in rows:
                 key = (row.path, getattr(row, anchor), row.digest)
-                if key in seen:
+                if key in seen and path == HUNK_EXCEPTIONS:
                     self.problems.append(f"{path}:{row.number}: duplicate exception")
                 seen.add(key)
                 if not valid(getattr(row, anchor)):
@@ -309,8 +309,9 @@ class Repo:
 
 def check_a(repo):
     problems = []
-    excepted = {(row.path, row.name, row.digest): row for row in repo.name_exceptions}
-    used = set()
+    unused = {}
+    for row in repo.name_exceptions:
+        unused.setdefault((row.path, row.name, row.digest), []).append(row)
     for row in repo.ledger:
         entry = repo.main.get(row.path)
         if row.status not in SCANNED or repo.kind(row.path) != "core" or entry is None or entry.mode not in REGULAR_MODES:
@@ -320,14 +321,13 @@ def check_a(repo):
         for number, line in enumerate(lines_of(repo.text(entry.blob)), start=1):
             for name in repo.names_in(line):
                 key = (row.path, name, digest(line))
-                if key in excepted:
-                    used.add(key)
+                if unused.get(key):
+                    unused[key].pop(0)
                 else:
                     problems.append(f"{row.path}:{number}: banned name {name} in a {row.status} file (line digest {key[2]})")
-    for key, row in excepted.items():
-        if key not in used:
-            problems.append(f"{NAME_EXCEPTIONS}:{row.number}: no line of {row.path} with digest {row.digest} "
-                            f"names {row.name} in a scanned core file")
+    for row in (row for rows in unused.values() for row in rows):
+        problems.append(f"{NAME_EXCEPTIONS}:{row.number}: no line of {row.path} with digest {row.digest} "
+                        f"names {row.name} in a scanned core file, beyond the lines earlier rows cover")
     return problems
 
 
