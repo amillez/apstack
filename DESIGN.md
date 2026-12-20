@@ -64,7 +64,7 @@ These names stay in the core text:
 - The TLA+ and Lean toolchain of the `statechart` skill and the formal verification skills.
 - `jq` and `rg` as script dependencies.
 
-`port/allowed-names.tsv` holds this list as patterns, and the banned-name check reads it.
+No banned-name pattern matches these names, and a test of the shipped tables checks that each one passes the banned-name check. `port/allowed-names.tsv` holds a narrower kind of rule. Each row lets one ban through where its pattern covers the match, such as an approved download URL for the GitHub ban.
 
 ### Model rules become role rules
 
@@ -96,6 +96,16 @@ One skill runs another with one fixed wording: read the sibling `SKILL.md` and f
 - Upstream sits on the `vendor` branch. Each sync is a merge into `main` that lands as a merge commit, never a squash or a rebase, so the next sync keeps the ancestry.
 - A version is upstream's version plus a counter, such as `0.15.51-a1`.
 - Presets and sheets carry the label "unproven" until each has run a real task.
+
+These tables grant exemptions from the port checks. The owner reviews every row that a PR adds or changes in them:
+
+- `port/moves.tsv` lists the approved moves. A file at a move's destination is compared with the move's source in `vendor`.
+- `port/adapters-and-sheets.tsv` declares each adapter and facts-sheet file by path. The banned-name check skips only these files and the repo's own metadata.
+- `port/allowed-names.tsv` holds the allow rules, one ban each.
+- `port/name-exceptions.tsv` and `port/hunk-exceptions.tsv` record single lines and single hunks that the checks accept.
+- The `deferred` and `removed` rows of `port/ledger.tsv`.
+
+`python3 port/checks.py report` lists those rows against `main`, plus every ban a PR drops or changes. CI prints the list on every PR. [`port/README.md`](port/README.md) shows how a port PR records its exceptions.
 
 A skill counts as ported when all of these hold:
 
