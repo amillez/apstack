@@ -36,24 +36,28 @@ skill by slash command\t`/{skill}`\ttest
 GitHub\t(?i)\\bgithub\ttest
 """
 
+MOVES = "source\tdestination\treason\nskills/setup-pstack/\tskills/setup-apstack/\ttest\n"
+
 TABLES = {
+    "port/adapters-and-sheets.tsv": "path\tkind\treason\n",
     "port/allowed-names.tsv": "name\tpattern\tsource\n",
     "port/banned-names.tsv": BANNED,
     "port/hunk-exceptions.tsv": "path\tvendor_lines\tdigest\treason\n",
+    "port/moves.tsv": MOVES,
     "port/name-exceptions.tsv": "path\tname\tdigest\treason\n",
 }
 
-# path: (status, kind, source, note)
+# path: (status, note)
 LEDGER = {
-    "README.md": ("unported", "core", "", ""),
-    "docs/old.md": ("unported", "core", "", ""),
-    "port/ledger.tsv": ("added", "meta", "", "ledger"),
-    "port/vendor-snapshot": ("added", "meta", "", "snapshot"),
-    "skills/demo/SKILL.md": ("unported", "core", "", ""),
-    "skills/make-bot-ui/SKILL.md": ("unported", "core", "", ""),
-    "skills/setup-pstack/SKILL.md": ("unported", "core", "", ""),
-    "skills/setup-apstack/sheets/demo.md": ("unported", "sheet", "", ""),
-    **{path: ("added", "meta", "", "table") for path in TABLES},
+    "README.md": ("unported", ""),
+    "docs/old.md": ("unported", ""),
+    "port/ledger.tsv": ("added", "ledger"),
+    "port/vendor-snapshot": ("added", "snapshot"),
+    "skills/demo/SKILL.md": ("unported", ""),
+    "skills/make-bot-ui/SKILL.md": ("unported", ""),
+    "skills/setup-pstack/SKILL.md": ("unported", ""),
+    "skills/setup-apstack/sheets/demo.md": ("unported", ""),
+    **{path: ("added", "table") for path in TABLES},
 }
 
 
@@ -106,13 +110,16 @@ class Fixture(GitRepo):
 
     def save_ledger(self):
         rows = ["\t".join((path, *row)) + "\n" for path, row in sorted(self.ledger.items())]
-        self.write("port/ledger.tsv", "path\tstatus\tkind\tsource\tnote\n" + "".join(rows))
+        self.write("port/ledger.tsv", "path\tstatus\tnote\n" + "".join(rows))
 
-    def mark(self, path, status, note="", kind=None, source=""):
-        if kind is None:
-            kind = "" if status in ("deferred", "removed") else "meta" if path.startswith("port/") else "core"
-        self.ledger[path] = (status, kind, source, note)
+    def mark(self, path, status, note=""):
+        self.ledger[path] = (status, note)
         self.save_ledger()
+
+    def declare(self, *rows):
+        """Declare (path, kind) pairs as adapter or sheet files."""
+        self.write("port/adapters-and-sheets.tsv",
+                   "path\tkind\treason\n" + "".join(f"{path}\t{kind}\ttest\n" for path, kind in rows))
 
     def exception(self, path, lines, reason):
         """Record the hunk at `lines` with the digest that check B prints for it."""
@@ -223,27 +230,34 @@ class CheckATest(CheckTest):
         self.assertEqual(code, 1, out)
         self.assertIn("bad pattern", out)
 
-    def test_exempt_files_may_name_tools(self):
+    def test_declared_adapters_sheets_and_repo_metadata_may_name_tools(self):
         self.repo.write("DESIGN.md", "Ship an adapter for Cursor.\n")
         self.repo.write("skills/setup-apstack/adapters/forge.md", "Use the `Task` tool.\n")
         self.repo.write("skills/setup-apstack/sheets/cursor.md", "Transcripts live in ~/.cursor/projects.\n")
-        self.repo.mark("DESIGN.md", "added", "design", kind="meta")
-        self.repo.mark("skills/setup-apstack/adapters/forge.md", "added", "forge", kind="adapter")
-        self.repo.mark("skills/setup-apstack/sheets/cursor.md", "added", "sheet", kind="sheet")
+        self.repo.mark("DESIGN.md", "added", "design")
+        self.repo.mark("skills/setup-apstack/adapters/forge.md", "added", "forge")
+        self.repo.mark("skills/setup-apstack/sheets/cursor.md", "added", "sheet")
+        self.assertFails("a", "skills/setup-apstack/adapters/forge.md:1", "skills/setup-apstack/sheets/cursor.md:1")
+        self.repo.declare(("skills/setup-apstack/adapters/forge.md", "adapter"),
+                          ("skills/setup-apstack/sheets/cursor.md", "sheet"))
         self.assertPasses("a")
         self.assertPasses("c")
 
-    def test_kind_outside_its_folder_fails(self):
+    def test_declaration_outside_its_folder_fails(self):
         self.repo.write("skills/demo/adapters/forge.md", "Use the `Task` tool.\n")
-        self.repo.mark("skills/demo/adapters/forge.md", "added", "forge", kind="adapter")
-        self.assertFails("c", "skills/demo/adapters/forge.md is kind adapter, which only lives under skills/setup-apstack/adapters/")
+        self.repo.mark("skills/demo/adapters/forge.md", "added", "forge")
+        self.repo.declare(("skills/demo/adapters/forge.md", "adapter"))
+        self.assertFails("a", "skills/demo/adapters/forge.md is outside skills/setup-apstack/adapters/")
 
-    def test_relabelled_core_files_under_the_setup_folders_are_scanned(self):
+    def test_declaration_of_a_missing_file_fails(self):
+        self.repo.declare(("skills/setup-apstack/adapters/forge.md", "adapter"))
+        self.assertFails("c", "port/adapters-and-sheets.tsv:2: skills/setup-apstack/adapters/forge.md is not a file on main")
+
+    def test_undeclared_files_under_the_setup_folders_are_scanned(self):
         # Round 2 review: a kind cell exempted any file under the adapter and sheet folders.
-        for path, kind in [("skills/setup-apstack/adapters/internal/core.md", "adapter"),
-                           ("skills/setup-apstack/sheets/internal/core.md", "sheet")]:
+        for path in ["skills/setup-apstack/adapters/internal/core.md", "skills/setup-apstack/sheets/internal/core.md"]:
             self.repo.write(path, "For all general instructions, open the Cursor settings.\n")
-            self.repo.mark(path, "added", "Fixture.", kind=kind)
+            self.repo.mark(path, "added", "Fixture.")
         self.assertFails("a", "skills/setup-apstack/adapters/internal/core.md:1: banned name Cursor",
                          "skills/setup-apstack/sheets/internal/core.md:1: banned name Cursor")
 
@@ -420,15 +434,17 @@ class CheckBTest(CheckTest):
         self.assertNotIn("README.md", out)
 
     def test_moved_file_is_compared_with_its_vendor_source(self):
-        moved = SKILL.replace("Start a worker with the `Task` tool.", "Start a subagent.")
-        self.repo.remove("skills/demo/SKILL.md")
-        del self.repo.ledger["skills/demo/SKILL.md"]
+        self.repo.mark("skills/demo/SKILL.md", "unported")
+        moved = SETUP.replace("Read ~/.cursor/rules first.", "Read the rules first.")
+        self.repo.remove("skills/setup-pstack/SKILL.md")
+        del self.repo.ledger["skills/setup-pstack/SKILL.md"]
         self.repo.write("skills/setup-apstack/SKILL.md", moved)
-        self.repo.mark("skills/setup-apstack/SKILL.md", "ported", source="skills/demo/SKILL.md")
-        self.assertPasses("b")
-        self.assertPasses("c")
-        self.repo.write("skills/setup-apstack/SKILL.md", moved.replace("Write the failing test first.", "Ship it."))
-        self.assertFails("b", "skills/setup-apstack/SKILL.md: hunk at vendor lines 9,1")
+        self.repo.mark("skills/setup-apstack/SKILL.md", "ported")
+        code, out = self.repo.run()
+        self.assertEqual(code, 0, out)
+        self.repo.write("skills/setup-apstack/SKILL.md", moved.replace("Ask before you write a file.", "Write files freely."))
+        self.assertFails("b", "skills/setup-apstack/SKILL.md: hunk at vendor lines 5,1",
+                         "first 'Ask before you write a file.'")
 
     def test_ported_file_equal_to_vendor_fails(self):
         self.assertFails("b", "skills/demo/SKILL.md: ported but equal to vendor. Mark it verbatim.")
@@ -458,11 +474,12 @@ class CheckBTest(CheckTest):
         self.repo.mark("skills/demo/SKILL.md", "unported")
         self.repo.write("README.md", "Old page.\n")
         self.repo.write("docs/old.md", "Read the guide.\n")
-        self.repo.mark("README.md", "verbatim", source="docs/old.md")
-        self.repo.mark("docs/old.md", "verbatim", source="README.md")
-        code, out = self.repo.run()
-        self.assertEqual(code, 1, out)
-        self.assertIn("README.md", out)
+        self.repo.mark("README.md", "verbatim")
+        self.repo.mark("docs/old.md", "verbatim")
+        self.assertFails("b", "README.md: verbatim but differs from vendor", "docs/old.md: verbatim but differs from vendor")
+        self.repo.write("port/moves.tsv", MOVES + "docs/old.md\tREADME.md\tswap\nREADME.md\tdocs/old.md\tswap\n")
+        self.assertFails("b", "port/moves.tsv:3: README.md is a vendor path, so it is compared with itself",
+                         "port/moves.tsv:4: docs/old.md is a vendor path")
 
     def test_pending_vendor_merge_passes_before_commit(self):
         # Round 2 review: a resolved, staged vendor merge failed the snapshot check.
@@ -522,7 +539,7 @@ class CheckCTest(CheckTest):
 
     def test_duplicate_or_unknown_rows_fail(self):
         ledger = (self.repo.dir / "port/ledger.tsv").read_text()
-        self.repo.write("port/ledger.tsv", ledger + "skills/demo/SKILL.md\tunported\tcore\t\t\n")
+        self.repo.write("port/ledger.tsv", ledger + "skills/demo/SKILL.md\tunported\t\n")
         self.assertFails("c", "skills/demo/SKILL.md is a duplicate or out of order")
         self.repo.save_ledger()
         self.repo.mark("README.md", "done")
@@ -545,15 +562,6 @@ class CheckCTest(CheckTest):
         (self.repo.dir / "docs/old.md").unlink()
         self.repo.mark("docs/old.md", "removed", "Cursor only.")
         self.assertFails("c", "docs/old.md is removed but still on main")
-
-    def test_unrecorded_move_fails(self):
-        # Review finding 4.
-        self.repo.remove("skills/demo/SKILL.md")
-        self.repo.mark("skills/demo/SKILL.md", "removed", "Renamed.")
-        moved = SKILL.replace("Start a worker with the `Task` tool.", "Start a subagent.")
-        self.repo.write("skills/setup-apstack/SKILL.md", moved + "\nShip every change without a test.\n")
-        self.repo.mark("skills/setup-apstack/SKILL.md", "added", "setup")
-        self.assertFails("c", "skills/setup-apstack/SKILL.md looks like a move of vendor skills/demo/SKILL.md")
 
     def test_deferral_outside_the_design_areas_fails(self):
         # Review finding 4.
@@ -587,9 +595,14 @@ class CheckCTest(CheckTest):
         self.assertIn("note: git pairs docs/process.md with vendor docs/old.md", out)
 
     def test_vendor_path_claimed_twice_fails(self):
-        self.repo.write("skills/copy/SKILL.md", SKILL)
-        self.repo.mark("skills/copy/SKILL.md", "verbatim", source="skills/demo/SKILL.md")
-        self.assertFails("c", "skills/demo/SKILL.md: in vendor and claimed by 2 ledger rows")
+        self.repo.write("skills/setup-apstack/SKILL.md", SETUP)
+        self.repo.mark("skills/setup-apstack/SKILL.md", "unported")
+        self.assertFails("c", "skills/setup-pstack/SKILL.md: in vendor and claimed by 2 ledger rows")
+
+    def test_added_row_at_a_move_destination_fails(self):
+        self.repo.write("skills/setup-apstack/SKILL.md", "Setup.\n")
+        self.repo.mark("skills/setup-apstack/SKILL.md", "added", "setup")
+        self.assertFails("c", "skills/setup-apstack/SKILL.md is added, but port/moves.tsv moves vendor skills/setup-pstack/SKILL.md here")
 
     def test_added_row_for_a_vendor_path_fails(self):
         self.repo.mark("README.md", "added", "new readme")

@@ -6,16 +6,19 @@
 
 The checks read the Git index, so stage your changes before you run them.
 
-A  banned names: a core file whose status is ported, verbatim or added names no banned
-   tool, product or bot. Spans that match port/allowed-names.tsv do not count. A line
-   recorded in port/name-exceptions.tsv may hold the one name its row allows.
-B  1:1 diff: a file that came from vendor keeps its vendor mode. An unported or verbatim
+A  banned names: a core file whose status is ported, verbatim or added is UTF-8 text and
+   names no banned tool, product or bot. Spans that match port/allowed-names.tsv do not count.
+   A line recorded in port/name-exceptions.tsv may hold the one name its row allows. A file
+   is core unless port/adapters-and-sheets.tsv declares it or it is repo metadata.
+B  1:1 diff: a file that came from vendor keeps its vendor mode. Its vendor source is its
+   own path, or the source of an approved move in port/moves.tsv. An unported or verbatim
    file equals its vendor source. A ported file differs from it in text hunks. In each hunk,
    every removed nonblank vendor line holds a banned name, and the hunk adds no more nonblank
    lines than it removes, unless port/hunk-exceptions.tsv records that exact hunk.
 C  ledger completeness: every file on main and every vendor file is accounted for exactly
-   once, every file on main is a regular file, each kind sits where it belongs, and only the
-   areas DESIGN.md defers are deferred.
+   once, every file on main is a regular file, a vendor file that an approved move covers is
+   not removed, every declared adapter or sheet is on main, and only the areas DESIGN.md
+   defers are deferred. A new file that git pairs with a vendor file prints a note.
 
 The vendor snapshot is the commit named in port/vendor-snapshot. It must be on the vendor
 branch and in the history of HEAD, so vendor syncs land as merge commits.
@@ -30,6 +33,8 @@ import sys
 from collections import Counter, namedtuple
 
 LEDGER = "port/ledger.tsv"
+MOVES = "port/moves.tsv"
+DECLARED = "port/adapters-and-sheets.tsv"
 HUNK_EXCEPTIONS = "port/hunk-exceptions.tsv"
 NAME_EXCEPTIONS = "port/name-exceptions.tsv"
 BANNED = "port/banned-names.tsv"
@@ -50,13 +55,10 @@ NEEDS_NOTE = {"deferred", "removed"}
 SCANNED = {"ported", "verbatim", "added"}
 MUST_EQUAL_VENDOR = {"unported", "verbatim"}
 
-# kind: the paths a file of that kind may have. Check A scans only core files.
-KINDS = {
-    "core": None,
-    "adapter": ["skills/setup-apstack/adapters/"],
-    "sheet": ["skills/setup-apstack/sheets/"],
-    "meta": ["CREDITS.md", "DESIGN.md", "port/", ".github/"],
-}
+# A file is core text unless it is declared an adapter or a sheet, or it is repo metadata.
+# Check A scans only core files.
+DECLARED_KINDS = {"adapter": "skills/setup-apstack/adapters/", "sheet": "skills/setup-apstack/sheets/"}
+META = ["CREDITS.md", "DESIGN.md", "port/", ".github/"]
 DEFERRABLE = ["skills/make-bot-ui/", "automations/benny/"]
 REGULAR_MODES = {"100644", "100755"}
 MODE_NAMES = {"120000": "symlink", "160000": "submodule"}
@@ -89,9 +91,8 @@ def lines_of(text):
     return lines[:-1] if lines and lines[-1] == "" else lines
 
 
-def placed(kind, path):
-    prefixes = KINDS[kind]
-    return prefixes is None or any(path == p or (p.endswith("/") and path.startswith(p)) for p in prefixes)
+def under(path, prefix):
+    return path == prefix or (prefix.endswith("/") and path.startswith(prefix))
 
 
 def ancestor(older, newer):
@@ -105,13 +106,19 @@ class Repo:
         os.chdir(git("rev-parse", "--show-toplevel").stdout.strip())
         self.problems = []
         self.main = self._index()
-        self.ledger = self._table(LEDGER, ["path", "status", "kind", "source", "note"])
+        self.ledger = self._table(LEDGER, ["path", "status", "note"])
+        self.moves = self._table(MOVES, ["source", "destination", "reason"])
+        self.declared = self._table(DECLARED, ["path", "kind", "reason"])
         self.hunk_exceptions = self._table(HUNK_EXCEPTIONS, ["path", "vendor_lines", "digest", "reason"])
         self.name_exceptions = self._table(NAME_EXCEPTIONS, ["path", "name", "digest", "reason"])
         self.base = self._snapshot()
         self.vendor = self._tree(self.base) if self.base else {}
         self.allowed = [pattern for _, pattern in self._patterns(ALLOWED)]
         self.banned = self._patterns(BANNED)
+        self.moved = self._moves()
+        self.covered = {source: destination for destination, source in self.moved.items()}
+        self.kinds = self._kinds()
+        self.notes = []
         self._validate()
 
     def _index(self):
@@ -197,6 +204,54 @@ class Repo:
             return None
         return snapshot
 
+    def _moves(self):
+        """Map each destination of an approved move to its vendor source."""
+        moved = {}
+        if not self.vendor:
+            return moved
+        for row in self.moves:
+            where = f"{MOVES}:{row.number}"
+            if row.source.endswith("/") != row.destination.endswith("/"):
+                self.problems.append(f"{where}: source and destination must both be folders ending in / or both be files")
+                continue
+            if not row.reason.strip():
+                self.problems.append(f"{where}: a move needs a reason")
+            sources = [path for path in self.vendor if under(path, row.source)]
+            if not sources:
+                self.problems.append(f"{where}: vendor has no {row.source}")
+            for source in sources:
+                destination = row.destination + source[len(row.source):]
+                if destination in self.vendor:
+                    self.problems.append(f"{where}: {destination} is a vendor path, so it is compared with itself")
+                elif destination in moved or source in moved.values():
+                    self.problems.append(f"{where}: {source} to {destination} overlaps another move")
+                else:
+                    moved[destination] = source
+        return moved
+
+    def _kinds(self):
+        kinds = {}
+        for row in self.declared:
+            where = f"{DECLARED}:{row.number}"
+            folder = DECLARED_KINDS.get(row.kind)
+            if folder is None:
+                self.problems.append(f"{where}: unknown kind {row.kind!r}. Use {' or '.join(DECLARED_KINDS)}.")
+            elif not row.path.startswith(folder):
+                self.problems.append(f"{where}: {row.path} is outside {folder}, where every {row.kind} lives")
+            if row.path in kinds:
+                self.problems.append(f"{where}: {row.path} is declared twice")
+            if not row.reason.strip():
+                self.problems.append(f"{where}: a declaration needs a reason")
+            kinds[row.path] = row.kind
+        return kinds
+
+    def kind(self, path):
+        return self.kinds.get(path) or ("meta" if any(under(path, prefix) for prefix in META) else "core")
+
+    def source(self, path):
+        """The vendor path a file on main is compared with, or None for a new file."""
+        return self.moved.get(path, path if path in self.vendor else None)
+
     def _validate(self):
         previous = None
         for row in self.ledger:
@@ -205,8 +260,6 @@ class Repo:
             previous = row.path
             if row.status not in STATUSES:
                 self.problems.append(f"{LEDGER}:{row.number}: unknown status {row.status!r}")
-            if row.kind and row.kind not in KINDS:
-                self.problems.append(f"{LEDGER}:{row.number}: unknown kind {row.kind!r}")
         names = {name for name, _ in self.banned}
         for path, rows, anchor, valid in [
             (HUNK_EXCEPTIONS, self.hunk_exceptions, "vendor_lines", VENDOR_LINES.match),
@@ -249,7 +302,7 @@ def check_a(repo):
     used = set()
     for row in repo.ledger:
         entry = repo.main.get(row.path)
-        if row.status not in SCANNED or row.kind != "core" or entry is None or entry.mode not in REGULAR_MODES:
+        if row.status not in SCANNED or repo.kind(row.path) != "core" or entry is None or entry.mode not in REGULAR_MODES:
             continue
         if not repo.is_text(entry.blob):
             problems.append(f"{row.path}: not UTF-8 text. Core files hold text only.")
@@ -273,7 +326,7 @@ def check_b(repo):
     used = set()
     for row in repo.ledger:
         on_main, from_vendor = STATUSES[row.status]
-        source = row.source or row.path
+        source = repo.source(row.path)
         vendor = "vendor" if source == row.path else f"vendor {source}"
         mine, theirs = repo.main.get(row.path), repo.vendor.get(source)
         if not (on_main and from_vendor) or mine is None or theirs is None:
@@ -330,23 +383,19 @@ def check_c(repo):
         if entry is not None and entry.mode not in REGULAR_MODES:
             problems.append(f"{where} is a {MODE_NAMES.get(entry.mode, 'mode ' + entry.mode)} in the index. "
                             f"The port has no rule for that, so make it a regular file.")
-        if on_main and not row.kind:
-            problems.append(f"{where} is {row.status} and needs a kind")
-        if not on_main and row.kind:
-            problems.append(f"{where} is {row.status}, so it takes no kind")
-        if row.kind and not placed(row.kind, row.path):
-            problems.append(f"{where} is kind {row.kind}, which only lives under {', '.join(KINDS[row.kind])}")
-        if row.source and not (on_main and from_vendor):
-            problems.append(f"{where} is {row.status}, so it takes no source")
-        elif row.source == row.path:
-            problems.append(f"{where} names itself as source. Leave source empty for an unmoved file.")
-        vendor_path = row.source or (row.path if from_vendor else None)
-        if vendor_path is not None:
-            claims[vendor_path] += 1
-            if vendor_path not in repo.vendor:
-                problems.append(f"{where} is {row.status} but vendor has no {vendor_path}")
-        elif row.path in repo.vendor:
+        source = repo.source(row.path) if on_main else row.path if row.path in repo.vendor else None
+        if from_vendor and source is None:
+            problems.append(f"{where} is {row.status}, but vendor has no {row.path} and no move in {MOVES} leads to it")
+        elif from_vendor:
+            claims[source] += 1
+        elif source == row.path:
             problems.append(f"{where} is {row.status} but exists in vendor")
+        elif source is not None:
+            problems.append(f"{where} is {row.status}, but {MOVES} moves vendor {source} here. "
+                            f"Mark it unported, ported or verbatim.")
+        if not on_main and row.path in repo.covered:
+            problems.append(f"{where} moves to {repo.covered[row.path]} by {MOVES}, so it cannot be {row.status}. "
+                            f"Port it at {repo.covered[row.path]}.")
         if row.status == "deferred" and not any(row.path.startswith(area) for area in DEFERRABLE):
             problems.append(f"{where} is deferred, but DESIGN.md defers only {' and '.join(DEFERRABLE)}")
         if row.status in NEEDS_NOTE and not row.note.strip():
@@ -358,12 +407,15 @@ def check_c(repo):
             problems.append(f"{path}: in vendor with no ledger row")
         elif claims[path] > 1:
             problems.append(f"{path}: in vendor and claimed by {claims[path]} ledger rows")
+    for row in repo.declared:
+        if row.path not in repo.main:
+            problems.append(f"{DECLARED}:{row.number}: {row.path} is not a file on main")
     renames = git("diff", "--cached", "-M", "--name-status", "-z", "--diff-filter=R", repo.base).stdout.split("\0")
     for score, old, new in zip(renames[0::3], renames[1::3], renames[2::3]):
         row = rows.get(new)
         if row is not None and row.status == "added":
-            problems.append(f"{new} looks like a move of vendor {old} ({score[1:].lstrip('0')}% similar). "
-                            f"Mark it ported or verbatim with source {old}.")
+            repo.notes.append(f"git pairs {new} with vendor {old} ({score[1:].lstrip('0')}% similar). "
+                              f"If it is a move, add the pair to {MOVES}.")
     return problems
 
 
@@ -391,6 +443,8 @@ def main(argv):
         if not problems:
             print(f"ok   check {key.upper()} ({title})")
         failed = failed or bool(problems)
+    for note in repo.notes:
+        print(f"note: {note}")
     return 1 if failed else 0
 
 

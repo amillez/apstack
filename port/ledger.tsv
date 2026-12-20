@@ -1,649 +1,651 @@
-path	status	kind	source	note
-.cursor-plugin/plugin.json	removed			Cursor plugin manifest. apstack installs with npx skills add, which reads only skill folders.
-.github/workflows/checks.yml	added	meta		Runs the port checks and their tests on every PR and on main.
-.gitignore	unported	core		
-CREDITS.md	added	meta		Credit to Lauren Tan and upstream pstack at the pinned commit.
-DESIGN.md	added	meta		The agreed apstack design.
-LICENSE	ported	core		Lauren Tan notice unchanged. Adds an amillez copyright line for the modifications.
-README.md	unported	core		
-agents/comment-sicko.md	unported	core		
-agents/poteto-agent.md	unported	core		
-automations/benny/FOR_AGENTS.md	deferred			Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
-automations/benny/README.md	deferred			Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
-automations/benny/skills/reproduce-and-fix-issues/SKILL.md	deferred			Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
-automations/benny/skills/reproduce-and-fix-issues/references/control-adapter.md	deferred			Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
-automations/benny/skills/reproduce-and-fix-issues/references/feature-map.example.md	deferred			Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
-automations/benny/skills/reproduce-and-fix-issues/references/verify-existing-fix.md	deferred			Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
-automations/benny/skills/setup-benny/SKILL.md	deferred			Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
-automations/benny/skills/triage-issue-reports/SKILL.md	deferred			Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
-automations/benny/skills/triage-issue-reports/references/routing.example.md	deferred			Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
-automations/benny/templates/configuration.example.yaml	deferred			Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
-automations/benny/templates/reproduce-automation-prompt.md	deferred			Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
-automations/benny/templates/triage-automation-prompt.md	deferred			Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
-docs/guide/01-setup.md	unported	core		
-docs/guide/02-poteto-mode.md	unported	core		
-docs/guide/03-understand.md	unported	core		
-docs/guide/04-design.md	unported	core		
-docs/guide/05-build-and-clean.md	unported	core		
-docs/guide/06-verify-and-ship.md	unported	core		
-docs/guide/07-overnight.md	unported	core		
-docs/guide/08-principles.md	unported	core		
-docs/guide/09-make-it-yours.md	unported	core		
-docs/guide/10-recipes-and-pitfalls.md	unported	core		
-docs/guide/README.md	unported	core		
-docs/harness/claude-code.md	unported	core		
-plugin.json	unported	core		Kept. Vendor-neutral manifest and the home of the apstack version string (0.15.51-aN). Port it with the README.
-port/allowed-names.tsv	added	meta		Names that stay in core text. Check A ignores text that matches them.
-port/banned-names.tsv	added	meta		Names that core text must not contain. Read by checks A and B.
-port/checks.py	added	meta		Checks A, B and C.
-port/hunk-exceptions.tsv	added	meta		Hunks of ported files that check B accepts, each with a digest and a reason.
-port/ledger.tsv	added	meta		This table.
-port/name-exceptions.tsv	added	meta		Lines that check A accepts with one banned name, each with a digest and a reason.
-port/sync-vendor.sh	added	meta		Puts upstream pstack/ at an upstream commit on the vendor branch.
-port/test_checks.py	added	meta		Tests for checks A, B and C and for the sync tool.
-port/vendor-snapshot	added	meta		The vendor commit merged into main. Checks B and C compare against it.
-skills/architect/SKILL.md	unported	core		
-skills/arena/SKILL.md	unported	core		
-skills/automate-me/SKILL.md	unported	core		
-skills/benchmark-checklist/SKILL.md	unported	core		
-skills/blast-radius/SKILL.md	unported	core		
-skills/bro/SKILL.md	unported	core		
-skills/correct/SKILL.md	unported	core		
-skills/create-formal-verification-skill/SKILL.md	unported	core		
-skills/create-verification-skill/SKILL.md	unported	core		
-skills/create-verification-skill/references/feature-map-example/README.md	unported	core		
-skills/create-verification-skill/references/feature-map-example/create-note.md	unported	core		
-skills/create-verification-skill/references/feature-map-example/search.md	unported	core		
-skills/figure-it-out/SKILL.md	unported	core		
-skills/how/SKILL.md	unported	core		
-skills/in-your-own-words/SKILL.md	unported	core		
-skills/interrogate/SKILL.md	unported	core		
-skills/ketchup-video/SKILL.md	unported	core		
-skills/ketchup/SKILL.md	unported	core		
-skills/maintain-formal-verification-skill/SKILL.md	unported	core		
-skills/maintain-verification-skill/SKILL.md	unported	core		
-skills/make-bot-ui/SKILL.md	deferred			Deferred by DESIGN.md. Removed from main until a later step ports it.
-skills/no-comments/SKILL.md	unported	core		
-skills/no-prose/SKILL.md	unported	core		
-skills/poteto-help/SKILL.md	unported	core		
-skills/poteto-help/references/prompting.md	unported	core		
-skills/poteto-help/references/recipes.md	unported	core		
-skills/poteto-mode/SKILL.md	unported	core		
-skills/poteto-mode/playbooks/authoring-a-skill.md	unported	core		
-skills/poteto-mode/playbooks/autonomous-run.md	unported	core		
-skills/poteto-mode/playbooks/autopilot-full.md	unported	core		
-skills/poteto-mode/playbooks/autopilot-stack.md	unported	core		
-skills/poteto-mode/playbooks/babysit.md	unported	core		
-skills/poteto-mode/playbooks/bug-fix.md	unported	core		
-skills/poteto-mode/playbooks/eval.md	unported	core		
-skills/poteto-mode/playbooks/feature.md	unported	core		
-skills/poteto-mode/playbooks/hillclimb.md	unported	core		
-skills/poteto-mode/playbooks/investigation.md	unported	core		
-skills/poteto-mode/playbooks/multi-phase-plan.md	unported	core		
-skills/poteto-mode/playbooks/opening-a-pr.md	unported	core		
-skills/poteto-mode/playbooks/pause-safely.md	unported	core		
-skills/poteto-mode/playbooks/perf-issue.md	unported	core		
-skills/poteto-mode/playbooks/prototype.md	unported	core		
-skills/poteto-mode/playbooks/refactoring.md	unported	core		
-skills/poteto-mode/playbooks/runtime-forensics.md	unported	core		
-skills/poteto-mode/playbooks/session-pickup.md	unported	core		
-skills/poteto-mode/playbooks/shipping.md	unported	core		
-skills/poteto-mode/playbooks/trace-forensics.md	unported	core		
-skills/poteto-mode/playbooks/visual-parity.md	unported	core		
-skills/poteto-mode/playbooks/worktree-cleanup.md	unported	core		
-skills/poteto-mode/references/bugbot-triage.md	unported	core		
-skills/poteto-mode/scripts/bootstrap.ts	unported	core		
-skills/poteto-mode/scripts/bun.lock	unported	core		
-skills/poteto-mode/scripts/package.json	unported	core		
-skills/poteto-mode/scripts/watch-pr/cli.test.ts	unported	core		
-skills/poteto-mode/scripts/watch-pr/cli.ts	unported	core		
-skills/poteto-mode/scripts/watch-pr/fakes.test-helper.ts	unported	core		
-skills/poteto-mode/scripts/watch-pr/github.test.ts	unported	core		
-skills/poteto-mode/scripts/watch-pr/github.ts	unported	core		
-skills/poteto-mode/scripts/watch-pr/policy.test.ts	unported	core		
-skills/poteto-mode/scripts/watch-pr/policy.ts	unported	core		
-skills/poteto-mode/scripts/watch-pr/render.ts	unported	core		
-skills/poteto-mode/scripts/watch-pr/tsconfig.json	unported	core		
-skills/poteto-mode/scripts/watch-pr/types.compile.ts	unported	core		
-skills/poteto-mode/scripts/watch-pr/types.ts	unported	core		
-skills/poteto-mode/scripts/watch-pr/watch-pr	unported	core		
-skills/poteto-mode/scripts/worktree-audit.sh	unported	core		
-skills/poteto-mode/worker.md	unported	core		
-skills/principle-attack-the-premise/SKILL.md	unported	core		
-skills/principle-boundary-discipline/SKILL.md	unported	core		
-skills/principle-build-the-lever/SKILL.md	unported	core		
-skills/principle-encode-lessons-in-structure/SKILL.md	unported	core		
-skills/principle-exhaust-the-design-space/SKILL.md	unported	core		
-skills/principle-experience-first/SKILL.md	unported	core		
-skills/principle-explain-the-number/SKILL.md	unported	core		
-skills/principle-fix-root-causes/SKILL.md	unported	core		
-skills/principle-foundational-thinking/SKILL.md	unported	core		
-skills/principle-guard-the-context-window/SKILL.md	unported	core		
-skills/principle-laziness-protocol/SKILL.md	unported	core		
-skills/principle-make-operations-idempotent/SKILL.md	unported	core		
-skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md	unported	core		
-skills/principle-minimize-reader-load/SKILL.md	unported	core		
-skills/principle-model-the-domain/SKILL.md	unported	core		
-skills/principle-never-block-on-the-human/SKILL.md	unported	core		
-skills/principle-outcome-oriented-execution/SKILL.md	unported	core		
-skills/principle-prove-it-works/SKILL.md	unported	core		
-skills/principle-redesign-from-first-principles/SKILL.md	unported	core		
-skills/principle-separate-before-serializing-shared-state/SKILL.md	unported	core		
-skills/principle-sequence-verifiable-units/SKILL.md	unported	core		
-skills/principle-subtract-before-you-add/SKILL.md	unported	core		
-skills/principle-test-behavior-not-implementation/SKILL.md	unported	core		
-skills/principle-type-system-discipline/SKILL.md	unported	core		
-skills/recall/SKILL.md	unported	core		
-skills/reflect/SKILL.md	unported	core		
-skills/reframe/SKILL.md	unported	core		
-skills/setup-pstack/SKILL.md	unported	core		
-skills/sharpen/SKILL.md	unported	core		
-skills/show-me-your-work/SKILL.md	unported	core		
-skills/show-me-your-work/references/decision-log-template.tsv	unported	core		
-skills/show-me-your-work/scripts/log.sh	unported	core		
-skills/statechart/SKILL.md	unported	core		
-skills/statechart/references/render.md	unported	core		
-skills/statechart/scripts/backends/cfg.ts	unported	core		
-skills/statechart/scripts/backends/mermaid.ts	unported	core		
-skills/statechart/scripts/backends/plain-text.ts	unported	core		
-skills/statechart/scripts/backends/report.ts	unported	core		
-skills/statechart/scripts/frontends/config.ts	unported	core		
-skills/statechart/scripts/frontends/dot.ts	unported	core		
-skills/statechart/scripts/frontends/marks.ts	unported	core		
-skills/statechart/scripts/frontends/messages.ts	unported	core		
-skills/statechart/scripts/frontends/spec.ts	unported	core		
-skills/statechart/scripts/frontends/trace.ts	unported	core		
-skills/statechart/scripts/frontends/value.ts	unported	core		
-skills/statechart/scripts/frontends/verdict.ts	unported	core		
-skills/statechart/scripts/frontends/view.ts	unported	core		
-skills/statechart/scripts/ir.ts	unported	core		
-skills/statechart/scripts/janitor.ts	unported	core		
-skills/statechart/scripts/kill.ts	unported	core		
-skills/statechart/scripts/lean/Extract.lean	unported	core		
-skills/statechart/scripts/lean/backends/lemma-chart.ts	unported	core		
-skills/statechart/scripts/lean/backends/mermaid.ts	unported	core		
-skills/statechart/scripts/lean/backends/proof-chart.ts	unported	core		
-skills/statechart/scripts/lean/backends/report.ts	unported	core		
-skills/statechart/scripts/lean/frontends/facts.ts	unported	core		
-skills/statechart/scripts/lean/frontends/view.ts	unported	core		
-skills/statechart/scripts/lean/ir.ts	unported	core		
-skills/statechart/scripts/lean/passes/attribute.ts	unported	core		
-skills/statechart/scripts/lean/passes/blocks.ts	unported	core		
-skills/statechart/scripts/lean/passes/budget.ts	unported	core		
-skills/statechart/scripts/lean/passes/check.ts	unported	core		
-skills/statechart/scripts/lean/passes/contract.ts	unported	core		
-skills/statechart/scripts/lean/passes/fold.ts	unported	core		
-skills/statechart/scripts/lean/passes/inline.ts	unported	core		
-skills/statechart/scripts/lean/passes/mark.ts	unported	core		
-skills/statechart/scripts/lean/passes/reduce.ts	unported	core		
-skills/statechart/scripts/lean/passes/trust.ts	unported	core		
-skills/statechart/scripts/lean/passes/view-lemmas.ts	unported	core		
-skills/statechart/scripts/lean/pipeline.ts	unported	core		
-skills/statechart/scripts/lean/run.ts	unported	core		
-skills/statechart/scripts/lean/toolchain.ts	unported	core		
-skills/statechart/scripts/package.json	unported	core		
-skills/statechart/scripts/passes/annotate.ts	unported	core		
-skills/statechart/scripts/passes/label.ts	unported	core		
-skills/statechart/scripts/passes/lift.ts	unported	core		
-skills/statechart/scripts/passes/loop-check.ts	unported	core		
-skills/statechart/scripts/passes/paths.ts	unported	core		
-skills/statechart/scripts/passes/reach.ts	unported	core		
-skills/statechart/scripts/passes/region-check.ts	unported	core		
-skills/statechart/scripts/passes/regions.ts	unported	core		
-skills/statechart/scripts/pipeline.ts	unported	core		
-skills/statechart/scripts/run.ts	unported	core		
-skills/statechart/scripts/statechart	unported	core		
-skills/statechart/scripts/statechart.ts	unported	core		
-skills/statechart/scripts/test/ConfigOracle.java	unported	core		
-skills/statechart/scripts/test/chart.test.ts	unported	core		
-skills/statechart/scripts/test/charts/Braces.mmd	unported	core		
-skills/statechart/scripts/test/charts/Escapes.mmd	unported	core		
-skills/statechart/scripts/test/charts/Phases.mmd	unported	core		
-skills/statechart/scripts/test/cli.test.ts	unported	core		
-skills/statechart/scripts/test/config-fuzz.test.ts	unported	core		
-skills/statechart/scripts/test/corpus.test.ts	unported	core		
-skills/statechart/scripts/test/corpus/Counter/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/Counter/Counter.cfg	unported	core		
-skills/statechart/scripts/test/corpus/Counter/Counter.tla	unported	core		
-skills/statechart/scripts/test/corpus/Counter/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/Counter/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/Counter/report.md	unported	core		
-skills/statechart/scripts/test/corpus/Counter/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/Counter/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterAction/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterAction/CounterAction.cfg	unported	core		
-skills/statechart/scripts/test/corpus/CounterAction/CounterAction.tla	unported	core		
-skills/statechart/scripts/test/corpus/CounterAction/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/CounterAction/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/CounterAction/report.md	unported	core		
-skills/statechart/scripts/test/corpus/CounterAction/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterAction/verdict-1.exit	unported	core		
-skills/statechart/scripts/test/corpus/CounterAction/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterAction/verdict-2.exit	unported	core		
-skills/statechart/scripts/test/corpus/CounterAction/verdict-2.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterAction/verdict-3.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterDeadlock/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterDeadlock/CounterDeadlock.cfg	unported	core		
-skills/statechart/scripts/test/corpus/CounterDeadlock/CounterDeadlock.tla	unported	core		
-skills/statechart/scripts/test/corpus/CounterDeadlock/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/CounterDeadlock/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/CounterDeadlock/report.md	unported	core		
-skills/statechart/scripts/test/corpus/CounterDeadlock/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterDeadlock/verdict-1.exit	unported	core		
-skills/statechart/scripts/test/corpus/CounterDeadlock/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterDeadlock/verdict-2.exit	unported	core		
-skills/statechart/scripts/test/corpus/CounterDeadlock/verdict-2.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterFan/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterFan/CounterFan.cfg	unported	core		
-skills/statechart/scripts/test/corpus/CounterFan/CounterFan.tla	unported	core		
-skills/statechart/scripts/test/corpus/CounterFan/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/CounterFan/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/CounterFan/report.md	unported	core		
-skills/statechart/scripts/test/corpus/CounterFan/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterFan/verdict-1.exit	unported	core		
-skills/statechart/scripts/test/corpus/CounterFan/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterFan/verdict-2.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterGuard/ChartRun.exit	unported	core		
-skills/statechart/scripts/test/corpus/CounterGuard/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterGuard/CounterGuard.cfg	unported	core		
-skills/statechart/scripts/test/corpus/CounterGuard/CounterGuard.tla	unported	core		
-skills/statechart/scripts/test/corpus/CounterGuard/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/CounterGuard/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/CounterGuard/report.md	unported	core		
-skills/statechart/scripts/test/corpus/CounterGuard/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterGuard/verdict-1.exit	unported	core		
-skills/statechart/scripts/test/corpus/CounterGuard/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterGuard/verdict-2.exit	unported	core		
-skills/statechart/scripts/test/corpus/CounterGuard/verdict-2.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterInitPast/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterInitPast/CounterInitPast.cfg	unported	core		
-skills/statechart/scripts/test/corpus/CounterInitPast/CounterInitPast.tla	unported	core		
-skills/statechart/scripts/test/corpus/CounterInitPast/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/CounterInitPast/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/CounterInitPast/report.md	unported	core		
-skills/statechart/scripts/test/corpus/CounterInitPast/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterInitPast/verdict-1.exit	unported	core		
-skills/statechart/scripts/test/corpus/CounterInitPast/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterInitPast/verdict-2.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterInitPastHolds/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterInitPastHolds/CounterInitPastHolds.cfg	unported	core		
-skills/statechart/scripts/test/corpus/CounterInitPastHolds/CounterInitPastHolds.tla	unported	core		
-skills/statechart/scripts/test/corpus/CounterInitPastHolds/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/CounterInitPastHolds/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/CounterInitPastHolds/report.md	unported	core		
-skills/statechart/scripts/test/corpus/CounterInitPastHolds/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterInitPastHolds/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterInstance/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterInstance/CounterInstance.cfg	unported	core		
-skills/statechart/scripts/test/corpus/CounterInstance/CounterInstance.tla	unported	core		
-skills/statechart/scripts/test/corpus/CounterInstance/CounterSteps.tla	unported	core		
-skills/statechart/scripts/test/corpus/CounterInstance/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/CounterInstance/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/CounterInstance/report.md	unported	core		
-skills/statechart/scripts/test/corpus/CounterInstance/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterInstance/verdict-1.exit	unported	core		
-skills/statechart/scripts/test/corpus/CounterInstance/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterJump/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterJump/CounterJump.cfg	unported	core		
-skills/statechart/scripts/test/corpus/CounterJump/CounterJump.tla	unported	core		
-skills/statechart/scripts/test/corpus/CounterJump/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/CounterJump/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/CounterJump/report.md	unported	core		
-skills/statechart/scripts/test/corpus/CounterJump/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterJump/verdict-1.exit	unported	core		
-skills/statechart/scripts/test/corpus/CounterJump/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterJump/verdict-2.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterLoop/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterLoop/CounterLoop.cfg	unported	core		
-skills/statechart/scripts/test/corpus/CounterLoop/CounterLoop.tla	unported	core		
-skills/statechart/scripts/test/corpus/CounterLoop/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/CounterLoop/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/CounterLoop/report.md	unported	core		
-skills/statechart/scripts/test/corpus/CounterLoop/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterLoop/verdict-1.exit	unported	core		
-skills/statechart/scripts/test/corpus/CounterLoop/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterOrder/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterOrder/CounterOrder.cfg	unported	core		
-skills/statechart/scripts/test/corpus/CounterOrder/CounterOrder.tla	unported	core		
-skills/statechart/scripts/test/corpus/CounterOrder/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/CounterOrder/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/CounterOrder/report.md	unported	core		
-skills/statechart/scripts/test/corpus/CounterOrder/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterOrder/verdict-1.exit	unported	core		
-skills/statechart/scripts/test/corpus/CounterOrder/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterOrder/verdict-2.exit	unported	core		
-skills/statechart/scripts/test/corpus/CounterOrder/verdict-2.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterRules/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterRules/CounterRules.cfg	unported	core		
-skills/statechart/scripts/test/corpus/CounterRules/CounterRules.tla	unported	core		
-skills/statechart/scripts/test/corpus/CounterRules/Moves.tla	unported	core		
-skills/statechart/scripts/test/corpus/CounterRules/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/CounterRules/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/CounterRules/report.md	unported	core		
-skills/statechart/scripts/test/corpus/CounterRules/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterRules/verdict-1.exit	unported	core		
-skills/statechart/scripts/test/corpus/CounterRules/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterRules/verdict-2.exit	unported	core		
-skills/statechart/scripts/test/corpus/CounterRules/verdict-2.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterRules/verdict-3.exit	unported	core		
-skills/statechart/scripts/test/corpus/CounterRules/verdict-3.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterRules/verdict-4.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterStart/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterStart/CounterStart.cfg	unported	core		
-skills/statechart/scripts/test/corpus/CounterStart/CounterStart.tla	unported	core		
-skills/statechart/scripts/test/corpus/CounterStart/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/CounterStart/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/CounterStart/report.md	unported	core		
-skills/statechart/scripts/test/corpus/CounterStart/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterStart/verdict-1.exit	unported	core		
-skills/statechart/scripts/test/corpus/CounterStart/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterStart/verdict-2.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterStop/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterStop/CounterStop.cfg	unported	core		
-skills/statechart/scripts/test/corpus/CounterStop/CounterStop.tla	unported	core		
-skills/statechart/scripts/test/corpus/CounterStop/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/CounterStop/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/CounterStop/report.md	unported	core		
-skills/statechart/scripts/test/corpus/CounterStop/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterStop/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterTie/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterTie/CounterTie.cfg	unported	core		
-skills/statechart/scripts/test/corpus/CounterTie/CounterTie.tla	unported	core		
-skills/statechart/scripts/test/corpus/CounterTie/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/CounterTie/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/CounterTie/report.md	unported	core		
-skills/statechart/scripts/test/corpus/CounterTie/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterTie/verdict-1.exit	unported	core		
-skills/statechart/scripts/test/corpus/CounterTie/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterTie/verdict-2.exit	unported	core		
-skills/statechart/scripts/test/corpus/CounterTie/verdict-2.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterTie/verdict-3.exit	unported	core		
-skills/statechart/scripts/test/corpus/CounterTie/verdict-3.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterTie/verdict-4.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterTieInGraph/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterTieInGraph/CounterTieInGraph.cfg	unported	core		
-skills/statechart/scripts/test/corpus/CounterTieInGraph/CounterTieInGraph.tla	unported	core		
-skills/statechart/scripts/test/corpus/CounterTieInGraph/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/CounterTieInGraph/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/CounterTieInGraph/report.md	unported	core		
-skills/statechart/scripts/test/corpus/CounterTieInGraph/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterTieInGraph/verdict-1.exit	unported	core		
-skills/statechart/scripts/test/corpus/CounterTieInGraph/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterTieInGraph/verdict-2.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterView/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterView/CounterView.cfg	unported	core		
-skills/statechart/scripts/test/corpus/CounterView/CounterView.tla	unported	core		
-skills/statechart/scripts/test/corpus/CounterView/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/CounterView/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/CounterView/report.md	unported	core		
-skills/statechart/scripts/test/corpus/CounterView/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterView/verdict-1.exit	unported	core		
-skills/statechart/scripts/test/corpus/CounterView/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterView/verdict-2.exit	unported	core		
-skills/statechart/scripts/test/corpus/CounterView/verdict-2.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterView/verdict-3.exit	unported	core		
-skills/statechart/scripts/test/corpus/CounterView/verdict-3.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterView/verdict-4.out	unported	core		
-skills/statechart/scripts/test/corpus/CounterView/view.mjs	unported	core		
-skills/statechart/scripts/test/corpus/DieHard/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/DieHard/DieHard.cfg	unported	core		
-skills/statechart/scripts/test/corpus/DieHard/DieHard.tla	unported	core		
-skills/statechart/scripts/test/corpus/DieHard/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/DieHard/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/DieHard/report.md	unported	core		
-skills/statechart/scripts/test/corpus/DieHard/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/DieHard/verdict-1.exit	unported	core		
-skills/statechart/scripts/test/corpus/DieHard/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/DieHard/verdict-2.out	unported	core		
-skills/statechart/scripts/test/corpus/FirstRule/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/FirstRule/FirstRule.cfg	unported	core		
-skills/statechart/scripts/test/corpus/FirstRule/FirstRule.tla	unported	core		
-skills/statechart/scripts/test/corpus/FirstRule/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/FirstRule/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/FirstRule/report.md	unported	core		
-skills/statechart/scripts/test/corpus/FirstRule/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/FirstRule/verdict-1.exit	unported	core		
-skills/statechart/scripts/test/corpus/FirstRule/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/FirstRule/verdict-2.exit	unported	core		
-skills/statechart/scripts/test/corpus/FirstRule/verdict-2.out	unported	core		
-skills/statechart/scripts/test/corpus/FirstRule/verdict-3.exit	unported	core		
-skills/statechart/scripts/test/corpus/FirstRule/verdict-3.out	unported	core		
-skills/statechart/scripts/test/corpus/FirstRule/verdict-4.exit	unported	core		
-skills/statechart/scripts/test/corpus/FirstRule/verdict-4.out	unported	core		
-skills/statechart/scripts/test/corpus/HiddenClock/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/HiddenClock/HiddenClock.cfg	unported	core		
-skills/statechart/scripts/test/corpus/HiddenClock/HiddenClock.tla	unported	core		
-skills/statechart/scripts/test/corpus/HiddenClock/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/HiddenClock/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/HiddenClock/report.md	unported	core		
-skills/statechart/scripts/test/corpus/HiddenClock/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/HiddenClock/verdict-1.exit	unported	core		
-skills/statechart/scripts/test/corpus/HiddenClock/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/Login/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/Login/Login.cfg	unported	core		
-skills/statechart/scripts/test/corpus/Login/Login.tla	unported	core		
-skills/statechart/scripts/test/corpus/Login/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/Login/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/Login/report.md	unported	core		
-skills/statechart/scripts/test/corpus/Login/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/Login/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/Login/view.mjs	unported	core		
-skills/statechart/scripts/test/corpus/LoginGuarded/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/LoginGuarded/LoginGuarded.cfg	unported	core		
-skills/statechart/scripts/test/corpus/LoginGuarded/LoginGuarded.tla	unported	core		
-skills/statechart/scripts/test/corpus/LoginGuarded/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/LoginGuarded/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/LoginGuarded/report.md	unported	core		
-skills/statechart/scripts/test/corpus/LoginGuarded/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/LoginGuarded/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/LoginGuarded/view.mjs	unported	core		
-skills/statechart/scripts/test/corpus/LoginParallel/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/LoginParallel/LoginParallel.cfg	unported	core		
-skills/statechart/scripts/test/corpus/LoginParallel/LoginParallel.tla	unported	core		
-skills/statechart/scripts/test/corpus/LoginParallel/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/LoginParallel/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/LoginParallel/report.md	unported	core		
-skills/statechart/scripts/test/corpus/LoginParallel/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/LoginParallel/verdict-1.exit	unported	core		
-skills/statechart/scripts/test/corpus/LoginParallel/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/LoginParallel/verdict-2.out	unported	core		
-skills/statechart/scripts/test/corpus/LoginParallel/view.mjs	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayer/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayer/MediaPlayer.cfg	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayer/MediaPlayer.tla	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayer/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayer/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayer/report.md	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayer/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayer/verdict-1.exit	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayer/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayer/verdict-2.out	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayer/view.mjs	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerFixed/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerFixed/MediaPlayerFixed.cfg	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerFixed/MediaPlayerFixed.tla	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerFixed/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerFixed/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerFixed/report.md	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerFixed/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerFixed/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerFixed/view.mjs	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerProps/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerProps/MediaPlayer.tla	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerProps/MediaPlayerProps.cfg	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerProps/MediaPlayerProps.tla	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerProps/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerProps/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerProps/report.md	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerProps/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-1.exit	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-2.out	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-3.out	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-4.exit	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-4.out	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-5.exit	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-5.out	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-6.out	unported	core		
-skills/statechart/scripts/test/corpus/MediaPlayerProps/view.mjs	unported	core		
-skills/statechart/scripts/test/corpus/PickWorker/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/PickWorker/PickWorker.cfg	unported	core		
-skills/statechart/scripts/test/corpus/PickWorker/PickWorker.tla	unported	core		
-skills/statechart/scripts/test/corpus/PickWorker/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/PickWorker/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/PickWorker/report.md	unported	core		
-skills/statechart/scripts/test/corpus/PickWorker/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/PickWorker/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/Shadow/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/Shadow/Shadow.cfg	unported	core		
-skills/statechart/scripts/test/corpus/Shadow/Shadow.tla	unported	core		
-skills/statechart/scripts/test/corpus/Shadow/ShadowLib.tla	unported	core		
-skills/statechart/scripts/test/corpus/Shadow/ShadowSub.tla	unported	core		
-skills/statechart/scripts/test/corpus/Shadow/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/Shadow/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/Shadow/report.md	unported	core		
-skills/statechart/scripts/test/corpus/Shadow/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/Shadow/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/SpacedNames/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/SpacedNames/SpacedNames.cfg	unported	core		
-skills/statechart/scripts/test/corpus/SpacedNames/SpacedNames.tla	unported	core		
-skills/statechart/scripts/test/corpus/SpacedNames/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/SpacedNames/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/SpacedNames/report.md	unported	core		
-skills/statechart/scripts/test/corpus/SpacedNames/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/SpacedNames/verdict-1.exit	unported	core		
-skills/statechart/scripts/test/corpus/SpacedNames/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/SpacedNames/verdict-2.exit	unported	core		
-skills/statechart/scripts/test/corpus/SpacedNames/verdict-2.out	unported	core		
-skills/statechart/scripts/test/corpus/TwoPhase/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/TwoPhase/TwoPhase.cfg	unported	core		
-skills/statechart/scripts/test/corpus/TwoPhase/TwoPhase.tla	unported	core		
-skills/statechart/scripts/test/corpus/TwoPhase/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/TwoPhase/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/TwoPhase/report.md	unported	core		
-skills/statechart/scripts/test/corpus/TwoPhase/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/TwoPhase/verdict-1.exit	unported	core		
-skills/statechart/scripts/test/corpus/TwoPhase/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/TwoPhase/verdict-2.out	unported	core		
-skills/statechart/scripts/test/corpus/TwoPhase/view.mjs	unported	core		
-skills/statechart/scripts/test/corpus/TwoPhaseFixed/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/TwoPhaseFixed/TwoPhaseFixed.cfg	unported	core		
-skills/statechart/scripts/test/corpus/TwoPhaseFixed/TwoPhaseFixed.tla	unported	core		
-skills/statechart/scripts/test/corpus/TwoPhaseFixed/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/TwoPhaseFixed/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/TwoPhaseFixed/report.md	unported	core		
-skills/statechart/scripts/test/corpus/TwoPhaseFixed/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/TwoPhaseFixed/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/TwoPhaseFixed/view.mjs	unported	core		
-skills/statechart/scripts/test/corpus/TypeGuard/ChartRun.exit	unported	core		
-skills/statechart/scripts/test/corpus/TypeGuard/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/TypeGuard/TypeGuard.cfg	unported	core		
-skills/statechart/scripts/test/corpus/TypeGuard/TypeGuard.tla	unported	core		
-skills/statechart/scripts/test/corpus/TypeGuard/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/TypeGuard/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/TypeGuard/report.md	unported	core		
-skills/statechart/scripts/test/corpus/TypeGuard/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/TypeGuard/verdict-1.exit	unported	core		
-skills/statechart/scripts/test/corpus/TypeGuard/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/TypeGuard/verdict-2.exit	unported	core		
-skills/statechart/scripts/test/corpus/TypeGuard/verdict-2.out	unported	core		
-skills/statechart/scripts/test/corpus/UserNoDeadlock/ChartRun.out	unported	core		
-skills/statechart/scripts/test/corpus/UserNoDeadlock/UserNoDeadlock.cfg	unported	core		
-skills/statechart/scripts/test/corpus/UserNoDeadlock/UserNoDeadlock.tla	unported	core		
-skills/statechart/scripts/test/corpus/UserNoDeadlock/chart.mmd	unported	core		
-skills/statechart/scripts/test/corpus/UserNoDeadlock/graph.dot	unported	core		
-skills/statechart/scripts/test/corpus/UserNoDeadlock/report.md	unported	core		
-skills/statechart/scripts/test/corpus/UserNoDeadlock/sany.out	unported	core		
-skills/statechart/scripts/test/corpus/UserNoDeadlock/verdict-1.exit	unported	core		
-skills/statechart/scripts/test/corpus/UserNoDeadlock/verdict-1.out	unported	core		
-skills/statechart/scripts/test/corpus/UserNoDeadlock/verdict-2.exit	unported	core		
-skills/statechart/scripts/test/corpus/UserNoDeadlock/verdict-2.out	unported	core		
-skills/statechart/scripts/test/differential.test.ts	unported	core		
-skills/statechart/scripts/test/drawn.ts	unported	core		
-skills/statechart/scripts/test/grid/Grid.cfg	unported	core		
-skills/statechart/scripts/test/grid/Grid.tla	unported	core		
-skills/statechart/scripts/test/grid/sany.out	unported	core		
-skills/statechart/scripts/test/java.ts	unported	core		
-skills/statechart/scripts/test/labels.ts	unported	core		
-skills/statechart/scripts/test/lean-attribute.test.ts	unported	core		
-skills/statechart/scripts/test/lean-cli.test.ts	unported	core		
-skills/statechart/scripts/test/lean-corpus/BranchFold/BranchFold.lean	unported	core		
-skills/statechart/scripts/test/lean-corpus/BranchFold/expected.exit	unported	core		
-skills/statechart/scripts/test/lean-corpus/BranchFold/facts.json	unported	core		
-skills/statechart/scripts/test/lean-corpus/BranchFold/lemmas.mmd	unported	core		
-skills/statechart/scripts/test/lean-corpus/BranchFold/proof.mmd	unported	core		
-skills/statechart/scripts/test/lean-corpus/BranchFold/report.md	unported	core		
-skills/statechart/scripts/test/lean-corpus/Clean/Clean.lean	unported	core		
-skills/statechart/scripts/test/lean-corpus/Clean/expected.exit	unported	core		
-skills/statechart/scripts/test/lean-corpus/Clean/facts.json	unported	core		
-skills/statechart/scripts/test/lean-corpus/Clean/lemmas.mmd	unported	core		
-skills/statechart/scripts/test/lean-corpus/Clean/proof.mmd	unported	core		
-skills/statechart/scripts/test/lean-corpus/Clean/report.md	unported	core		
-skills/statechart/scripts/test/lean-corpus/CustomAxiom/CustomAxiom.lean	unported	core		
-skills/statechart/scripts/test/lean-corpus/CustomAxiom/expected.exit	unported	core		
-skills/statechart/scripts/test/lean-corpus/CustomAxiom/facts.json	unported	core		
-skills/statechart/scripts/test/lean-corpus/CustomAxiom/lemmas.mmd	unported	core		
-skills/statechart/scripts/test/lean-corpus/CustomAxiom/proof.mmd	unported	core		
-skills/statechart/scripts/test/lean-corpus/CustomAxiom/report.md	unported	core		
-skills/statechart/scripts/test/lean-corpus/EquationArms/EquationArms.lean	unported	core		
-skills/statechart/scripts/test/lean-corpus/EquationArms/expected.exit	unported	core		
-skills/statechart/scripts/test/lean-corpus/EquationArms/facts.json	unported	core		
-skills/statechart/scripts/test/lean-corpus/EquationArms/lemmas.mmd	unported	core		
-skills/statechart/scripts/test/lean-corpus/EquationArms/proof.mmd	unported	core		
-skills/statechart/scripts/test/lean-corpus/EquationArms/report.md	unported	core		
-skills/statechart/scripts/test/lean-corpus/ErrorTactic/ErrorTactic.lean	unported	core		
-skills/statechart/scripts/test/lean-corpus/ErrorTactic/expected.exit	unported	core		
-skills/statechart/scripts/test/lean-corpus/ErrorTactic/facts.json	unported	core		
-skills/statechart/scripts/test/lean-corpus/ErrorTactic/lemmas.mmd	unported	core		
-skills/statechart/scripts/test/lean-corpus/ErrorTactic/proof.mmd	unported	core		
-skills/statechart/scripts/test/lean-corpus/ErrorTactic/report.md	unported	core		
-skills/statechart/scripts/test/lean-corpus/InlineSubproof/InlineSubproof.lean	unported	core		
-skills/statechart/scripts/test/lean-corpus/InlineSubproof/expected.exit	unported	core		
-skills/statechart/scripts/test/lean-corpus/InlineSubproof/facts.json	unported	core		
-skills/statechart/scripts/test/lean-corpus/InlineSubproof/lemmas.mmd	unported	core		
-skills/statechart/scripts/test/lean-corpus/InlineSubproof/proof.mmd	unported	core		
-skills/statechart/scripts/test/lean-corpus/InlineSubproof/report.md	unported	core		
-skills/statechart/scripts/test/lean-corpus/Mutual/Mutual.lean	unported	core		
-skills/statechart/scripts/test/lean-corpus/Mutual/expected.exit	unported	core		
-skills/statechart/scripts/test/lean-corpus/Mutual/facts.json	unported	core		
-skills/statechart/scripts/test/lean-corpus/Mutual/lemmas.mmd	unported	core		
-skills/statechart/scripts/test/lean-corpus/Mutual/proof.mmd	unported	core		
-skills/statechart/scripts/test/lean-corpus/Mutual/report.md	unported	core		
-skills/statechart/scripts/test/lean-corpus/NativeDecide/NativeDecide.lean	unported	core		
-skills/statechart/scripts/test/lean-corpus/NativeDecide/expected.exit	unported	core		
-skills/statechart/scripts/test/lean-corpus/NativeDecide/facts.json	unported	core		
-skills/statechart/scripts/test/lean-corpus/NativeDecide/lemmas.mmd	unported	core		
-skills/statechart/scripts/test/lean-corpus/NativeDecide/proof.mmd	unported	core		
-skills/statechart/scripts/test/lean-corpus/NativeDecide/report.md	unported	core		
-skills/statechart/scripts/test/lean-corpus/TermMode/TermMode.lean	unported	core		
-skills/statechart/scripts/test/lean-corpus/TermMode/expected.exit	unported	core		
-skills/statechart/scripts/test/lean-corpus/TermMode/facts.json	unported	core		
-skills/statechart/scripts/test/lean-corpus/TermMode/lemmas.mmd	unported	core		
-skills/statechart/scripts/test/lean-corpus/TermMode/report.md	unported	core		
-skills/statechart/scripts/test/lean-corpus/WithSorry/WithSorry.lean	unported	core		
-skills/statechart/scripts/test/lean-corpus/WithSorry/expected.exit	unported	core		
-skills/statechart/scripts/test/lean-corpus/WithSorry/facts.json	unported	core		
-skills/statechart/scripts/test/lean-corpus/WithSorry/lemmas.mmd	unported	core		
-skills/statechart/scripts/test/lean-corpus/WithSorry/proof.mmd	unported	core		
-skills/statechart/scripts/test/lean-corpus/WithSorry/report.md	unported	core		
-skills/statechart/scripts/test/lean-deps.test.ts	unported	core		
-skills/statechart/scripts/test/lean-live.test.ts	unported	core		
-skills/statechart/scripts/test/lean-render.test.ts	unported	core		
-skills/statechart/scripts/test/lean-steps.test.ts	unported	core		
-skills/statechart/scripts/test/lean-view.test.ts	unported	core		
-skills/statechart/scripts/test/messages.test.ts	unported	core		
-skills/statechart/scripts/test/pipeline.test.ts	unported	core		
-skills/statechart/scripts/test/plain-tlc.test.ts	unported	core		
-skills/statechart/scripts/test/render.test.ts	unported	core		
-skills/statechart/scripts/test/tlc-out.test.ts	unported	core		
-skills/statechart/scripts/test/tlc.ts	unported	core		
-skills/statechart/scripts/tsconfig.json	unported	core		
-skills/statechart/scripts/worker.ts	unported	core		
-skills/swarm/SKILL.md	unported	core		
-skills/tdd/SKILL.md	unported	core		
-skills/teach/SKILL.md	unported	core		
-skills/technical-writing/SKILL.md	unported	core		
-skills/typescript-best-practices/SKILL.md	unported	core		
-skills/typescript-best-practices/references/patterns.md	unported	core		
-skills/unslop/SKILL.md	unported	core		
-skills/why/SKILL.md	unported	core		
+path	status	note
+.cursor-plugin/plugin.json	removed	Cursor plugin manifest. apstack installs with npx skills add, which reads only skill folders.
+.github/workflows/checks.yml	added	Runs the port checks and their tests on every PR and on main.
+.gitignore	unported	
+CREDITS.md	added	Credit to Lauren Tan and upstream pstack at the pinned commit.
+DESIGN.md	added	The agreed apstack design.
+LICENSE	ported	Lauren Tan notice unchanged. Adds an amillez copyright line for the modifications.
+README.md	unported	
+agents/comment-sicko.md	unported	
+agents/poteto-agent.md	unported	
+automations/benny/FOR_AGENTS.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
+automations/benny/README.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
+automations/benny/skills/reproduce-and-fix-issues/SKILL.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
+automations/benny/skills/reproduce-and-fix-issues/references/control-adapter.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
+automations/benny/skills/reproduce-and-fix-issues/references/feature-map.example.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
+automations/benny/skills/reproduce-and-fix-issues/references/verify-existing-fix.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
+automations/benny/skills/setup-benny/SKILL.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
+automations/benny/skills/triage-issue-reports/SKILL.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
+automations/benny/skills/triage-issue-reports/references/routing.example.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
+automations/benny/templates/configuration.example.yaml	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
+automations/benny/templates/reproduce-automation-prompt.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
+automations/benny/templates/triage-automation-prompt.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
+docs/guide/01-setup.md	unported	
+docs/guide/02-poteto-mode.md	unported	
+docs/guide/03-understand.md	unported	
+docs/guide/04-design.md	unported	
+docs/guide/05-build-and-clean.md	unported	
+docs/guide/06-verify-and-ship.md	unported	
+docs/guide/07-overnight.md	unported	
+docs/guide/08-principles.md	unported	
+docs/guide/09-make-it-yours.md	unported	
+docs/guide/10-recipes-and-pitfalls.md	unported	
+docs/guide/README.md	unported	
+docs/harness/claude-code.md	unported	
+plugin.json	unported	Kept. Vendor-neutral manifest and the home of the apstack version string (0.15.51-aN). Port it with the README.
+port/adapters-and-sheets.tsv	added	Adapter and sheet files that may name tools. Check A skips them.
+port/allowed-names.tsv	added	Names that stay in core text. Check A ignores text that matches them.
+port/banned-names.tsv	added	Names that core text must not contain. Read by checks A and B.
+port/checks.py	added	Checks A, B and C.
+port/hunk-exceptions.tsv	added	Hunks of ported files that check B accepts, each with a digest and a reason.
+port/ledger.tsv	added	This table.
+port/moves.tsv	added	Approved moves of vendor files. Check B compares each destination with its source.
+port/name-exceptions.tsv	added	Lines that check A accepts with one banned name, each with a digest and a reason.
+port/sync-vendor.sh	added	Puts upstream pstack/ at an upstream commit on the vendor branch.
+port/test_checks.py	added	Tests for checks A, B and C and for the sync tool.
+port/vendor-snapshot	added	The vendor commit merged into main. Checks B and C compare against it.
+skills/architect/SKILL.md	unported	
+skills/arena/SKILL.md	unported	
+skills/automate-me/SKILL.md	unported	
+skills/benchmark-checklist/SKILL.md	unported	
+skills/blast-radius/SKILL.md	unported	
+skills/bro/SKILL.md	unported	
+skills/correct/SKILL.md	unported	
+skills/create-formal-verification-skill/SKILL.md	unported	
+skills/create-verification-skill/SKILL.md	unported	
+skills/create-verification-skill/references/feature-map-example/README.md	unported	
+skills/create-verification-skill/references/feature-map-example/create-note.md	unported	
+skills/create-verification-skill/references/feature-map-example/search.md	unported	
+skills/figure-it-out/SKILL.md	unported	
+skills/how/SKILL.md	unported	
+skills/in-your-own-words/SKILL.md	unported	
+skills/interrogate/SKILL.md	unported	
+skills/ketchup-video/SKILL.md	unported	
+skills/ketchup/SKILL.md	unported	
+skills/maintain-formal-verification-skill/SKILL.md	unported	
+skills/maintain-verification-skill/SKILL.md	unported	
+skills/make-bot-ui/SKILL.md	deferred	Deferred by DESIGN.md. Removed from main until a later step ports it.
+skills/no-comments/SKILL.md	unported	
+skills/no-prose/SKILL.md	unported	
+skills/poteto-help/SKILL.md	unported	
+skills/poteto-help/references/prompting.md	unported	
+skills/poteto-help/references/recipes.md	unported	
+skills/poteto-mode/SKILL.md	unported	
+skills/poteto-mode/playbooks/authoring-a-skill.md	unported	
+skills/poteto-mode/playbooks/autonomous-run.md	unported	
+skills/poteto-mode/playbooks/autopilot-full.md	unported	
+skills/poteto-mode/playbooks/autopilot-stack.md	unported	
+skills/poteto-mode/playbooks/babysit.md	unported	
+skills/poteto-mode/playbooks/bug-fix.md	unported	
+skills/poteto-mode/playbooks/eval.md	unported	
+skills/poteto-mode/playbooks/feature.md	unported	
+skills/poteto-mode/playbooks/hillclimb.md	unported	
+skills/poteto-mode/playbooks/investigation.md	unported	
+skills/poteto-mode/playbooks/multi-phase-plan.md	unported	
+skills/poteto-mode/playbooks/opening-a-pr.md	unported	
+skills/poteto-mode/playbooks/pause-safely.md	unported	
+skills/poteto-mode/playbooks/perf-issue.md	unported	
+skills/poteto-mode/playbooks/prototype.md	unported	
+skills/poteto-mode/playbooks/refactoring.md	unported	
+skills/poteto-mode/playbooks/runtime-forensics.md	unported	
+skills/poteto-mode/playbooks/session-pickup.md	unported	
+skills/poteto-mode/playbooks/shipping.md	unported	
+skills/poteto-mode/playbooks/trace-forensics.md	unported	
+skills/poteto-mode/playbooks/visual-parity.md	unported	
+skills/poteto-mode/playbooks/worktree-cleanup.md	unported	
+skills/poteto-mode/references/bugbot-triage.md	unported	
+skills/poteto-mode/scripts/bootstrap.ts	unported	
+skills/poteto-mode/scripts/bun.lock	unported	
+skills/poteto-mode/scripts/package.json	unported	
+skills/poteto-mode/scripts/watch-pr/cli.test.ts	unported	
+skills/poteto-mode/scripts/watch-pr/cli.ts	unported	
+skills/poteto-mode/scripts/watch-pr/fakes.test-helper.ts	unported	
+skills/poteto-mode/scripts/watch-pr/github.test.ts	unported	
+skills/poteto-mode/scripts/watch-pr/github.ts	unported	
+skills/poteto-mode/scripts/watch-pr/policy.test.ts	unported	
+skills/poteto-mode/scripts/watch-pr/policy.ts	unported	
+skills/poteto-mode/scripts/watch-pr/render.ts	unported	
+skills/poteto-mode/scripts/watch-pr/tsconfig.json	unported	
+skills/poteto-mode/scripts/watch-pr/types.compile.ts	unported	
+skills/poteto-mode/scripts/watch-pr/types.ts	unported	
+skills/poteto-mode/scripts/watch-pr/watch-pr	unported	
+skills/poteto-mode/scripts/worktree-audit.sh	unported	
+skills/poteto-mode/worker.md	unported	
+skills/principle-attack-the-premise/SKILL.md	unported	
+skills/principle-boundary-discipline/SKILL.md	unported	
+skills/principle-build-the-lever/SKILL.md	unported	
+skills/principle-encode-lessons-in-structure/SKILL.md	unported	
+skills/principle-exhaust-the-design-space/SKILL.md	unported	
+skills/principle-experience-first/SKILL.md	unported	
+skills/principle-explain-the-number/SKILL.md	unported	
+skills/principle-fix-root-causes/SKILL.md	unported	
+skills/principle-foundational-thinking/SKILL.md	unported	
+skills/principle-guard-the-context-window/SKILL.md	unported	
+skills/principle-laziness-protocol/SKILL.md	unported	
+skills/principle-make-operations-idempotent/SKILL.md	unported	
+skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md	unported	
+skills/principle-minimize-reader-load/SKILL.md	unported	
+skills/principle-model-the-domain/SKILL.md	unported	
+skills/principle-never-block-on-the-human/SKILL.md	unported	
+skills/principle-outcome-oriented-execution/SKILL.md	unported	
+skills/principle-prove-it-works/SKILL.md	unported	
+skills/principle-redesign-from-first-principles/SKILL.md	unported	
+skills/principle-separate-before-serializing-shared-state/SKILL.md	unported	
+skills/principle-sequence-verifiable-units/SKILL.md	unported	
+skills/principle-subtract-before-you-add/SKILL.md	unported	
+skills/principle-test-behavior-not-implementation/SKILL.md	unported	
+skills/principle-type-system-discipline/SKILL.md	unported	
+skills/recall/SKILL.md	unported	
+skills/reflect/SKILL.md	unported	
+skills/reframe/SKILL.md	unported	
+skills/setup-pstack/SKILL.md	unported	
+skills/sharpen/SKILL.md	unported	
+skills/show-me-your-work/SKILL.md	unported	
+skills/show-me-your-work/references/decision-log-template.tsv	unported	
+skills/show-me-your-work/scripts/log.sh	unported	
+skills/statechart/SKILL.md	unported	
+skills/statechart/references/render.md	unported	
+skills/statechart/scripts/backends/cfg.ts	unported	
+skills/statechart/scripts/backends/mermaid.ts	unported	
+skills/statechart/scripts/backends/plain-text.ts	unported	
+skills/statechart/scripts/backends/report.ts	unported	
+skills/statechart/scripts/frontends/config.ts	unported	
+skills/statechart/scripts/frontends/dot.ts	unported	
+skills/statechart/scripts/frontends/marks.ts	unported	
+skills/statechart/scripts/frontends/messages.ts	unported	
+skills/statechart/scripts/frontends/spec.ts	unported	
+skills/statechart/scripts/frontends/trace.ts	unported	
+skills/statechart/scripts/frontends/value.ts	unported	
+skills/statechart/scripts/frontends/verdict.ts	unported	
+skills/statechart/scripts/frontends/view.ts	unported	
+skills/statechart/scripts/ir.ts	unported	
+skills/statechart/scripts/janitor.ts	unported	
+skills/statechart/scripts/kill.ts	unported	
+skills/statechart/scripts/lean/Extract.lean	unported	
+skills/statechart/scripts/lean/backends/lemma-chart.ts	unported	
+skills/statechart/scripts/lean/backends/mermaid.ts	unported	
+skills/statechart/scripts/lean/backends/proof-chart.ts	unported	
+skills/statechart/scripts/lean/backends/report.ts	unported	
+skills/statechart/scripts/lean/frontends/facts.ts	unported	
+skills/statechart/scripts/lean/frontends/view.ts	unported	
+skills/statechart/scripts/lean/ir.ts	unported	
+skills/statechart/scripts/lean/passes/attribute.ts	unported	
+skills/statechart/scripts/lean/passes/blocks.ts	unported	
+skills/statechart/scripts/lean/passes/budget.ts	unported	
+skills/statechart/scripts/lean/passes/check.ts	unported	
+skills/statechart/scripts/lean/passes/contract.ts	unported	
+skills/statechart/scripts/lean/passes/fold.ts	unported	
+skills/statechart/scripts/lean/passes/inline.ts	unported	
+skills/statechart/scripts/lean/passes/mark.ts	unported	
+skills/statechart/scripts/lean/passes/reduce.ts	unported	
+skills/statechart/scripts/lean/passes/trust.ts	unported	
+skills/statechart/scripts/lean/passes/view-lemmas.ts	unported	
+skills/statechart/scripts/lean/pipeline.ts	unported	
+skills/statechart/scripts/lean/run.ts	unported	
+skills/statechart/scripts/lean/toolchain.ts	unported	
+skills/statechart/scripts/package.json	unported	
+skills/statechart/scripts/passes/annotate.ts	unported	
+skills/statechart/scripts/passes/label.ts	unported	
+skills/statechart/scripts/passes/lift.ts	unported	
+skills/statechart/scripts/passes/loop-check.ts	unported	
+skills/statechart/scripts/passes/paths.ts	unported	
+skills/statechart/scripts/passes/reach.ts	unported	
+skills/statechart/scripts/passes/region-check.ts	unported	
+skills/statechart/scripts/passes/regions.ts	unported	
+skills/statechart/scripts/pipeline.ts	unported	
+skills/statechart/scripts/run.ts	unported	
+skills/statechart/scripts/statechart	unported	
+skills/statechart/scripts/statechart.ts	unported	
+skills/statechart/scripts/test/ConfigOracle.java	unported	
+skills/statechart/scripts/test/chart.test.ts	unported	
+skills/statechart/scripts/test/charts/Braces.mmd	unported	
+skills/statechart/scripts/test/charts/Escapes.mmd	unported	
+skills/statechart/scripts/test/charts/Phases.mmd	unported	
+skills/statechart/scripts/test/cli.test.ts	unported	
+skills/statechart/scripts/test/config-fuzz.test.ts	unported	
+skills/statechart/scripts/test/corpus.test.ts	unported	
+skills/statechart/scripts/test/corpus/Counter/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/Counter/Counter.cfg	unported	
+skills/statechart/scripts/test/corpus/Counter/Counter.tla	unported	
+skills/statechart/scripts/test/corpus/Counter/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/Counter/graph.dot	unported	
+skills/statechart/scripts/test/corpus/Counter/report.md	unported	
+skills/statechart/scripts/test/corpus/Counter/sany.out	unported	
+skills/statechart/scripts/test/corpus/Counter/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/CounterAction/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/CounterAction/CounterAction.cfg	unported	
+skills/statechart/scripts/test/corpus/CounterAction/CounterAction.tla	unported	
+skills/statechart/scripts/test/corpus/CounterAction/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/CounterAction/graph.dot	unported	
+skills/statechart/scripts/test/corpus/CounterAction/report.md	unported	
+skills/statechart/scripts/test/corpus/CounterAction/sany.out	unported	
+skills/statechart/scripts/test/corpus/CounterAction/verdict-1.exit	unported	
+skills/statechart/scripts/test/corpus/CounterAction/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/CounterAction/verdict-2.exit	unported	
+skills/statechart/scripts/test/corpus/CounterAction/verdict-2.out	unported	
+skills/statechart/scripts/test/corpus/CounterAction/verdict-3.out	unported	
+skills/statechart/scripts/test/corpus/CounterDeadlock/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/CounterDeadlock/CounterDeadlock.cfg	unported	
+skills/statechart/scripts/test/corpus/CounterDeadlock/CounterDeadlock.tla	unported	
+skills/statechart/scripts/test/corpus/CounterDeadlock/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/CounterDeadlock/graph.dot	unported	
+skills/statechart/scripts/test/corpus/CounterDeadlock/report.md	unported	
+skills/statechart/scripts/test/corpus/CounterDeadlock/sany.out	unported	
+skills/statechart/scripts/test/corpus/CounterDeadlock/verdict-1.exit	unported	
+skills/statechart/scripts/test/corpus/CounterDeadlock/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/CounterDeadlock/verdict-2.exit	unported	
+skills/statechart/scripts/test/corpus/CounterDeadlock/verdict-2.out	unported	
+skills/statechart/scripts/test/corpus/CounterFan/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/CounterFan/CounterFan.cfg	unported	
+skills/statechart/scripts/test/corpus/CounterFan/CounterFan.tla	unported	
+skills/statechart/scripts/test/corpus/CounterFan/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/CounterFan/graph.dot	unported	
+skills/statechart/scripts/test/corpus/CounterFan/report.md	unported	
+skills/statechart/scripts/test/corpus/CounterFan/sany.out	unported	
+skills/statechart/scripts/test/corpus/CounterFan/verdict-1.exit	unported	
+skills/statechart/scripts/test/corpus/CounterFan/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/CounterFan/verdict-2.out	unported	
+skills/statechart/scripts/test/corpus/CounterGuard/ChartRun.exit	unported	
+skills/statechart/scripts/test/corpus/CounterGuard/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/CounterGuard/CounterGuard.cfg	unported	
+skills/statechart/scripts/test/corpus/CounterGuard/CounterGuard.tla	unported	
+skills/statechart/scripts/test/corpus/CounterGuard/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/CounterGuard/graph.dot	unported	
+skills/statechart/scripts/test/corpus/CounterGuard/report.md	unported	
+skills/statechart/scripts/test/corpus/CounterGuard/sany.out	unported	
+skills/statechart/scripts/test/corpus/CounterGuard/verdict-1.exit	unported	
+skills/statechart/scripts/test/corpus/CounterGuard/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/CounterGuard/verdict-2.exit	unported	
+skills/statechart/scripts/test/corpus/CounterGuard/verdict-2.out	unported	
+skills/statechart/scripts/test/corpus/CounterInitPast/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/CounterInitPast/CounterInitPast.cfg	unported	
+skills/statechart/scripts/test/corpus/CounterInitPast/CounterInitPast.tla	unported	
+skills/statechart/scripts/test/corpus/CounterInitPast/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/CounterInitPast/graph.dot	unported	
+skills/statechart/scripts/test/corpus/CounterInitPast/report.md	unported	
+skills/statechart/scripts/test/corpus/CounterInitPast/sany.out	unported	
+skills/statechart/scripts/test/corpus/CounterInitPast/verdict-1.exit	unported	
+skills/statechart/scripts/test/corpus/CounterInitPast/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/CounterInitPast/verdict-2.out	unported	
+skills/statechart/scripts/test/corpus/CounterInitPastHolds/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/CounterInitPastHolds/CounterInitPastHolds.cfg	unported	
+skills/statechart/scripts/test/corpus/CounterInitPastHolds/CounterInitPastHolds.tla	unported	
+skills/statechart/scripts/test/corpus/CounterInitPastHolds/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/CounterInitPastHolds/graph.dot	unported	
+skills/statechart/scripts/test/corpus/CounterInitPastHolds/report.md	unported	
+skills/statechart/scripts/test/corpus/CounterInitPastHolds/sany.out	unported	
+skills/statechart/scripts/test/corpus/CounterInitPastHolds/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/CounterInstance/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/CounterInstance/CounterInstance.cfg	unported	
+skills/statechart/scripts/test/corpus/CounterInstance/CounterInstance.tla	unported	
+skills/statechart/scripts/test/corpus/CounterInstance/CounterSteps.tla	unported	
+skills/statechart/scripts/test/corpus/CounterInstance/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/CounterInstance/graph.dot	unported	
+skills/statechart/scripts/test/corpus/CounterInstance/report.md	unported	
+skills/statechart/scripts/test/corpus/CounterInstance/sany.out	unported	
+skills/statechart/scripts/test/corpus/CounterInstance/verdict-1.exit	unported	
+skills/statechart/scripts/test/corpus/CounterInstance/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/CounterJump/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/CounterJump/CounterJump.cfg	unported	
+skills/statechart/scripts/test/corpus/CounterJump/CounterJump.tla	unported	
+skills/statechart/scripts/test/corpus/CounterJump/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/CounterJump/graph.dot	unported	
+skills/statechart/scripts/test/corpus/CounterJump/report.md	unported	
+skills/statechart/scripts/test/corpus/CounterJump/sany.out	unported	
+skills/statechart/scripts/test/corpus/CounterJump/verdict-1.exit	unported	
+skills/statechart/scripts/test/corpus/CounterJump/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/CounterJump/verdict-2.out	unported	
+skills/statechart/scripts/test/corpus/CounterLoop/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/CounterLoop/CounterLoop.cfg	unported	
+skills/statechart/scripts/test/corpus/CounterLoop/CounterLoop.tla	unported	
+skills/statechart/scripts/test/corpus/CounterLoop/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/CounterLoop/graph.dot	unported	
+skills/statechart/scripts/test/corpus/CounterLoop/report.md	unported	
+skills/statechart/scripts/test/corpus/CounterLoop/sany.out	unported	
+skills/statechart/scripts/test/corpus/CounterLoop/verdict-1.exit	unported	
+skills/statechart/scripts/test/corpus/CounterLoop/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/CounterOrder/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/CounterOrder/CounterOrder.cfg	unported	
+skills/statechart/scripts/test/corpus/CounterOrder/CounterOrder.tla	unported	
+skills/statechart/scripts/test/corpus/CounterOrder/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/CounterOrder/graph.dot	unported	
+skills/statechart/scripts/test/corpus/CounterOrder/report.md	unported	
+skills/statechart/scripts/test/corpus/CounterOrder/sany.out	unported	
+skills/statechart/scripts/test/corpus/CounterOrder/verdict-1.exit	unported	
+skills/statechart/scripts/test/corpus/CounterOrder/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/CounterOrder/verdict-2.exit	unported	
+skills/statechart/scripts/test/corpus/CounterOrder/verdict-2.out	unported	
+skills/statechart/scripts/test/corpus/CounterRules/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/CounterRules/CounterRules.cfg	unported	
+skills/statechart/scripts/test/corpus/CounterRules/CounterRules.tla	unported	
+skills/statechart/scripts/test/corpus/CounterRules/Moves.tla	unported	
+skills/statechart/scripts/test/corpus/CounterRules/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/CounterRules/graph.dot	unported	
+skills/statechart/scripts/test/corpus/CounterRules/report.md	unported	
+skills/statechart/scripts/test/corpus/CounterRules/sany.out	unported	
+skills/statechart/scripts/test/corpus/CounterRules/verdict-1.exit	unported	
+skills/statechart/scripts/test/corpus/CounterRules/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/CounterRules/verdict-2.exit	unported	
+skills/statechart/scripts/test/corpus/CounterRules/verdict-2.out	unported	
+skills/statechart/scripts/test/corpus/CounterRules/verdict-3.exit	unported	
+skills/statechart/scripts/test/corpus/CounterRules/verdict-3.out	unported	
+skills/statechart/scripts/test/corpus/CounterRules/verdict-4.out	unported	
+skills/statechart/scripts/test/corpus/CounterStart/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/CounterStart/CounterStart.cfg	unported	
+skills/statechart/scripts/test/corpus/CounterStart/CounterStart.tla	unported	
+skills/statechart/scripts/test/corpus/CounterStart/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/CounterStart/graph.dot	unported	
+skills/statechart/scripts/test/corpus/CounterStart/report.md	unported	
+skills/statechart/scripts/test/corpus/CounterStart/sany.out	unported	
+skills/statechart/scripts/test/corpus/CounterStart/verdict-1.exit	unported	
+skills/statechart/scripts/test/corpus/CounterStart/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/CounterStart/verdict-2.out	unported	
+skills/statechart/scripts/test/corpus/CounterStop/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/CounterStop/CounterStop.cfg	unported	
+skills/statechart/scripts/test/corpus/CounterStop/CounterStop.tla	unported	
+skills/statechart/scripts/test/corpus/CounterStop/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/CounterStop/graph.dot	unported	
+skills/statechart/scripts/test/corpus/CounterStop/report.md	unported	
+skills/statechart/scripts/test/corpus/CounterStop/sany.out	unported	
+skills/statechart/scripts/test/corpus/CounterStop/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/CounterTie/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/CounterTie/CounterTie.cfg	unported	
+skills/statechart/scripts/test/corpus/CounterTie/CounterTie.tla	unported	
+skills/statechart/scripts/test/corpus/CounterTie/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/CounterTie/graph.dot	unported	
+skills/statechart/scripts/test/corpus/CounterTie/report.md	unported	
+skills/statechart/scripts/test/corpus/CounterTie/sany.out	unported	
+skills/statechart/scripts/test/corpus/CounterTie/verdict-1.exit	unported	
+skills/statechart/scripts/test/corpus/CounterTie/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/CounterTie/verdict-2.exit	unported	
+skills/statechart/scripts/test/corpus/CounterTie/verdict-2.out	unported	
+skills/statechart/scripts/test/corpus/CounterTie/verdict-3.exit	unported	
+skills/statechart/scripts/test/corpus/CounterTie/verdict-3.out	unported	
+skills/statechart/scripts/test/corpus/CounterTie/verdict-4.out	unported	
+skills/statechart/scripts/test/corpus/CounterTieInGraph/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/CounterTieInGraph/CounterTieInGraph.cfg	unported	
+skills/statechart/scripts/test/corpus/CounterTieInGraph/CounterTieInGraph.tla	unported	
+skills/statechart/scripts/test/corpus/CounterTieInGraph/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/CounterTieInGraph/graph.dot	unported	
+skills/statechart/scripts/test/corpus/CounterTieInGraph/report.md	unported	
+skills/statechart/scripts/test/corpus/CounterTieInGraph/sany.out	unported	
+skills/statechart/scripts/test/corpus/CounterTieInGraph/verdict-1.exit	unported	
+skills/statechart/scripts/test/corpus/CounterTieInGraph/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/CounterTieInGraph/verdict-2.out	unported	
+skills/statechart/scripts/test/corpus/CounterView/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/CounterView/CounterView.cfg	unported	
+skills/statechart/scripts/test/corpus/CounterView/CounterView.tla	unported	
+skills/statechart/scripts/test/corpus/CounterView/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/CounterView/graph.dot	unported	
+skills/statechart/scripts/test/corpus/CounterView/report.md	unported	
+skills/statechart/scripts/test/corpus/CounterView/sany.out	unported	
+skills/statechart/scripts/test/corpus/CounterView/verdict-1.exit	unported	
+skills/statechart/scripts/test/corpus/CounterView/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/CounterView/verdict-2.exit	unported	
+skills/statechart/scripts/test/corpus/CounterView/verdict-2.out	unported	
+skills/statechart/scripts/test/corpus/CounterView/verdict-3.exit	unported	
+skills/statechart/scripts/test/corpus/CounterView/verdict-3.out	unported	
+skills/statechart/scripts/test/corpus/CounterView/verdict-4.out	unported	
+skills/statechart/scripts/test/corpus/CounterView/view.mjs	unported	
+skills/statechart/scripts/test/corpus/DieHard/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/DieHard/DieHard.cfg	unported	
+skills/statechart/scripts/test/corpus/DieHard/DieHard.tla	unported	
+skills/statechart/scripts/test/corpus/DieHard/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/DieHard/graph.dot	unported	
+skills/statechart/scripts/test/corpus/DieHard/report.md	unported	
+skills/statechart/scripts/test/corpus/DieHard/sany.out	unported	
+skills/statechart/scripts/test/corpus/DieHard/verdict-1.exit	unported	
+skills/statechart/scripts/test/corpus/DieHard/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/DieHard/verdict-2.out	unported	
+skills/statechart/scripts/test/corpus/FirstRule/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/FirstRule/FirstRule.cfg	unported	
+skills/statechart/scripts/test/corpus/FirstRule/FirstRule.tla	unported	
+skills/statechart/scripts/test/corpus/FirstRule/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/FirstRule/graph.dot	unported	
+skills/statechart/scripts/test/corpus/FirstRule/report.md	unported	
+skills/statechart/scripts/test/corpus/FirstRule/sany.out	unported	
+skills/statechart/scripts/test/corpus/FirstRule/verdict-1.exit	unported	
+skills/statechart/scripts/test/corpus/FirstRule/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/FirstRule/verdict-2.exit	unported	
+skills/statechart/scripts/test/corpus/FirstRule/verdict-2.out	unported	
+skills/statechart/scripts/test/corpus/FirstRule/verdict-3.exit	unported	
+skills/statechart/scripts/test/corpus/FirstRule/verdict-3.out	unported	
+skills/statechart/scripts/test/corpus/FirstRule/verdict-4.exit	unported	
+skills/statechart/scripts/test/corpus/FirstRule/verdict-4.out	unported	
+skills/statechart/scripts/test/corpus/HiddenClock/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/HiddenClock/HiddenClock.cfg	unported	
+skills/statechart/scripts/test/corpus/HiddenClock/HiddenClock.tla	unported	
+skills/statechart/scripts/test/corpus/HiddenClock/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/HiddenClock/graph.dot	unported	
+skills/statechart/scripts/test/corpus/HiddenClock/report.md	unported	
+skills/statechart/scripts/test/corpus/HiddenClock/sany.out	unported	
+skills/statechart/scripts/test/corpus/HiddenClock/verdict-1.exit	unported	
+skills/statechart/scripts/test/corpus/HiddenClock/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/Login/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/Login/Login.cfg	unported	
+skills/statechart/scripts/test/corpus/Login/Login.tla	unported	
+skills/statechart/scripts/test/corpus/Login/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/Login/graph.dot	unported	
+skills/statechart/scripts/test/corpus/Login/report.md	unported	
+skills/statechart/scripts/test/corpus/Login/sany.out	unported	
+skills/statechart/scripts/test/corpus/Login/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/Login/view.mjs	unported	
+skills/statechart/scripts/test/corpus/LoginGuarded/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/LoginGuarded/LoginGuarded.cfg	unported	
+skills/statechart/scripts/test/corpus/LoginGuarded/LoginGuarded.tla	unported	
+skills/statechart/scripts/test/corpus/LoginGuarded/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/LoginGuarded/graph.dot	unported	
+skills/statechart/scripts/test/corpus/LoginGuarded/report.md	unported	
+skills/statechart/scripts/test/corpus/LoginGuarded/sany.out	unported	
+skills/statechart/scripts/test/corpus/LoginGuarded/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/LoginGuarded/view.mjs	unported	
+skills/statechart/scripts/test/corpus/LoginParallel/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/LoginParallel/LoginParallel.cfg	unported	
+skills/statechart/scripts/test/corpus/LoginParallel/LoginParallel.tla	unported	
+skills/statechart/scripts/test/corpus/LoginParallel/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/LoginParallel/graph.dot	unported	
+skills/statechart/scripts/test/corpus/LoginParallel/report.md	unported	
+skills/statechart/scripts/test/corpus/LoginParallel/sany.out	unported	
+skills/statechart/scripts/test/corpus/LoginParallel/verdict-1.exit	unported	
+skills/statechart/scripts/test/corpus/LoginParallel/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/LoginParallel/verdict-2.out	unported	
+skills/statechart/scripts/test/corpus/LoginParallel/view.mjs	unported	
+skills/statechart/scripts/test/corpus/MediaPlayer/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/MediaPlayer/MediaPlayer.cfg	unported	
+skills/statechart/scripts/test/corpus/MediaPlayer/MediaPlayer.tla	unported	
+skills/statechart/scripts/test/corpus/MediaPlayer/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/MediaPlayer/graph.dot	unported	
+skills/statechart/scripts/test/corpus/MediaPlayer/report.md	unported	
+skills/statechart/scripts/test/corpus/MediaPlayer/sany.out	unported	
+skills/statechart/scripts/test/corpus/MediaPlayer/verdict-1.exit	unported	
+skills/statechart/scripts/test/corpus/MediaPlayer/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/MediaPlayer/verdict-2.out	unported	
+skills/statechart/scripts/test/corpus/MediaPlayer/view.mjs	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerFixed/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerFixed/MediaPlayerFixed.cfg	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerFixed/MediaPlayerFixed.tla	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerFixed/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerFixed/graph.dot	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerFixed/report.md	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerFixed/sany.out	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerFixed/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerFixed/view.mjs	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerProps/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerProps/MediaPlayer.tla	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerProps/MediaPlayerProps.cfg	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerProps/MediaPlayerProps.tla	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerProps/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerProps/graph.dot	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerProps/report.md	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerProps/sany.out	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-1.exit	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-2.out	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-3.out	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-4.exit	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-4.out	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-5.exit	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-5.out	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerProps/verdict-6.out	unported	
+skills/statechart/scripts/test/corpus/MediaPlayerProps/view.mjs	unported	
+skills/statechart/scripts/test/corpus/PickWorker/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/PickWorker/PickWorker.cfg	unported	
+skills/statechart/scripts/test/corpus/PickWorker/PickWorker.tla	unported	
+skills/statechart/scripts/test/corpus/PickWorker/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/PickWorker/graph.dot	unported	
+skills/statechart/scripts/test/corpus/PickWorker/report.md	unported	
+skills/statechart/scripts/test/corpus/PickWorker/sany.out	unported	
+skills/statechart/scripts/test/corpus/PickWorker/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/Shadow/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/Shadow/Shadow.cfg	unported	
+skills/statechart/scripts/test/corpus/Shadow/Shadow.tla	unported	
+skills/statechart/scripts/test/corpus/Shadow/ShadowLib.tla	unported	
+skills/statechart/scripts/test/corpus/Shadow/ShadowSub.tla	unported	
+skills/statechart/scripts/test/corpus/Shadow/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/Shadow/graph.dot	unported	
+skills/statechart/scripts/test/corpus/Shadow/report.md	unported	
+skills/statechart/scripts/test/corpus/Shadow/sany.out	unported	
+skills/statechart/scripts/test/corpus/Shadow/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/SpacedNames/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/SpacedNames/SpacedNames.cfg	unported	
+skills/statechart/scripts/test/corpus/SpacedNames/SpacedNames.tla	unported	
+skills/statechart/scripts/test/corpus/SpacedNames/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/SpacedNames/graph.dot	unported	
+skills/statechart/scripts/test/corpus/SpacedNames/report.md	unported	
+skills/statechart/scripts/test/corpus/SpacedNames/sany.out	unported	
+skills/statechart/scripts/test/corpus/SpacedNames/verdict-1.exit	unported	
+skills/statechart/scripts/test/corpus/SpacedNames/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/SpacedNames/verdict-2.exit	unported	
+skills/statechart/scripts/test/corpus/SpacedNames/verdict-2.out	unported	
+skills/statechart/scripts/test/corpus/TwoPhase/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/TwoPhase/TwoPhase.cfg	unported	
+skills/statechart/scripts/test/corpus/TwoPhase/TwoPhase.tla	unported	
+skills/statechart/scripts/test/corpus/TwoPhase/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/TwoPhase/graph.dot	unported	
+skills/statechart/scripts/test/corpus/TwoPhase/report.md	unported	
+skills/statechart/scripts/test/corpus/TwoPhase/sany.out	unported	
+skills/statechart/scripts/test/corpus/TwoPhase/verdict-1.exit	unported	
+skills/statechart/scripts/test/corpus/TwoPhase/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/TwoPhase/verdict-2.out	unported	
+skills/statechart/scripts/test/corpus/TwoPhase/view.mjs	unported	
+skills/statechart/scripts/test/corpus/TwoPhaseFixed/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/TwoPhaseFixed/TwoPhaseFixed.cfg	unported	
+skills/statechart/scripts/test/corpus/TwoPhaseFixed/TwoPhaseFixed.tla	unported	
+skills/statechart/scripts/test/corpus/TwoPhaseFixed/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/TwoPhaseFixed/graph.dot	unported	
+skills/statechart/scripts/test/corpus/TwoPhaseFixed/report.md	unported	
+skills/statechart/scripts/test/corpus/TwoPhaseFixed/sany.out	unported	
+skills/statechart/scripts/test/corpus/TwoPhaseFixed/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/TwoPhaseFixed/view.mjs	unported	
+skills/statechart/scripts/test/corpus/TypeGuard/ChartRun.exit	unported	
+skills/statechart/scripts/test/corpus/TypeGuard/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/TypeGuard/TypeGuard.cfg	unported	
+skills/statechart/scripts/test/corpus/TypeGuard/TypeGuard.tla	unported	
+skills/statechart/scripts/test/corpus/TypeGuard/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/TypeGuard/graph.dot	unported	
+skills/statechart/scripts/test/corpus/TypeGuard/report.md	unported	
+skills/statechart/scripts/test/corpus/TypeGuard/sany.out	unported	
+skills/statechart/scripts/test/corpus/TypeGuard/verdict-1.exit	unported	
+skills/statechart/scripts/test/corpus/TypeGuard/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/TypeGuard/verdict-2.exit	unported	
+skills/statechart/scripts/test/corpus/TypeGuard/verdict-2.out	unported	
+skills/statechart/scripts/test/corpus/UserNoDeadlock/ChartRun.out	unported	
+skills/statechart/scripts/test/corpus/UserNoDeadlock/UserNoDeadlock.cfg	unported	
+skills/statechart/scripts/test/corpus/UserNoDeadlock/UserNoDeadlock.tla	unported	
+skills/statechart/scripts/test/corpus/UserNoDeadlock/chart.mmd	unported	
+skills/statechart/scripts/test/corpus/UserNoDeadlock/graph.dot	unported	
+skills/statechart/scripts/test/corpus/UserNoDeadlock/report.md	unported	
+skills/statechart/scripts/test/corpus/UserNoDeadlock/sany.out	unported	
+skills/statechart/scripts/test/corpus/UserNoDeadlock/verdict-1.exit	unported	
+skills/statechart/scripts/test/corpus/UserNoDeadlock/verdict-1.out	unported	
+skills/statechart/scripts/test/corpus/UserNoDeadlock/verdict-2.exit	unported	
+skills/statechart/scripts/test/corpus/UserNoDeadlock/verdict-2.out	unported	
+skills/statechart/scripts/test/differential.test.ts	unported	
+skills/statechart/scripts/test/drawn.ts	unported	
+skills/statechart/scripts/test/grid/Grid.cfg	unported	
+skills/statechart/scripts/test/grid/Grid.tla	unported	
+skills/statechart/scripts/test/grid/sany.out	unported	
+skills/statechart/scripts/test/java.ts	unported	
+skills/statechart/scripts/test/labels.ts	unported	
+skills/statechart/scripts/test/lean-attribute.test.ts	unported	
+skills/statechart/scripts/test/lean-cli.test.ts	unported	
+skills/statechart/scripts/test/lean-corpus/BranchFold/BranchFold.lean	unported	
+skills/statechart/scripts/test/lean-corpus/BranchFold/expected.exit	unported	
+skills/statechart/scripts/test/lean-corpus/BranchFold/facts.json	unported	
+skills/statechart/scripts/test/lean-corpus/BranchFold/lemmas.mmd	unported	
+skills/statechart/scripts/test/lean-corpus/BranchFold/proof.mmd	unported	
+skills/statechart/scripts/test/lean-corpus/BranchFold/report.md	unported	
+skills/statechart/scripts/test/lean-corpus/Clean/Clean.lean	unported	
+skills/statechart/scripts/test/lean-corpus/Clean/expected.exit	unported	
+skills/statechart/scripts/test/lean-corpus/Clean/facts.json	unported	
+skills/statechart/scripts/test/lean-corpus/Clean/lemmas.mmd	unported	
+skills/statechart/scripts/test/lean-corpus/Clean/proof.mmd	unported	
+skills/statechart/scripts/test/lean-corpus/Clean/report.md	unported	
+skills/statechart/scripts/test/lean-corpus/CustomAxiom/CustomAxiom.lean	unported	
+skills/statechart/scripts/test/lean-corpus/CustomAxiom/expected.exit	unported	
+skills/statechart/scripts/test/lean-corpus/CustomAxiom/facts.json	unported	
+skills/statechart/scripts/test/lean-corpus/CustomAxiom/lemmas.mmd	unported	
+skills/statechart/scripts/test/lean-corpus/CustomAxiom/proof.mmd	unported	
+skills/statechart/scripts/test/lean-corpus/CustomAxiom/report.md	unported	
+skills/statechart/scripts/test/lean-corpus/EquationArms/EquationArms.lean	unported	
+skills/statechart/scripts/test/lean-corpus/EquationArms/expected.exit	unported	
+skills/statechart/scripts/test/lean-corpus/EquationArms/facts.json	unported	
+skills/statechart/scripts/test/lean-corpus/EquationArms/lemmas.mmd	unported	
+skills/statechart/scripts/test/lean-corpus/EquationArms/proof.mmd	unported	
+skills/statechart/scripts/test/lean-corpus/EquationArms/report.md	unported	
+skills/statechart/scripts/test/lean-corpus/ErrorTactic/ErrorTactic.lean	unported	
+skills/statechart/scripts/test/lean-corpus/ErrorTactic/expected.exit	unported	
+skills/statechart/scripts/test/lean-corpus/ErrorTactic/facts.json	unported	
+skills/statechart/scripts/test/lean-corpus/ErrorTactic/lemmas.mmd	unported	
+skills/statechart/scripts/test/lean-corpus/ErrorTactic/proof.mmd	unported	
+skills/statechart/scripts/test/lean-corpus/ErrorTactic/report.md	unported	
+skills/statechart/scripts/test/lean-corpus/InlineSubproof/InlineSubproof.lean	unported	
+skills/statechart/scripts/test/lean-corpus/InlineSubproof/expected.exit	unported	
+skills/statechart/scripts/test/lean-corpus/InlineSubproof/facts.json	unported	
+skills/statechart/scripts/test/lean-corpus/InlineSubproof/lemmas.mmd	unported	
+skills/statechart/scripts/test/lean-corpus/InlineSubproof/proof.mmd	unported	
+skills/statechart/scripts/test/lean-corpus/InlineSubproof/report.md	unported	
+skills/statechart/scripts/test/lean-corpus/Mutual/Mutual.lean	unported	
+skills/statechart/scripts/test/lean-corpus/Mutual/expected.exit	unported	
+skills/statechart/scripts/test/lean-corpus/Mutual/facts.json	unported	
+skills/statechart/scripts/test/lean-corpus/Mutual/lemmas.mmd	unported	
+skills/statechart/scripts/test/lean-corpus/Mutual/proof.mmd	unported	
+skills/statechart/scripts/test/lean-corpus/Mutual/report.md	unported	
+skills/statechart/scripts/test/lean-corpus/NativeDecide/NativeDecide.lean	unported	
+skills/statechart/scripts/test/lean-corpus/NativeDecide/expected.exit	unported	
+skills/statechart/scripts/test/lean-corpus/NativeDecide/facts.json	unported	
+skills/statechart/scripts/test/lean-corpus/NativeDecide/lemmas.mmd	unported	
+skills/statechart/scripts/test/lean-corpus/NativeDecide/proof.mmd	unported	
+skills/statechart/scripts/test/lean-corpus/NativeDecide/report.md	unported	
+skills/statechart/scripts/test/lean-corpus/TermMode/TermMode.lean	unported	
+skills/statechart/scripts/test/lean-corpus/TermMode/expected.exit	unported	
+skills/statechart/scripts/test/lean-corpus/TermMode/facts.json	unported	
+skills/statechart/scripts/test/lean-corpus/TermMode/lemmas.mmd	unported	
+skills/statechart/scripts/test/lean-corpus/TermMode/report.md	unported	
+skills/statechart/scripts/test/lean-corpus/WithSorry/WithSorry.lean	unported	
+skills/statechart/scripts/test/lean-corpus/WithSorry/expected.exit	unported	
+skills/statechart/scripts/test/lean-corpus/WithSorry/facts.json	unported	
+skills/statechart/scripts/test/lean-corpus/WithSorry/lemmas.mmd	unported	
+skills/statechart/scripts/test/lean-corpus/WithSorry/proof.mmd	unported	
+skills/statechart/scripts/test/lean-corpus/WithSorry/report.md	unported	
+skills/statechart/scripts/test/lean-deps.test.ts	unported	
+skills/statechart/scripts/test/lean-live.test.ts	unported	
+skills/statechart/scripts/test/lean-render.test.ts	unported	
+skills/statechart/scripts/test/lean-steps.test.ts	unported	
+skills/statechart/scripts/test/lean-view.test.ts	unported	
+skills/statechart/scripts/test/messages.test.ts	unported	
+skills/statechart/scripts/test/pipeline.test.ts	unported	
+skills/statechart/scripts/test/plain-tlc.test.ts	unported	
+skills/statechart/scripts/test/render.test.ts	unported	
+skills/statechart/scripts/test/tlc-out.test.ts	unported	
+skills/statechart/scripts/test/tlc.ts	unported	
+skills/statechart/scripts/tsconfig.json	unported	
+skills/statechart/scripts/worker.ts	unported	
+skills/swarm/SKILL.md	unported	
+skills/tdd/SKILL.md	unported	
+skills/teach/SKILL.md	unported	
+skills/technical-writing/SKILL.md	unported	
+skills/typescript-best-practices/SKILL.md	unported	
+skills/typescript-best-practices/references/patterns.md	unported	
+skills/unslop/SKILL.md	unported	
+skills/why/SKILL.md	unported	
