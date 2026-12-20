@@ -639,6 +639,7 @@ class PolicyReportTest(CheckTest):
             self.repo.write(f"port/{name}", before[name] + row + "\n")
         self.repo.remove("skills/make-bot-ui/SKILL.md")
         self.repo.mark("skills/make-bot-ui/SKILL.md", "deferred", "Later step.")
+        self.repo.mark("README.md", "ported")
         self.repo.write("port/banned-names.tsv", BANNED.replace("GitHub\t(?i)\\bgithub\ttest\n", ""))
         code, out = self.repo.run("report")
         self.assertEqual(code, 0, out)
