@@ -401,7 +401,7 @@ def check_c(repo):
         if entry is not None and entry.mode not in REGULAR_MODES:
             problems.append(f"{where} is a {MODE_NAMES.get(entry.mode, 'mode ' + entry.mode)} in the index. "
                             f"The port has no rule for that, so make it a regular file.")
-        source = repo.source(row.path) if on_main else row.path if row.path in repo.vendor else None
+        source = repo.source(row.path) if on_main else (row.path if row.path in repo.vendor else None)
         if from_vendor and source is None:
             problems.append(f"{where} is {row.status}, but vendor has no {row.path} and no move in {MOVES} leads to it")
         elif from_vendor:
@@ -439,17 +439,16 @@ def check_c(repo):
 
 CHECKS = {"a": ("banned names", check_a), "b": ("1:1 diff", check_b), "c": ("ledger completeness", check_c)}
 
-# The tables that grant exemptions: (table, what its rows grant, which rows count, sign).
-# Each row with sign + that is new or changed since main grants something. Each row with sign - that
-# is gone or changed since main loosened the check.
+# The report lists rows with sign + that are new or changed since main, since each grants an exemption,
+# and rows with sign - that are gone or changed since main, since losing one loosens check A.
 POLICY = [
-    (MOVES, "approved moves", lambda row: True, "+"),
-    (DECLARED, "adapter and sheet files that check A skips", lambda row: True, "+"),
-    (ALLOWED, "allow rules", lambda row: True, "+"),
-    (NAME_EXCEPTIONS, "name exceptions", lambda row: True, "+"),
-    (HUNK_EXCEPTIONS, "hunk exceptions", lambda row: True, "+"),
-    (LEDGER, "deferred and removed files", lambda row: row[1:2] in (("deferred",), ("removed",)), "+"),
-    (BANNED, "bans", lambda row: True, "-"),
+    (MOVES, "approved moves", "+"),
+    (DECLARED, "adapter and sheet files that check A skips", "+"),
+    (ALLOWED, "allow rules", "+"),
+    (NAME_EXCEPTIONS, "name exceptions", "+"),
+    (HUNK_EXCEPTIONS, "hunk exceptions", "+"),
+    (LEDGER, "deferred and removed files", "+"),
+    (BANNED, "bans", "-"),
 ]
 
 
@@ -464,11 +463,11 @@ def report(repo, base=None):
         print(f"policy report: no merge base with {base or ' or '.join(MAIN_REFS)}, so nothing to compare.")
         return 0
     print(f"Policy rows that this change adds, changes or drops, compared with {base} at {fork[:12]}.")
-    for path, grants, counts, sign in POLICY:
+    for path, grants, sign in POLICY:
         now = table_rows(repo.text(repo.main[path].blob)) if path in repo.main else Counter()
         then = table_rows(git("show", f"{fork}:{path}", ok_codes=(0, 128)).stdout)
         rows = sorted((now - then) if sign == "+" else (then - now))
-        rows = [row for row in rows if counts(row)]
+        rows = [row for row in rows if path != LEDGER or row[1:2] in (("deferred",), ("removed",))]
         print(f"{path}, {grants}: {len(rows)} {'new or changed' if sign == '+' else 'dropped or changed'}")
         for row in rows:
             print(f"  {sign} {chr(9).join(row)}")
