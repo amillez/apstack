@@ -3,6 +3,7 @@
 
   python3 port/checks.py          runs checks A, B and C
   python3 port/checks.py a c      runs only the named checks
+  python3 port/checks.py report   prints the policy rows this branch adds or changes. Never fails.
 
 The checks read the Git index, so stage your changes before you run them.
 
@@ -43,6 +44,7 @@ BANNED = "port/banned-names.tsv"
 ALLOWED = "port/allowed-names.tsv"
 SNAPSHOT = "port/vendor-snapshot"
 VENDOR_REFS = ["origin/vendor", "vendor"]
+MAIN_REFS = ["origin/main", "main"]
 
 # status: (file is on main, file came from vendor)
 STATUSES = {
@@ -437,8 +439,45 @@ def check_c(repo):
 
 CHECKS = {"a": ("banned names", check_a), "b": ("1:1 diff", check_b), "c": ("ledger completeness", check_c)}
 
+# The tables that grant exemptions: (table, what its rows grant, which rows count, sign).
+# Each row with sign + that is new or changed since main grants something. Each row with sign - that
+# is gone or changed since main loosened the check.
+POLICY = [
+    (MOVES, "approved moves", lambda row: True, "+"),
+    (DECLARED, "adapter and sheet files that check A skips", lambda row: True, "+"),
+    (ALLOWED, "allow rules", lambda row: True, "+"),
+    (NAME_EXCEPTIONS, "name exceptions", lambda row: True, "+"),
+    (HUNK_EXCEPTIONS, "hunk exceptions", lambda row: True, "+"),
+    (LEDGER, "deferred and removed files", lambda row: row[1:2] in (("deferred",), ("removed",)), "+"),
+    (BANNED, "bans", lambda row: True, "-"),
+]
+
+
+def table_rows(text):
+    return Counter(tuple(line.split("\t")) for line in lines_of(text)[1:])
+
+
+def report(repo, base=None):
+    base = base or next((r for r in MAIN_REFS if git("rev-parse", "-q", "--verify", r, ok_codes=(0, 1)).returncode == 0), None)
+    fork = base and git("merge-base", "HEAD", base, ok_codes=(0, 1)).stdout.strip()
+    if not fork:
+        print(f"policy report: no merge base with {base or ' or '.join(MAIN_REFS)}, so nothing to compare.")
+        return 0
+    print(f"Policy rows that this change adds, changes or drops, compared with {base} at {fork[:12]}.")
+    for path, grants, counts, sign in POLICY:
+        now = table_rows(repo.text(repo.main[path].blob)) if path in repo.main else Counter()
+        then = table_rows(git("show", f"{fork}:{path}", ok_codes=(0, 128)).stdout)
+        rows = sorted((now - then) if sign == "+" else (then - now))
+        rows = [row for row in rows if counts(row)]
+        print(f"{path}, {grants}: {len(rows)} {'new or changed' if sign == '+' else 'dropped or changed'}")
+        for row in rows:
+            print(f"  {sign} {chr(9).join(row)}")
+    return 0
+
 
 def main(argv):
+    if argv[:1] == ["report"]:
+        return report(Repo(), *argv[1:2])
     selected = argv or list(CHECKS)
     unknown = [name for name in selected if name not in CHECKS]
     if unknown:

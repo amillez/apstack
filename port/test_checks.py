@@ -624,6 +624,37 @@ class CheckCTest(CheckTest):
         self.assertFails("c", "README.md is added but exists in vendor")
 
 
+class PolicyReportTest(CheckTest):
+    def test_report_lists_each_new_exemption_row_and_never_fails(self):
+        tables = (self.repo.dir / "port").glob("*.tsv")
+        before = {path.name: path.read_text() for path in tables}
+        rows = {
+            "moves.tsv": "agents/brief.md\tskills/demo/brief.md\tMove the brief.",
+            "adapters-and-sheets.tsv": "skills/setup-apstack/adapters/forge.md\tadapter\tForge adapter.",
+            "allowed-names.tsv": "TLA+ release\tGitHub\thttps://github\\.com/tlaplus/\\S+\tApproved download.",
+            "name-exceptions.tsv": "notes.md\tCursor\t0123456789ab\tThe text cursor.",
+            "hunk-exceptions.tsv": "skills/demo/SKILL.md\t9,1\t0123456789ab\tSplit a paragraph.",
+        }
+        for name, row in rows.items():
+            self.repo.write(f"port/{name}", before[name] + row + "\n")
+        self.repo.remove("skills/make-bot-ui/SKILL.md")
+        self.repo.mark("skills/make-bot-ui/SKILL.md", "deferred", "Later step.")
+        self.repo.write("port/banned-names.tsv", BANNED.replace("GitHub\t(?i)\\bgithub\ttest\n", ""))
+        code, out = self.repo.run("report")
+        self.assertEqual(code, 0, out)
+        for row in rows.values():
+            self.assertIn("  + " + row + "\n", out)
+        self.assertIn("  + skills/make-bot-ui/SKILL.md\tdeferred\tLater step.\n", out)
+        self.assertIn("  - GitHub\t(?i)\\bgithub\ttest\n", out)
+        self.assertNotIn("README.md", out)
+
+    def test_report_is_empty_when_nothing_changed(self):
+        code, out = self.repo.run("report")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("  + ", out)
+        self.assertNotIn("  - ", out)
+
+
 class SyncVendorTest(unittest.TestCase):
     def setUp(self):
         self.upstream = GitRepo(self)
