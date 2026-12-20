@@ -22,7 +22,7 @@ pstack-models.mdc	pstack-models\.mdc	upstream TERMS
 agent-transcripts	agent-transcripts|\.cursor/projects	upstream TERMS
 Cursor-only features	(?i:bugbot)|Cursor [Aa]utomation|cursor\.(sh|com)/automations|[Cc]loud [Aa]gent|built-in PR tool	upstream TERMS
 skill by bold name	the \*\*{skill}\*\* skill	upstream ROUTE_KEY
-skill by slash command	`/{skill}`	upstream ROUTE_KEY
+skill by slash command	`/{skill}(?:\s[^`]*)?`	upstream ROUTE_KEY
 pstack	(?i)\bpstack\b	DESIGN.md: the product name becomes apstack
 Cursor	(?i)\bcursor\b	DESIGN.md
 Claude	(?i)\bclaude\b	DESIGN.md: Claude Code
