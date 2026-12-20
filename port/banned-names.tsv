@@ -20,7 +20,7 @@ pstack-models.mdc	pstack-models\.mdc	upstream TERMS
 ~/.cursor/plugins/	\.cursor/plugins|\.cursor-plugin	upstream TERMS
 .cursor/rules/	\.cursor/rules|always-applied rule	upstream TERMS
 agent-transcripts	agent-transcripts|\.cursor/projects	upstream TERMS
-Cursor-only features	Bugbot|Cursor [Aa]utomation|cursor\.(sh|com)/automations|[Cc]loud [Aa]gent|built-in PR tool	upstream TERMS
+Cursor-only features	(?i:bugbot)|Cursor [Aa]utomation|cursor\.(sh|com)/automations|[Cc]loud [Aa]gent|built-in PR tool	upstream TERMS
 skill by bold name	the \*\*{skill}\*\* skill	upstream ROUTE_KEY
 skill by slash command	`/{skill}`	upstream ROUTE_KEY
 pstack	(?i)\bpstack\b	DESIGN.md: the product name becomes apstack
@@ -31,8 +31,8 @@ Grok	(?i)\bgrok\b	DESIGN.md: Grok Build
 Gemini	(?i)\bgemini\b	DESIGN.md
 Orca	(?i)\borca\b	DESIGN.md
 T3 Code	(?i)\bt3 ?code\b	DESIGN.md
-GitHub	(?i)\bgithub\b	DESIGN.md: GitHub forge adapter
-gh	`gh`|\bgh (api|auth|issue|pr|release|repo|run|search|workflow)\b	DESIGN.md: GitHub forge adapter
+GitHub	(?i)\bgithub	DESIGN.md: GitHub forge adapter
+gh	\bgh\b|\bGH_[A-Z]	DESIGN.md: GitHub forge adapter
 model family	(?i)\b(opus|sonnet|haiku|fable|gpt|openai|anthropic)\b	DESIGN.md: model-specific rules become role rules
 Slack	\bSlack\b	upstream text
 Linear	\bLinear\b	upstream text

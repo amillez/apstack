@@ -1,0 +1,11 @@
+name	pattern	source
+git	\bgit\b	DESIGN.md: names that stay in core
+Playwright	\bPlaywright\b	DESIGN.md: verification drivers
+Cypress	\bCypress\b	DESIGN.md: verification drivers
+CDP	\bCDP\b	DESIGN.md: verification drivers
+tmux	\btmux\b	DESIGN.md: verification drivers
+HTTP	\bHTTPS?\b	DESIGN.md: verification drivers
+TLA+	\bTLA\+	DESIGN.md: statechart and formal verification toolchain
+Lean	\bLean\b	DESIGN.md: statechart and formal verification toolchain
+jq	\bjq\b	DESIGN.md: script dependencies
+rg	\brg\b	DESIGN.md: script dependencies

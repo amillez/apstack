@@ -1,6 +1,7 @@
 """Tests for port/checks.py and port/sync-vendor.sh. Run: python3 -B -m unittest discover -s port"""
 import hashlib
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -28,15 +29,23 @@ skill by slash command\t`/{skill}`\ttest
 GitHub\t(?i)\\bgithub\ttest
 """
 
+TABLES = {
+    "port/allowed-names.tsv": "name\tpattern\tsource\n",
+    "port/banned-names.tsv": BANNED,
+    "port/hunk-exceptions.tsv": "path\tvendor_lines\tdigest\treason\n",
+    "port/name-exceptions.tsv": "path\tname\tdigest\treason\n",
+}
+
+# path: (status, kind, source, note)
 LEDGER = {
-    "README.md": ("unported", ""),
-    "docs/old.md": ("unported", ""),
-    "port/banned-names.tsv": ("added", "list"),
-    "port/exceptions.tsv": ("added", "exceptions"),
-    "port/ledger.tsv": ("added", "ledger"),
-    "port/vendor-snapshot": ("added", "snapshot"),
-    "skills/demo/SKILL.md": ("unported", ""),
-    "skills/setup-apstack/sheets/demo.md": ("unported", ""),
+    "README.md": ("unported", "core", "", ""),
+    "docs/old.md": ("unported", "core", "", ""),
+    "port/ledger.tsv": ("added", "meta", "", "ledger"),
+    "port/vendor-snapshot": ("added", "meta", "", "snapshot"),
+    "skills/demo/SKILL.md": ("unported", "core", "", ""),
+    "skills/make-bot-ui/SKILL.md": ("unported", "core", "", ""),
+    "skills/setup-apstack/sheets/demo.md": ("unported", "sheet", "", ""),
+    **{path: ("added", "meta", "", "table") for path in TABLES},
 }
 
 
@@ -67,7 +76,7 @@ class GitRepo:
 
 
 class Fixture(GitRepo):
-    """A repo whose vendor branch holds two upstream files and whose main adds the port tables."""
+    """A repo whose vendor branch holds a few upstream files and whose main adds the port tables."""
 
     def __init__(self, test):
         super().__init__(test)
@@ -75,26 +84,34 @@ class Fixture(GitRepo):
         self.write("skills/demo/SKILL.md", SKILL)
         self.write("README.md", "Read the guide.\n")
         self.write("docs/old.md", "Old page.\n")
+        self.write("skills/make-bot-ui/SKILL.md", "Drive the bot UI.\n")
         self.write("skills/setup-apstack/sheets/demo.md", "Transcripts live in the app folder.\n")
         self.commit("vendor: upstream")
         self.git("branch", "vendor")
         self.write("port/vendor-snapshot", self.git("rev-parse", "vendor"))
+        for path, text in TABLES.items():
+            self.write(path, text)
         self.ledger = dict(LEDGER)
-        self.write("port/banned-names.tsv", BANNED)
-        self.write("port/exceptions.tsv", "path\tvendor_lines\treason\n")
         self.save_ledger()
         self.commit("port tables")
 
     def save_ledger(self):
-        rows = [f"{path}\t{status}\t{note}\n" for path, (status, note) in sorted(self.ledger.items())]
-        self.write("port/ledger.tsv", "path\tstatus\tnote\n" + "".join(rows))
+        rows = ["\t".join((path, *row)) + "\n" for path, row in sorted(self.ledger.items())]
+        self.write("port/ledger.tsv", "path\tstatus\tkind\tsource\tnote\n" + "".join(rows))
 
-    def mark(self, path, status, note=""):
-        self.ledger[path] = (status, note)
+    def mark(self, path, status, note="", kind=None, source=""):
+        if kind is None:
+            kind = "" if status in ("deferred", "removed") else "meta" if path.startswith("port/") else "core"
+        self.ledger[path] = (status, kind, source, note)
         self.save_ledger()
 
     def exception(self, path, lines, reason):
-        self.write("port/exceptions.tsv", f"path\tvendor_lines\treason\n{path}\t{lines}\t{reason}\n")
+        """Record the hunk at `lines` with the digest that check B prints for it."""
+        _, out = self.run("b")
+        digest = re.search(rf"{re.escape(path)}: hunk at vendor lines {lines} \(digest ([0-9a-f]{{12}})\)", out)
+        assert digest, out
+        self.write("port/hunk-exceptions.tsv",
+                   f"path\tvendor_lines\tdigest\treason\n{path}\t{lines}\t{digest[1]}\t{reason}\n")
 
     def use_production_tables(self):
         for name in ("banned-names.tsv", "allowed-names.tsv"):
@@ -166,14 +183,14 @@ class CheckATest(CheckTest):
         digest = hashlib.sha256(line.encode()).hexdigest()[:12]
         self.repo.write("port/name-exceptions.tsv",
                         f"path\tname\tdigest\treason\nnotes.md\tCursor\t{digest}\tThe text cursor, not the editor.\n")
-        self.repo.mark("port/name-exceptions.tsv", "added", "exceptions")
         self.assertPasses("a")
+        self.repo.write("notes.md", "Move the cursor to the end of the line, then open Cursor.\n")
+        self.assertFails("a", "notes.md:1: banned name Cursor", "port/name-exceptions.tsv:2: no line of notes.md")
 
     def test_allowed_names_table_masks_an_approved_dependency_url(self):
         # Review finding 7.
         self.repo.write("port/allowed-names.tsv",
                         "name\tpattern\tsource\nTLA+ release\thttps://github\\.com/tlaplus/tlaplus/releases/\\S+\ttest\n")
-        self.repo.mark("port/allowed-names.tsv", "added", "allowed names")
         self.repo.write("notes.md", "Download https://github.com/tlaplus/tlaplus/releases/v1/tla2tools.jar first.\n")
         self.repo.mark("notes.md", "added", "notes")
         self.assertPasses("a")
@@ -192,9 +209,17 @@ class CheckATest(CheckTest):
     def test_exempt_files_may_name_tools(self):
         self.repo.write("DESIGN.md", "Ship an adapter for Cursor.\n")
         self.repo.write("skills/setup-apstack/adapters/forge.md", "Use the `Task` tool.\n")
-        self.repo.mark("DESIGN.md", "added")
-        self.repo.mark("skills/setup-apstack/adapters/forge.md", "added")
+        self.repo.write("skills/setup-apstack/sheets/cursor.md", "Transcripts live in ~/.cursor/projects.\n")
+        self.repo.mark("DESIGN.md", "added", "design", kind="meta")
+        self.repo.mark("skills/setup-apstack/adapters/forge.md", "added", "forge", kind="adapter")
+        self.repo.mark("skills/setup-apstack/sheets/cursor.md", "added", "sheet", kind="sheet")
         self.assertPasses("a")
+        self.assertPasses("c")
+
+    def test_kind_outside_its_folder_fails(self):
+        self.repo.write("skills/demo/adapters/forge.md", "Use the `Task` tool.\n")
+        self.repo.mark("skills/demo/adapters/forge.md", "added", "forge", kind="adapter")
+        self.assertFails("c", "skills/demo/adapters/forge.md is kind adapter, which only lives under skills/setup-apstack/adapters/")
 
 
 class ProductionTableTest(CheckTest):
@@ -266,14 +291,15 @@ class CheckBTest(CheckTest):
     def test_unrelated_rewrite_fails_until_undone(self):
         task = ("Start a worker with the `Task` tool.", "Start a subagent.")
         self.port(task=task, other=("Write the failing test first.", "Write tests."))
-        self.assertFails("b", "skills/demo/SKILL.md: hunk at vendor lines 9,1 touches no line with a banned name")
+        self.assertFails("b", "skills/demo/SKILL.md: hunk at vendor lines 9,1",
+                         "removes 1 nonblank vendor line(s) with no banned name, first 'Write the failing test first.'")
         self.port(task=task)
         self.assertPasses("b")
 
     def test_inserted_line_fails_until_removed(self):
         task = ("Start a worker with the `Task` tool.", "Start a subagent.")
         self.port(task=task, extra=("first.\n", "first.\n\nNew advice.\n"))
-        self.assertFails("b", "hunk at vendor lines 9,0 touches no line with a banned name")
+        self.assertFails("b", "hunk at vendor lines 9,0", "adds 1 nonblank line(s) for 0 removed")
         self.port(task=task)
         self.assertPasses("b")
 
@@ -283,7 +309,7 @@ class CheckBTest(CheckTest):
         self.repo.exception("skills/demo/SKILL.md", "9,1", "Upstream wording names a tool on the next line.")
         self.assertPasses("b")
         self.port(task=task)
-        self.assertFails("b", "port/exceptions.tsv:2: no hunk of skills/demo/SKILL.md at vendor lines 9,1")
+        self.assertFails("b", "port/hunk-exceptions.tsv:2: no hunk of ported file skills/demo/SKILL.md at vendor lines 9,1")
 
     def test_rewrite_of_an_adjacent_clean_line_fails(self):
         # Review finding 2: the clean line joins the tool line's hunk once the blank line between them goes.
@@ -357,18 +383,18 @@ class CheckCTest(CheckTest):
         self.repo.mark("notes.md", "added", "notes")
         self.assertPasses("c")
 
-    def test_row_for_a_missing_file_fails_until_marked_deferred_with_a_note(self):
+    def test_row_for_a_missing_file_fails_until_marked_removed_with_a_note(self):
         self.repo.remove("docs/old.md")
         self.assertFails("c", "docs/old.md is unported but not a tracked file on main")
-        self.repo.mark("docs/old.md", "deferred")
-        self.assertFails("c", "docs/old.md is deferred and needs a note with the reason")
-        self.repo.mark("docs/old.md", "deferred", "Later step.")
+        self.repo.mark("docs/old.md", "removed")
+        self.assertFails("c", "docs/old.md is removed and needs a note with the reason")
+        self.repo.mark("docs/old.md", "removed", "Cursor only.")
         self.assertPasses("c")
 
     def test_deferred_file_still_on_main_fails_until_removed(self):
-        self.repo.mark("docs/old.md", "deferred", "Later step.")
-        self.assertFails("c", "docs/old.md is deferred but still on main")
-        self.repo.remove("docs/old.md")
+        self.repo.mark("skills/make-bot-ui/SKILL.md", "deferred", "Later step.")
+        self.assertFails("c", "skills/make-bot-ui/SKILL.md is deferred but still on main")
+        self.repo.remove("skills/make-bot-ui/SKILL.md")
         self.assertPasses("c")
 
     def test_vendor_file_without_a_row_fails(self):
@@ -381,7 +407,7 @@ class CheckCTest(CheckTest):
 
     def test_duplicate_or_unknown_rows_fail(self):
         ledger = (self.repo.dir / "port/ledger.tsv").read_text()
-        self.repo.write("port/ledger.tsv", ledger + "skills/demo/SKILL.md\tunported\t\n")
+        self.repo.write("port/ledger.tsv", ledger + "skills/demo/SKILL.md\tunported\tcore\t\t\n")
         self.assertFails("c", "skills/demo/SKILL.md is a duplicate or out of order")
         self.repo.save_ledger()
         self.repo.mark("README.md", "done")
@@ -421,7 +447,7 @@ class CheckCTest(CheckTest):
         # Review finding 4.
         self.repo.remove("README.md")
         self.repo.mark("README.md", "deferred", "Later")
-        self.assertFails("c", "README.md")
+        self.assertFails("c", "README.md is deferred, but DESIGN.md defers only skills/make-bot-ui/ and automations/benny/")
 
     def test_added_row_for_a_vendor_path_fails(self):
         self.repo.mark("README.md", "added", "new readme")
