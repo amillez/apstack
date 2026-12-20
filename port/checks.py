@@ -196,7 +196,6 @@ class Repo:
                 self.problems.append(f"{LEDGER}:{row.number}: unknown status {row.status!r}")
             if row.kind and row.kind not in KINDS:
                 self.problems.append(f"{LEDGER}:{row.number}: unknown kind {row.kind!r}")
-        self.ledger = [row for row in self.ledger if row.status in STATUSES and (not row.kind or row.kind in KINDS)]
         names = {name for name, _ in self.banned}
         for path, rows, anchor, valid in [
             (HUNK_EXCEPTIONS, self.hunk_exceptions, "vendor_lines", VENDOR_LINES.match),
