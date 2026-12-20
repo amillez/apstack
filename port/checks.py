@@ -4,27 +4,40 @@
   python3 port/checks.py          runs checks A, B and C
   python3 port/checks.py a c      runs only the named checks
 
-A  banned names: a ported, verbatim or added file names no banned tool, product or bot.
-B  1:1 diff: unported and verbatim files equal vendor. Each hunk of a ported file
-   touches a vendor line that held a banned name, or has a row in port/exceptions.tsv.
-C  ledger completeness: every file on main and every vendor file has exactly one row.
+The checks read the Git index, so stage your changes before you run them.
 
-The vendor snapshot is the merge base of HEAD and APSTACK_VENDOR_REF (default
-origin/vendor, else vendor), so a sync pushed to vendor but not yet merged into
-main does not fail checks on other branches.
+A  banned names: a core file whose status is ported, verbatim or added names no banned
+   tool, product or bot. Spans that match port/allowed-names.tsv do not count. A line
+   recorded in port/name-exceptions.tsv may hold the one name its row allows.
+B  1:1 diff: a file that came from vendor keeps its vendor mode. An unported or verbatim
+   file equals its vendor source. In a ported file, every removed nonblank vendor line holds
+   a banned name, and no hunk adds more nonblank lines than it removes, unless
+   port/hunk-exceptions.tsv records that exact hunk.
+C  ledger completeness: every file on main and every vendor file is accounted for exactly
+   once, every file on main is a regular file, each kind sits where it belongs, and only the
+   areas DESIGN.md defers are deferred.
+
+The vendor snapshot is the commit named in port/vendor-snapshot. It must be on the vendor
+branch and in the history of HEAD, so vendor syncs land as merge commits.
 """
 import csv
+import hashlib
+import io
 import os
 import re
 import subprocess
 import sys
-from fnmatch import fnmatch
+from collections import Counter, namedtuple
 
 LEDGER = "port/ledger.tsv"
-EXCEPTIONS = "port/exceptions.tsv"
+HUNK_EXCEPTIONS = "port/hunk-exceptions.tsv"
+NAME_EXCEPTIONS = "port/name-exceptions.tsv"
 BANNED = "port/banned-names.tsv"
+ALLOWED = "port/allowed-names.tsv"
+SNAPSHOT = "port/vendor-snapshot"
+VENDOR_REFS = ["origin/vendor", "vendor"]
 
-# status: (file is on main, file is in vendor)
+# status: (file is on main, file came from vendor)
 STATUSES = {
     "unported": (True, True),
     "ported": (True, True),
@@ -37,19 +50,24 @@ NEEDS_NOTE = {"deferred", "removed"}
 SCANNED = {"ported", "verbatim", "added"}
 MUST_EQUAL_VENDOR = {"unported", "verbatim"}
 
-# Files that may name tools. Checks A and B skip them. `*` also matches `/`.
-EXEMPT = [
-    "LICENSE",
-    "CREDITS.md",
-    "DESIGN.md",
-    "port/*",
-    ".github/*",
-    "skills/setup-apstack/adapters/*",
-    "skills/setup-apstack/sheets/*",
-]
+# kind: the paths a file of that kind may have. Check A scans only core files.
+KINDS = {
+    "core": None,
+    "adapter": ["skills/setup-apstack/adapters/"],
+    "sheet": ["skills/setup-apstack/sheets/"],
+    "meta": ["CREDITS.md", "DESIGN.md", "port/", ".github/"],
+}
+DEFERRABLE = ["skills/make-bot-ui/", "automations/benny/"]
+REGULAR_MODES = {"100644", "100755"}
+MODE_NAMES = {"120000": "symlink", "160000": "submodule"}
 
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@")
-LINES = re.compile(r"^\d+,\d+$")
+VENDOR_LINES = re.compile(r"^\d+,\d+$")
+DIGEST = re.compile(r"^[0-9a-f]{12}$")
+COMMIT = re.compile(r"^[0-9a-f]{40}$")
+
+Entry = namedtuple("Entry", "mode blob")
+Hunk = namedtuple("Hunk", "lines digest removed added")
 
 
 def git(*args, ok_codes=(0,)):
@@ -59,156 +77,276 @@ def git(*args, ok_codes=(0,)):
     return proc
 
 
-def exempt(path):
-    return any(fnmatch(path, pattern) for pattern in EXEMPT)
+def digest(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
 
 
-def read_tsv(path, columns, problems):
-    """Rows as (line number, dict). Malformed rows go to `problems`."""
-    if not os.path.exists(path):
-        problems.append(f"{path} is missing")
-        return []
-    with open(path, newline="", encoding="utf-8") as f:
-        lines = list(csv.reader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
-    if not lines or lines[0] != columns:
-        problems.append(f"{path}:1: header must be {chr(9).join(columns)!r}")
-        return []
-    rows = []
-    for number, fields in enumerate(lines[1:], start=2):
-        if len(fields) != len(columns):
-            problems.append(f"{path}:{number}: expected {len(columns)} tab-separated fields, got {len(fields)}")
-            continue
-        rows.append((number, dict(zip(columns, fields))))
-    return rows
+def lines_of(text):
+    lines = text.split("\n")
+    return lines[:-1] if lines and lines[-1] == "" else lines
+
+
+def placed(kind, path):
+    prefixes = KINDS[kind]
+    return prefixes is None or any(path == p or (p.endswith("/") and path.startswith(p)) for p in prefixes)
+
+
+def ancestor(older, newer):
+    return git("merge-base", "--is-ancestor", older, newer, ok_codes=(0, 1)).returncode == 0
 
 
 class Repo:
+    """The index, the vendor snapshot and the port tables. Table problems go to `problems`."""
+
     def __init__(self):
         os.chdir(git("rev-parse", "--show-toplevel").stdout.strip())
-        self.base = self._vendor_base()
-        self.main_files = {p for p in git("ls-files", "-z").stdout.split("\0") if p and os.path.lexists(p)}
-        self.vendor_files = set(filter(None, git("ls-tree", "-r", "-z", "--name-only", self.base).stdout.split("\0")))
-        self.parse_problems = []
-        self.ledger = read_tsv(LEDGER, ["path", "status", "note"], self.parse_problems)
-        self.exceptions = read_tsv(EXCEPTIONS, ["path", "vendor_lines", "reason"], self.parse_problems)
-        self.status = {row["path"]: row["status"] for _, row in self.ledger}
-        self.banned = self._banned()
+        self.problems = []
+        self.main = self._index()
+        self.ledger = self._table(LEDGER, ["path", "status", "kind", "source", "note"])
+        self.hunk_exceptions = self._table(HUNK_EXCEPTIONS, ["path", "vendor_lines", "digest", "reason"])
+        self.name_exceptions = self._table(NAME_EXCEPTIONS, ["path", "name", "digest", "reason"])
+        self.base = self._snapshot()
+        self.vendor = self._tree(self.base) if self.base else {}
+        self.allowed = [pattern for _, pattern in self._patterns(ALLOWED)]
+        self.banned = self._patterns(BANNED)
+        self._validate()
 
-    def _vendor_base(self):
-        refs = [os.environ["APSTACK_VENDOR_REF"]] if os.environ.get("APSTACK_VENDOR_REF") else ["origin/vendor", "vendor"]
-        for ref in refs:
-            if git("rev-parse", "--verify", "--quiet", ref, ok_codes=(0, 1)).returncode == 0:
-                return git("merge-base", "HEAD", ref).stdout.strip()
-        sys.exit(f"no vendor branch found (tried {', '.join(refs)}). Fetch it first.")
+    def _index(self):
+        entries = {}
+        for record in filter(None, git("ls-files", "-s", "-z").stdout.split("\0")):
+            info, path = record.split("\t", 1)
+            mode, blob, stage = info.split()
+            if stage != "0":
+                self.problems.append(f"{path}: unresolved merge conflict in the index")
+            entries[path] = Entry(mode, blob)
+        return entries
 
-    def _banned(self):
-        skills = sorted({p.split("/")[1] for p in self.main_files | self.vendor_files
+    def _tree(self, commit):
+        entries = {}
+        for record in filter(None, git("ls-tree", "-r", "-z", commit).stdout.split("\0")):
+            info, path = record.split("\t", 1)
+            mode, _, blob = info.split()
+            entries[path] = Entry(mode, blob)
+        return entries
+
+    def text(self, blob):
+        return git("cat-file", "blob", blob).stdout
+
+    def _table(self, path, columns):
+        if path not in self.main:
+            self.problems.append(f"{path} is not in the index")
+            return []
+        lines = list(csv.reader(io.StringIO(self.text(self.main[path].blob)), delimiter="\t", quoting=csv.QUOTE_NONE))
+        if not lines or lines[0] != columns:
+            self.problems.append(f"{path}:1: header must be {chr(9).join(columns)!r}")
+            return []
+        Row = namedtuple("Row", ["number", *columns])
+        rows = []
+        for number, fields in enumerate(lines[1:], start=2):
+            if len(fields) != len(columns):
+                self.problems.append(f"{path}:{number}: expected {len(columns)} tab-separated fields, got {len(fields)}")
+                continue
+            rows.append(Row(number, *fields))
+        return rows
+
+    def _patterns(self, path):
+        skills = sorted({p.split("/")[1] for p in {*self.main, *self.vendor}
                          if re.fullmatch(r"skills/[^/]+/SKILL\.md", p)})
         skill = "(?:" + "|".join(map(re.escape, skills)) + ")"
-        banned = []
-        for number, row in read_tsv(BANNED, ["name", "pattern", "source"], self.parse_problems):
+        patterns = []
+        for row in self._table(path, ["name", "pattern", "source"]):
             try:
-                banned.append((row["name"], re.compile(row["pattern"].replace("{skill}", skill))))
+                patterns.append((row.name, re.compile(row.pattern.replace("{skill}", skill))))
             except re.error as error:
-                self.parse_problems.append(f"{BANNED}:{number}: bad pattern: {error}")
-        return banned
+                self.problems.append(f"{path}:{row.number}: bad pattern for {row.name}: {error}")
+        return patterns
+
+    def _snapshot(self):
+        if SNAPSHOT not in self.main:
+            self.problems.append(f"{SNAPSHOT} is not in the index")
+            return None
+        snapshot = self.text(self.main[SNAPSHOT].blob).strip()
+        if not COMMIT.match(snapshot) or git("cat-file", "-e", f"{snapshot}^{{commit}}", ok_codes=(0, 1, 128)).returncode:
+            self.problems.append(f"{SNAPSHOT} must hold the full id of a vendor commit present here. Fetch vendor first.")
+            return None
+        ref = next((r for r in VENDOR_REFS if git("rev-parse", "--verify", "--quiet", r, ok_codes=(0, 1)).returncode == 0), None)
+        if ref is None:
+            self.problems.append(f"no vendor branch found (tried {', '.join(VENDOR_REFS)}). Fetch it first.")
+            return None
+        if not ancestor(snapshot, ref):
+            self.problems.append(f"{SNAPSHOT} names {snapshot}, which is not on {ref}.")
+            return None
+        if not ancestor(snapshot, "HEAD"):
+            self.problems.append(f"vendor snapshot {snapshot} is not in the history of HEAD. A vendor sync must land "
+                                 f"as a merge commit. A squash or rebase merge drops the vendor parent.")
+            return None
+        merged = git("merge-base", "HEAD", ref).stdout.strip()
+        if merged != snapshot:
+            self.problems.append(f"HEAD merges vendor {merged}, but {SNAPSHOT} names {snapshot}. Write {merged} to it.")
+            return None
+        return snapshot
+
+    def _validate(self):
+        previous = None
+        for row in self.ledger:
+            if previous is not None and row.path <= previous:
+                self.problems.append(f"{LEDGER}:{row.number}: {row.path} is a duplicate or out of order. Keep rows sorted by path.")
+            previous = row.path
+            if row.status not in STATUSES:
+                self.problems.append(f"{LEDGER}:{row.number}: unknown status {row.status!r}")
+            if row.kind and row.kind not in KINDS:
+                self.problems.append(f"{LEDGER}:{row.number}: unknown kind {row.kind!r}")
+        self.ledger = [row for row in self.ledger if row.status in STATUSES and (not row.kind or row.kind in KINDS)]
+        names = {name for name, _ in self.banned}
+        for path, rows, anchor, valid in [
+            (HUNK_EXCEPTIONS, self.hunk_exceptions, "vendor_lines", VENDOR_LINES.match),
+            (NAME_EXCEPTIONS, self.name_exceptions, "name", names.__contains__),
+        ]:
+            seen = set()
+            for row in rows:
+                key = (row.path, getattr(row, anchor), row.digest)
+                if key in seen:
+                    self.problems.append(f"{path}:{row.number}: duplicate exception")
+                seen.add(key)
+                if not valid(getattr(row, anchor)):
+                    self.problems.append(f"{path}:{row.number}: bad {anchor} {getattr(row, anchor)!r}")
+                if not DIGEST.match(row.digest):
+                    self.problems.append(f"{path}:{row.number}: digest must be the 12 hex characters the check prints")
+                if not row.reason.strip():
+                    self.problems.append(f"{path}:{row.number}: exception needs a reason")
 
     def names_in(self, line):
+        for pattern in self.allowed:
+            line = pattern.sub(lambda match: " " * len(match[0]), line)
         return [name for name, pattern in self.banned if pattern.search(line)]
+
+    def hunks(self, old_blob, new_blob):
+        diff = git("diff", "-U0", "--no-color", "--no-ext-diff", "--diff-algorithm=myers", old_blob, new_blob).stdout
+        found = []
+        for line in lines_of(diff):
+            match = HUNK.match(line)
+            if match:
+                found.append((f"{match[1]},{match[2] if match[2] is not None else 1}", []))
+            elif found and line.startswith(("-", "+")):
+                found[-1][1].append(line)
+        return [Hunk(lines, digest("\n".join(body)), [b[1:] for b in body if b[0] == "-"],
+                     [b[1:] for b in body if b[0] == "+"]) for lines, body in found]
 
 
 def check_a(repo):
     problems = []
-    for _, row in repo.ledger:
-        path = row["path"]
-        if row["status"] not in SCANNED or exempt(path) or not os.path.isfile(path):
+    excepted = {(row.path, row.name, row.digest): row for row in repo.name_exceptions}
+    used = set()
+    for row in repo.ledger:
+        entry = repo.main.get(row.path)
+        if row.status not in SCANNED or row.kind != "core" or entry is None or entry.mode not in REGULAR_MODES:
             continue
-        with open(path, encoding="utf-8", errors="replace") as f:
-            for number, line in enumerate(f, start=1):
-                for name in repo.names_in(line):
-                    problems.append(f"{path}:{number}: banned name {name} in a {row['status']} file")
+        for number, line in enumerate(lines_of(repo.text(entry.blob)), start=1):
+            for name in repo.names_in(line):
+                key = (row.path, name, digest(line))
+                if key in excepted:
+                    used.add(key)
+                else:
+                    problems.append(f"{row.path}:{number}: banned name {name} in a {row.status} file (line digest {key[2]})")
+    for key, row in excepted.items():
+        if key not in used:
+            problems.append(f"{NAME_EXCEPTIONS}:{row.number}: no line of {row.path} with digest {row.digest} "
+                            f"names {row.name} in a scanned core file")
     return problems
-
-
-def hunks(repo, path):
-    """(vendor_lines, removed lines) for each hunk of `path` against the vendor snapshot."""
-    diff = git("diff", "-U0", "--no-color", "--no-ext-diff", "--no-renames", "--diff-algorithm=myers",
-               repo.base, "--", path).stdout
-    found = []
-    for line in diff.splitlines():
-        match = HUNK.match(line)
-        if match:
-            found.append((f"{match[1]},{match[2] if match[2] is not None else 1}", []))
-        elif found and line.startswith("-"):
-            found[-1][1].append(line[1:])
-    return found
 
 
 def check_b(repo):
     problems = []
-    excepted = {(row["path"], row["vendor_lines"]) for _, row in repo.exceptions}
+    excepted = {(row.path, row.vendor_lines, row.digest): row for row in repo.hunk_exceptions}
     used = set()
-    for _, row in repo.ledger:
-        path, status = row["path"], row["status"]
-        if exempt(path) or not os.path.isfile(path):
+    for row in repo.ledger:
+        on_main, from_vendor = STATUSES[row.status]
+        source = row.source or row.path
+        vendor = "vendor" if source == row.path else f"vendor {source}"
+        mine, theirs = repo.main.get(row.path), repo.vendor.get(source)
+        if not (on_main and from_vendor) or mine is None or theirs is None:
             continue
-        if status in MUST_EQUAL_VENDOR:
-            if git("diff", "--quiet", repo.base, "--", path, ok_codes=(0, 1)).returncode:
-                problems.append(f"{path}: {status} but differs from vendor. Restore it or mark it ported.")
-        elif status == "ported":
-            found = hunks(repo, path)
-            if not found:
-                problems.append(f"{path}: ported but equal to vendor. Mark it verbatim.")
-            for lines, removed in found:
-                if (path, lines) in excepted:
-                    used.add((path, lines))
-                elif not any(repo.names_in(line) for line in removed):
-                    problems.append(f"{path}: hunk at vendor lines {lines} touches no line with a banned name. "
-                                    f"Undo it, or add a row to {EXCEPTIONS} with a reason.")
-    for number, row in repo.exceptions:
-        if (row["path"], row["vendor_lines"]) not in used:
-            problems.append(f"{EXCEPTIONS}:{number}: no hunk of {row['path']} at vendor lines {row['vendor_lines']}")
+        if mine.mode != theirs.mode:
+            problems.append(f"{row.path}: mode {mine.mode}, but {vendor} has mode {theirs.mode}")
+        if row.status in MUST_EQUAL_VENDOR:
+            if mine.blob != theirs.blob:
+                problems.append(f"{row.path}: {row.status} but differs from {vendor}. Restore it or mark it ported.")
+            continue
+        if mine.blob == theirs.blob:
+            problems.append(f"{row.path}: ported but equal to {vendor}. Mark it verbatim.")
+            continue
+        for hunk in repo.hunks(theirs.blob, mine.blob):
+            key = (row.path, hunk.lines, hunk.digest)
+            if key in excepted:
+                used.add(key)
+                continue
+            removed = [line for line in hunk.removed if line.strip()]
+            added = [line for line in hunk.added if line.strip()]
+            clean = [line for line in removed if not repo.names_in(line)]
+            reasons = []
+            if clean:
+                reasons.append(f"removes {len(clean)} nonblank vendor line(s) with no banned name, first {clean[0][:60]!r}")
+            if len(added) > len(removed):
+                reasons.append(f"adds {len(added)} nonblank line(s) for {len(removed)} removed")
+            if reasons:
+                problems.append(f"{row.path}: hunk at vendor lines {hunk.lines} (digest {hunk.digest}) {' and '.join(reasons)}. "
+                                f"Undo it, or record it in {HUNK_EXCEPTIONS} with a reason.")
+    for key, row in excepted.items():
+        if key not in used:
+            problems.append(f"{HUNK_EXCEPTIONS}:{row.number}: no hunk of ported file {row.path} at vendor lines "
+                            f"{row.vendor_lines} with digest {row.digest}")
     return problems
 
 
 def check_c(repo):
-    problems = list(repo.parse_problems)
-    paths = [row["path"] for _, row in repo.ledger]
-    for (number, row), previous in zip(repo.ledger[1:], paths):
-        if row["path"] <= previous:
-            problems.append(f"{LEDGER}:{number}: {row['path']} is a duplicate or out of order. Keep rows sorted by path.")
-    for number, row in repo.ledger:
-        path, status = row["path"], row["status"]
-        if status not in STATUSES:
-            problems.append(f"{LEDGER}:{number}: unknown status {status!r}")
-            continue
-        on_main, in_vendor = STATUSES[status]
-        if on_main and path not in repo.main_files:
-            problems.append(f"{LEDGER}:{number}: {path} is {status} but not a tracked file on main")
-        if not on_main and path in repo.main_files:
-            problems.append(f"{LEDGER}:{number}: {path} is {status} but still on main")
-        if in_vendor and path not in repo.vendor_files:
-            problems.append(f"{LEDGER}:{number}: {path} is {status} but not in vendor")
-        if not in_vendor and path in repo.vendor_files:
-            problems.append(f"{LEDGER}:{number}: {path} is {status} but exists in vendor")
-        if status in NEEDS_NOTE and not row["note"].strip():
-            problems.append(f"{LEDGER}:{number}: {path} is {status} and needs a note with the reason")
-    for path in sorted(repo.main_files - set(paths)):
+    problems = []
+    rows = {row.path: row for row in repo.ledger}
+    claims = Counter()
+    for row in repo.ledger:
+        where = f"{LEDGER}:{row.number}: {row.path}"
+        on_main, from_vendor = STATUSES[row.status]
+        entry = repo.main.get(row.path)
+        if on_main and entry is None:
+            problems.append(f"{where} is {row.status} but not a tracked file on main")
+        if not on_main and entry is not None:
+            problems.append(f"{where} is {row.status} but still on main")
+        if entry is not None and entry.mode not in REGULAR_MODES:
+            problems.append(f"{where} is a {MODE_NAMES.get(entry.mode, 'mode ' + entry.mode)} in the index. "
+                            f"The port has no rule for that, so make it a regular file.")
+        if on_main and not row.kind:
+            problems.append(f"{where} is {row.status} and needs a kind")
+        if not on_main and row.kind:
+            problems.append(f"{where} is {row.status}, so it takes no kind")
+        if row.kind and not placed(row.kind, row.path):
+            problems.append(f"{where} is kind {row.kind}, which only lives under {', '.join(KINDS[row.kind])}")
+        if row.source and not (on_main and from_vendor):
+            problems.append(f"{where} is {row.status}, so it takes no source")
+        elif row.source == row.path:
+            problems.append(f"{where} names itself as source. Leave source empty for an unmoved file.")
+        vendor_path = row.source or (row.path if from_vendor else None)
+        if vendor_path is not None:
+            claims[vendor_path] += 1
+            if vendor_path not in repo.vendor:
+                problems.append(f"{where} is {row.status} but vendor has no {vendor_path}")
+        elif row.path in repo.vendor:
+            problems.append(f"{where} is {row.status} but exists in vendor")
+        if row.status == "deferred" and not any(row.path.startswith(area) for area in DEFERRABLE):
+            problems.append(f"{where} is deferred, but DESIGN.md defers only {' and '.join(DEFERRABLE)}")
+        if row.status in NEEDS_NOTE and not row.note.strip():
+            problems.append(f"{where} is {row.status} and needs a note with the reason")
+    for path in sorted(set(repo.main) - set(rows)):
         problems.append(f"{path}: on main with no ledger row")
-    for path in sorted(repo.vendor_files - set(paths)):
-        problems.append(f"{path}: in vendor with no ledger row")
-    seen = set()
-    for number, row in repo.exceptions:
-        key = (row["path"], row["vendor_lines"])
-        if key in seen:
-            problems.append(f"{EXCEPTIONS}:{number}: duplicate exception")
-        seen.add(key)
-        if repo.status.get(row["path"]) != "ported":
-            problems.append(f"{EXCEPTIONS}:{number}: {row['path']} is not a ported file")
-        if not LINES.match(row["vendor_lines"]):
-            problems.append(f"{EXCEPTIONS}:{number}: vendor_lines must be start,count as in the hunk header")
-        if not row["reason"].strip():
-            problems.append(f"{EXCEPTIONS}:{number}: exception needs a reason")
+    for path in sorted(repo.vendor):
+        if claims[path] == 0:
+            problems.append(f"{path}: in vendor with no ledger row")
+        elif claims[path] > 1:
+            problems.append(f"{path}: in vendor and claimed by {claims[path]} ledger rows")
+    renames = git("diff", "--cached", "-M", "--name-status", "-z", "--diff-filter=R", repo.base).stdout.split("\0")
+    for score, old, new in zip(renames[0::3], renames[1::3], renames[2::3]):
+        row = rows.get(new)
+        if row is not None and row.status == "added":
+            problems.append(f"{new} looks like a move of vendor {old} ({score[1:].lstrip('0')}% similar). "
+                            f"Mark it ported or verbatim with source {old}.")
     return problems
 
 
@@ -221,6 +359,12 @@ def main(argv):
     if unknown:
         sys.exit(f"unknown check {', '.join(unknown)}. Use a, b or c.")
     repo = Repo()
+    if git("diff", "--quiet", ok_codes=(0, 1)).returncode:
+        print("note: the checks read the index, and the working tree has unstaged changes.", file=sys.stderr)
+    if repo.problems:
+        for problem in repo.problems:
+            print(f"FAIL tables: {problem}")
+        return 1
     failed = False
     for key in selected:
         title, check = CHECKS[key]
