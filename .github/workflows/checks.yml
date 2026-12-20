@@ -20,3 +20,6 @@ jobs:
         run: python3 -B -m unittest discover -s port -v
       - name: Run checks A, B and C
         run: python3 -B port/checks.py
+      - name: Print the policy rows this change adds, for the owner's review
+        if: always()
+        run: python3 -B port/checks.py report
