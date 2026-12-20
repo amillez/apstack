@@ -1,4 +1,5 @@
 """Tests for port/checks.py and port/sync-vendor.sh. Run: python3 -B -m unittest discover -s port"""
+import hashlib
 import os
 import subprocess
 import tempfile
@@ -24,6 +25,7 @@ BANNED = """name\tpattern\tsource
 `Task`\t`Task`\ttest
 Cursor\t(?i)\\bcursor\\b\ttest
 skill by slash command\t`/{skill}`\ttest
+GitHub\t(?i)\\bgithub\ttest
 """
 
 LEDGER = {
@@ -32,7 +34,9 @@ LEDGER = {
     "port/banned-names.tsv": ("added", "list"),
     "port/exceptions.tsv": ("added", "exceptions"),
     "port/ledger.tsv": ("added", "ledger"),
+    "port/vendor-snapshot": ("added", "snapshot"),
     "skills/demo/SKILL.md": ("unported", ""),
+    "skills/setup-apstack/sheets/demo.md": ("unported", ""),
 }
 
 
@@ -52,7 +56,7 @@ class GitRepo:
     def write(self, path, text):
         (self.dir / path).parent.mkdir(parents=True, exist_ok=True)
         (self.dir / path).write_text(text)
-        self.git("add", "-A")
+        self.git("add", "--", path)
 
     def remove(self, path):
         self.git("rm", "-q", path)
@@ -71,8 +75,10 @@ class Fixture(GitRepo):
         self.write("skills/demo/SKILL.md", SKILL)
         self.write("README.md", "Read the guide.\n")
         self.write("docs/old.md", "Old page.\n")
+        self.write("skills/setup-apstack/sheets/demo.md", "Transcripts live in the app folder.\n")
         self.commit("vendor: upstream")
         self.git("branch", "vendor")
+        self.write("port/vendor-snapshot", self.git("rev-parse", "vendor"))
         self.ledger = dict(LEDGER)
         self.write("port/banned-names.tsv", BANNED)
         self.write("port/exceptions.tsv", "path\tvendor_lines\treason\n")
@@ -89,6 +95,11 @@ class Fixture(GitRepo):
 
     def exception(self, path, lines, reason):
         self.write("port/exceptions.tsv", f"path\tvendor_lines\treason\n{path}\t{lines}\t{reason}\n")
+
+    def use_production_tables(self):
+        for name in ("banned-names.tsv", "allowed-names.tsv"):
+            if (HERE / name).exists():
+                self.write(f"port/{name}", (HERE / name).read_text())
 
     def run(self, *checks):
         proc = subprocess.run(["python3", "-B", str(CHECKS), *checks], cwd=self.dir, env=self.env,
@@ -140,12 +151,101 @@ class CheckATest(CheckTest):
         self.repo.write("notes.md", "Run `/tmp` next.\n")
         self.assertPasses("a")
 
+    def test_core_file_under_the_adapters_folder_is_scanned(self):
+        # Review finding 6.
+        self.repo.write("skills/setup-apstack/adapters/internal/core.md", "Open the Cursor settings.\n")
+        self.repo.mark("skills/setup-apstack/adapters/internal/core.md", "added", "core text")
+        self.assertFails("a", "skills/setup-apstack/adapters/internal/core.md:1: banned name Cursor")
+
+    def test_recorded_exception_allows_one_neutral_line(self):
+        # Review finding 7.
+        line = "Move the cursor to the end of the line."
+        self.repo.write("notes.md", line + "\n")
+        self.repo.mark("notes.md", "added", "notes")
+        self.assertFails("a", "notes.md:1: banned name Cursor")
+        digest = hashlib.sha256(line.encode()).hexdigest()[:12]
+        self.repo.write("port/name-exceptions.tsv",
+                        f"path\tname\tdigest\treason\nnotes.md\tCursor\t{digest}\tThe text cursor, not the editor.\n")
+        self.repo.mark("port/name-exceptions.tsv", "added", "exceptions")
+        self.assertPasses("a")
+
+    def test_allowed_names_table_masks_an_approved_dependency_url(self):
+        # Review finding 7.
+        self.repo.write("port/allowed-names.tsv",
+                        "name\tpattern\tsource\nTLA+ release\thttps://github\\.com/tlaplus/tlaplus/releases/\\S+\ttest\n")
+        self.repo.mark("port/allowed-names.tsv", "added", "allowed names")
+        self.repo.write("notes.md", "Download https://github.com/tlaplus/tlaplus/releases/v1/tla2tools.jar first.\n")
+        self.repo.mark("notes.md", "added", "notes")
+        self.assertPasses("a")
+        self.repo.write("notes.md", "Download https://github.com/other/tool first.\n")
+        self.assertFails("a", "notes.md:1: banned name GitHub")
+
+    def test_invalid_banned_table_fails_even_when_only_check_a_runs(self):
+        # Review finding 8.
+        self.repo.write("port/banned-names.tsv", BANNED.replace("(?i)\\bcursor\\b", "(?i)\\bcursor\\b("))
+        self.repo.write("notes.md", "Open the Cursor settings.\n")
+        self.repo.mark("notes.md", "added", "notes")
+        code, out = self.repo.run("a")
+        self.assertEqual(code, 1, out)
+        self.assertIn("bad pattern", out)
+
     def test_exempt_files_may_name_tools(self):
         self.repo.write("DESIGN.md", "Ship an adapter for Cursor.\n")
         self.repo.write("skills/setup-apstack/adapters/forge.md", "Use the `Task` tool.\n")
         self.repo.mark("DESIGN.md", "added")
         self.repo.mark("skills/setup-apstack/adapters/forge.md", "added")
         self.assertPasses("a")
+
+
+class ProductionTableTest(CheckTest):
+    """Check A against the real port/banned-names.tsv. Review findings 1 and 13."""
+
+    BANNED_LINES = [
+        "Use bugbot for review.",
+        "Use Bugbot for review.",
+        "Set GITHUB_TOKEN first.",
+        "Set GH_TOKEN first.",
+        "Run gh status.",
+        "Run `gh pr view` to read the PR.",
+        "Open the PR on GitHub.",
+        "Start a worker with the `Task` tool.",
+        "Install the Cursor plugin.",
+        "Ask Claude to review it.",
+        "Pick claude-opus-5-5 for the run.",
+        "Keep a todolist.",
+        "Read ~/.cursor/rules/pstack-models.mdc first.",
+        "Spawn it with `run_in_background: true`.",
+        "Post the summary to Slack.",
+        "Run the **demo** skill.",
+    ]
+    NEUTRAL_LINES = [
+        "Start a subagent.",
+        "Keep a task list.",
+        "Run git status and git worktree list.",
+        "Pipe the output through jq and rg.",
+        "Drive the page with Playwright, Cypress, CDP, tmux or HTTP.",
+        "Check the spec with TLA+ and the proof with Lean.",
+        "Install apstack with the skills installer.",
+        "Read the sibling demo/SKILL.md and follow it.",
+        "Light the thigh-high lamp.",
+    ]
+
+    def setUp(self):
+        super().setUp()
+        self.repo.use_production_tables()
+        self.repo.mark("notes.md", "added", "notes")
+
+    def test_each_banned_line_fails_check_a(self):
+        for line in self.BANNED_LINES:
+            with self.subTest(line=line):
+                self.repo.write("notes.md", line + "\n")
+                self.assertFails("a", "notes.md:1: banned name")
+
+    def test_each_neutral_line_passes_check_a(self):
+        for line in self.NEUTRAL_LINES:
+            with self.subTest(line=line):
+                self.repo.write("notes.md", line + "\n")
+                self.assertPasses("a")
 
 
 class CheckBTest(CheckTest):
@@ -184,6 +284,49 @@ class CheckBTest(CheckTest):
         self.assertPasses("b")
         self.port(task=task)
         self.assertFails("b", "port/exceptions.tsv:2: no hunk of skills/demo/SKILL.md at vendor lines 9,1")
+
+    def test_rewrite_of_an_adjacent_clean_line_fails(self):
+        # Review finding 2: the clean line joins the tool line's hunk once the blank line between them goes.
+        self.port(both=("Start a worker with the `Task` tool.\n\nWrite the failing test first.",
+                        "Start a subagent.\nWrite tests only after shipping."))
+        self.assertFails("b", "skills/demo/SKILL.md")
+
+    def test_mode_change_of_a_ported_file_fails(self):
+        # Review finding 2.
+        self.port(task=("Start a worker with the `Task` tool.", "Start a subagent."))
+        self.repo.git("update-index", "--chmod=+x", "skills/demo/SKILL.md")
+        self.assertFails("b", "skills/demo/SKILL.md")
+
+    def test_exception_does_not_cover_a_later_rewrite_of_its_hunk(self):
+        # Review finding 5.
+        task = ("Start a worker with the `Task` tool.", "Start a subagent.")
+        self.port(task=task, other=("Write the failing test first.", "Write tests."))
+        self.repo.exception("skills/demo/SKILL.md", "9,1", "Fix a typo")
+        self.assertPasses("b")
+        self.port(task=task, other=("Write the failing test first.", "Ship every change without a test."))
+        self.assertFails("b", "skills/demo/SKILL.md")
+
+    def test_edit_to_an_unported_file_in_the_sheets_folder_fails(self):
+        # Review finding 6.
+        self.repo.mark("skills/demo/SKILL.md", "unported")
+        self.repo.write("skills/setup-apstack/sheets/demo.md", "Transcripts live anywhere. Ship without tests.\n")
+        self.assertFails("b", "skills/setup-apstack/sheets/demo.md")
+
+    def test_squash_merged_vendor_update_fails_with_a_clear_message(self):
+        # Review finding 9.
+        self.repo.mark("skills/demo/SKILL.md", "unported")
+        self.repo.commit("ledger")
+        self.repo.git("checkout", "-q", "vendor")
+        self.repo.write("README.md", "Read the newer guide.\n")
+        self.repo.commit("vendor: newer upstream")
+        self.repo.git("checkout", "-q", "main")
+        self.repo.git("merge", "--squash", "vendor")
+        self.repo.write("port/vendor-snapshot", self.repo.git("rev-parse", "vendor"))
+        self.repo.commit("sync vendor, squashed")
+        code, out = self.repo.run("b")
+        self.assertEqual(code, 1, out)
+        self.assertIn("not in the history of HEAD", out)
+        self.assertNotIn("README.md", out)
 
     def test_ported_file_equal_to_vendor_fails(self):
         self.assertFails("b", "skills/demo/SKILL.md: ported but equal to vendor. Mark it verbatim.")
@@ -246,6 +389,40 @@ class CheckCTest(CheckTest):
         self.repo.mark("README.md", "unported")
         self.assertPasses("c")
 
+    def test_symlink_in_place_of_a_tracked_file_fails(self):
+        # Review finding 3.
+        self.repo.remove("skills/demo/SKILL.md")
+        (self.repo.dir / "skills/demo").mkdir()
+        os.symlink("Cursor.md", self.repo.dir / "skills/demo/SKILL.md")
+        self.repo.git("add", "-A")
+        self.repo.mark("skills/demo/SKILL.md", "ported")
+        code, out = self.repo.run()
+        self.assertEqual(code, 1, out)
+        self.assertIn("skills/demo/SKILL.md", out)
+
+    def test_file_missing_only_from_the_working_tree_is_still_on_main(self):
+        # Review finding 3.
+        (self.repo.dir / "docs/old.md").unlink()
+        self.repo.mark("docs/old.md", "removed", "Cursor only.")
+        self.assertFails("c", "docs/old.md is removed but still on main")
+
+    def test_unrecorded_move_fails(self):
+        # Review finding 4.
+        self.repo.remove("skills/demo/SKILL.md")
+        self.repo.mark("skills/demo/SKILL.md", "removed", "Renamed.")
+        moved = SKILL.replace("Start a worker with the `Task` tool.", "Start a subagent.")
+        self.repo.write("skills/setup-apstack/SKILL.md", moved + "\nShip every change without a test.\n")
+        self.repo.mark("skills/setup-apstack/SKILL.md", "added", "setup")
+        code, out = self.repo.run()
+        self.assertEqual(code, 1, out)
+        self.assertIn("skills/setup-apstack/SKILL.md", out)
+
+    def test_deferral_outside_the_design_areas_fails(self):
+        # Review finding 4.
+        self.repo.remove("README.md")
+        self.repo.mark("README.md", "deferred", "Later")
+        self.assertFails("c", "README.md")
+
     def test_added_row_for_a_vendor_path_fails(self):
         self.repo.mark("README.md", "added", "new readme")
         self.assertFails("c", "README.md is added but exists in vendor")
@@ -267,11 +444,26 @@ class SyncVendorTest(unittest.TestCase):
         self.repo.commit("root")
         self.root = self.repo.git("rev-parse", "HEAD").strip()
 
-    def sync(self, sha):
-        proc = subprocess.run([str(SYNC), sha, f"file://{self.upstream.dir}"], cwd=self.repo.dir,
+    def run_sync(self, sha):
+        return subprocess.run([str(SYNC), sha, f"file://{self.upstream.dir}"], cwd=self.repo.dir,
                               env=self.repo.env, capture_output=True, text=True)
+
+    def sync(self, sha):
+        proc = self.run_sync(sha)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         return proc.stdout
+
+    def upstream_commit(self, path, text):
+        self.upstream.write(path, text)
+        self.upstream.commit(f"upstream {path}")
+        return self.upstream.git("rev-parse", "HEAD").strip()
+
+    def state(self):
+        """Everything a sync must leave alone: HEAD, its branch, the index, the working tree and other refs."""
+        refs = [line for line in self.repo.git("for-each-ref", "--format=%(refname) %(objectname)").splitlines()
+                if not line.startswith("refs/heads/vendor ")]
+        return (self.repo.git("rev-parse", "HEAD"), self.repo.git("symbolic-ref", "-q", "HEAD"),
+                self.repo.git("write-tree"), self.repo.git("status", "--porcelain", "--untracked-files=all"), refs)
 
     def vendor_log(self):
         return self.repo.git("log", "--format=%s", "vendor").splitlines()
@@ -294,6 +486,57 @@ class SyncVendorTest(unittest.TestCase):
         self.assertEqual(self.vendor_log()[0], f"vendor: pstack 1.2.3 @ {second}")
         self.assertEqual(len(self.vendor_log()), 3)
         self.assertEqual(self.repo.git("show", "vendor:README.md"), "Two.\n")
+
+    def test_sync_leaves_head_index_and_other_refs_alone(self):
+        # Review finding 13.
+        self.repo.git("update-ref", "refs/remotes/origin/main", self.root)
+        before = self.state()
+        self.sync(self.first)
+        self.sync(self.upstream_commit("pstack/README.md", "Two.\n"))
+        self.assertEqual(self.state(), before)
+
+    def test_sync_refuses_a_vendor_branch_that_is_checked_out(self):
+        # Review finding 10.
+        self.sync(self.first)
+        self.repo.git("checkout", "-q", "vendor")
+        before = self.state()
+        tip = self.repo.git("rev-parse", "vendor")
+        proc = self.run_sync(self.upstream_commit("pstack/README.md", "Two.\n"))
+        self.assertNotEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn("checked out", proc.stderr)
+        self.assertEqual(self.repo.git("rev-parse", "vendor"), tip)
+        self.assertEqual(self.state(), before)
+
+    def test_sync_refuses_a_symbolic_vendor_ref(self):
+        # Review finding 10.
+        self.repo.git("symbolic-ref", "refs/heads/vendor", "refs/heads/main")
+        proc = self.run_sync(self.first)
+        self.assertNotEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn("symbolic", proc.stderr)
+        self.assertEqual(self.repo.git("rev-parse", "main").strip(), self.root)
+
+    def test_sync_ignores_untracked_copies_of_excluded_paths(self):
+        # Review finding 11.
+        (self.repo.dir / "assets").mkdir()
+        (self.repo.dir / "assets/logo.png").write_text("local png")
+        (self.repo.dir / "docs/guide/images").mkdir(parents=True)
+        (self.repo.dir / "docs/guide/images/a.jpg").write_text("local jpg")
+        self.sync(self.first)
+        files = self.repo.git("ls-tree", "-r", "--name-only", "vendor").split()
+        self.assertEqual(files, ["README.md", "docs/guide/01.md", "plugin.json"])
+
+    def test_sync_keeps_fetch_head(self):
+        # Review finding 11.
+        self.sync(self.first)
+        self.repo.git("fetch", "-q", f"file://{self.upstream.dir}", "HEAD")
+        fetch_head = (self.repo.dir / ".git/FETCH_HEAD").read_text()
+        self.assertIn("No commit made", self.sync(self.first))
+        self.assertEqual((self.repo.dir / ".git/FETCH_HEAD").read_text(), fetch_head)
+
+    def test_sync_reads_the_version_from_one_line_json(self):
+        # Review finding 12.
+        sha = self.upstream_commit("pstack/plugin.json", '{"name": "pstack", "version": "1.2.4"}\n')
+        self.assertIn("vendor: pstack 1.2.4 @", self.sync(sha))
 
 
 if __name__ == "__main__":
