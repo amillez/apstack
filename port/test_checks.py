@@ -337,9 +337,9 @@ class ProductionTableTest(CheckTest):
                 self.assertPasses("a")
 
     def test_statechart_dependency_line_passes_with_a_name_exception(self):
-        # Round 2 review: the real TLA+ download line fails as GitHub until a row records it.
-        line = next(line for line in (HERE.parent / "skills/statechart/scripts/run.ts").read_text().splitlines()
-                    if "tla2tools.jar,checksum" in line)
+        # Round 2 review: line 68 of skills/statechart/scripts/run.ts fails as GitHub until a row records it.
+        line = ('  "http:tla2tools[url=https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar,'
+                'checksum=sha256:936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88]@1.7.4";')
         self.repo.write("notes.md", line + "\n")
         self.assertFails("a", "notes.md:1: banned name GitHub")
         digest = hashlib.sha256(line.encode()).hexdigest()[:12]
