@@ -22,7 +22,8 @@ C  ledger completeness: every file on main and every vendor file is accounted fo
    defers are deferred. A new file that git pairs with a vendor file prints a note.
 
 The vendor snapshot is the commit named in port/vendor-snapshot. It must be on the vendor
-branch and in the history of HEAD, so vendor syncs land as merge commits.
+branch and in the history of HEAD, so vendor syncs land as merge commits. During a merge,
+the history of MERGE_HEAD counts too, so a resolved merge can be checked before its commit.
 """
 import csv
 import hashlib
@@ -200,13 +201,17 @@ class Repo:
         if not ancestor(snapshot, ref):
             self.problems.append(f"{SNAPSHOT} names {snapshot}, which is not on {ref}.")
             return None
-        if not ancestor(snapshot, "HEAD"):
-            self.problems.append(f"vendor snapshot {snapshot} is not in the history of HEAD. A vendor sync must land "
-                                 f"as a merge commit. A squash or rebase merge drops the vendor parent.")
+        # A merge in progress counts as merged, so a resolved index can be checked before its commit.
+        heads = ["HEAD"] + [h for h in ["MERGE_HEAD"] if git("rev-parse", "-q", "--verify", h, ok_codes=(0, 1)).returncode == 0]
+        if not any(ancestor(snapshot, head) for head in heads):
+            self.problems.append(f"vendor snapshot {snapshot} is not in the history of {' or '.join(heads)}. A vendor sync "
+                                 f"must land as a merge commit. A squash or rebase merge drops the vendor parent.")
             return None
-        merged = git("merge-base", "HEAD", ref).stdout.strip()
+        bases = [git("merge-base", head, ref).stdout.strip() for head in heads]
+        merged = next((b for b in bases if all(ancestor(other, b) for other in bases)), None)
         if merged != snapshot:
-            self.problems.append(f"HEAD merges vendor {merged}, but {SNAPSHOT} names {snapshot}. Write {merged} to it.")
+            self.problems.append(f"{' and '.join(heads)} merge{'s' if len(heads) == 1 else ''} vendor {merged}, but {SNAPSHOT} names {snapshot}. "
+                                 f"Write {merged} to it.")
             return None
         return snapshot
 
