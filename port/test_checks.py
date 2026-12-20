@@ -338,14 +338,26 @@ class CheckBTest(CheckTest):
         self.repo.write("skills/setup-apstack/sheets/demo.md", "Transcripts live anywhere. Ship without tests.\n")
         self.assertFails("b", "skills/setup-apstack/sheets/demo.md")
 
-    def test_squash_merged_vendor_update_fails_with_a_clear_message(self):
-        # Review finding 9.
+    def update_vendor(self):
         self.repo.mark("skills/demo/SKILL.md", "unported")
         self.repo.commit("ledger")
         self.repo.git("checkout", "-q", "vendor")
         self.repo.write("README.md", "Read the newer guide.\n")
         self.repo.commit("vendor: newer upstream")
         self.repo.git("checkout", "-q", "main")
+
+    def test_merged_vendor_update_passes_once_the_snapshot_names_it(self):
+        self.update_vendor()
+        self.repo.git("merge", "-q", "--no-ff", "--no-edit", "vendor")
+        self.assertFails("b", "HEAD merges vendor")
+        self.repo.write("port/vendor-snapshot", self.repo.git("rev-parse", "vendor"))
+        self.repo.commit("record the snapshot")
+        self.assertPasses("b")
+        self.assertPasses("c")
+
+    def test_squash_merged_vendor_update_fails_with_a_clear_message(self):
+        # Review finding 9.
+        self.update_vendor()
         self.repo.git("merge", "--squash", "vendor")
         self.repo.write("port/vendor-snapshot", self.repo.git("rev-parse", "vendor"))
         self.repo.commit("sync vendor, squashed")
@@ -353,6 +365,17 @@ class CheckBTest(CheckTest):
         self.assertEqual(code, 1, out)
         self.assertIn("not in the history of HEAD", out)
         self.assertNotIn("README.md", out)
+
+    def test_moved_file_is_compared_with_its_vendor_source(self):
+        moved = SKILL.replace("Start a worker with the `Task` tool.", "Start a subagent.")
+        self.repo.remove("skills/demo/SKILL.md")
+        del self.repo.ledger["skills/demo/SKILL.md"]
+        self.repo.write("skills/setup-apstack/SKILL.md", moved)
+        self.repo.mark("skills/setup-apstack/SKILL.md", "ported", source="skills/demo/SKILL.md")
+        self.assertPasses("b")
+        self.assertPasses("c")
+        self.repo.write("skills/setup-apstack/SKILL.md", moved.replace("Write the failing test first.", "Ship it."))
+        self.assertFails("b", "skills/setup-apstack/SKILL.md: hunk at vendor lines 9,1")
 
     def test_ported_file_equal_to_vendor_fails(self):
         self.assertFails("b", "skills/demo/SKILL.md: ported but equal to vendor. Mark it verbatim.")
@@ -439,15 +462,18 @@ class CheckCTest(CheckTest):
         moved = SKILL.replace("Start a worker with the `Task` tool.", "Start a subagent.")
         self.repo.write("skills/setup-apstack/SKILL.md", moved + "\nShip every change without a test.\n")
         self.repo.mark("skills/setup-apstack/SKILL.md", "added", "setup")
-        code, out = self.repo.run()
-        self.assertEqual(code, 1, out)
-        self.assertIn("skills/setup-apstack/SKILL.md", out)
+        self.assertFails("c", "skills/setup-apstack/SKILL.md looks like a move of vendor skills/demo/SKILL.md")
 
     def test_deferral_outside_the_design_areas_fails(self):
         # Review finding 4.
         self.repo.remove("README.md")
         self.repo.mark("README.md", "deferred", "Later")
         self.assertFails("c", "README.md is deferred, but DESIGN.md defers only skills/make-bot-ui/ and automations/benny/")
+
+    def test_vendor_path_claimed_twice_fails(self):
+        self.repo.write("skills/copy/SKILL.md", SKILL)
+        self.repo.mark("skills/copy/SKILL.md", "verbatim", source="skills/demo/SKILL.md")
+        self.assertFails("c", "skills/demo/SKILL.md: in vendor and claimed by 2 ledger rows")
 
     def test_added_row_for_a_vendor_path_fails(self):
         self.repo.mark("README.md", "added", "new readme")

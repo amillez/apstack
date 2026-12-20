@@ -268,6 +268,8 @@ def check_b(repo):
             continue
         if mine.mode != theirs.mode:
             problems.append(f"{row.path}: mode {mine.mode}, but {vendor} has mode {theirs.mode}")
+        if mine.mode not in REGULAR_MODES:
+            continue
         if row.status in MUST_EQUAL_VENDOR:
             if mine.blob != theirs.blob:
                 problems.append(f"{row.path}: {row.status} but differs from {vendor}. Restore it or mark it ported.")
