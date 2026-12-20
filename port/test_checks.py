@@ -445,9 +445,8 @@ class CheckCTest(CheckTest):
         os.symlink("Cursor.md", self.repo.dir / "skills/demo/SKILL.md")
         self.repo.git("add", "-A")
         self.repo.mark("skills/demo/SKILL.md", "ported")
-        code, out = self.repo.run()
-        self.assertEqual(code, 1, out)
-        self.assertIn("skills/demo/SKILL.md", out)
+        self.assertFails("c", "skills/demo/SKILL.md is a symlink in the index")
+        self.assertFails("b", "skills/demo/SKILL.md: mode 120000, but vendor has mode 100644")
 
     def test_file_missing_only_from_the_working_tree_is_still_on_main(self):
         # Review finding 3.
