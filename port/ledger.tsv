@@ -64,7 +64,8 @@ skills/ketchup/SKILL.md	unported
 skills/maintain-formal-verification-skill/SKILL.md	unported	
 skills/maintain-verification-skill/SKILL.md	unported	
 skills/make-bot-ui/SKILL.md	deferred	Deferred by DESIGN.md. Removed from main until a later step ports it.
-skills/no-comments/SKILL.md	unported	
+skills/no-comments/SKILL.md	ported	
+skills/no-comments/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/no-comments/comment-sicko.md	ported	
 skills/no-prose/SKILL.md	unported	
 skills/poteto-help/SKILL.md	unported	
