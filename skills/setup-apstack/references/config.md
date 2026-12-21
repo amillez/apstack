@@ -69,7 +69,7 @@ The roles are `feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `jud
 - With no row, `arena runners` and `interrogate reviewers` have three seats, all on `session`, unless the skill asks for another number.
 - `session` never judges. When `arena cross-judge pool` has no row that can judge, skip the judge and say so.
 - `escalation` runs only when the user names it, or after two failed runs of the same brief on the role's own row.
-- Pass the effort through unchanged, and leave it out when the row has none. When a skill raises or lowers it for a job, use the levels that the adapter lists for that model. If the adapter lists none, keep the row's effort.
+- Pass the effort through unchanged, and leave it out when the row has none. When a skill raises or lowers it for a job, use the levels that the adapter lists for that model. If the adapter lists none, keep the row's effort. When the skill you run caps the effort, a row above the cap runs at the cap.
 - When an agent runs on a model or an effort that differs from its row, say so in your reply.
 - `fast` is `yes` or `no`.
 
