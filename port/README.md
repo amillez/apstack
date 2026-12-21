@@ -12,36 +12,42 @@ The checks in `port/checks.py` hold each port to the rules in [`DESIGN.md`](../D
 
 ## Example: port the `how` skill
 
-The port of `skills/how/SKILL.md` replaces one line that names the `Task` tool. It also makes two changes that no rule allows on its own:
+The port of `skills/how/SKILL.md` makes three changes:
 
-- It adds the capabilities line to the frontmatter, as `DESIGN.md` asks.
-- It splits the replaced sentence into two paragraphs.
+- It declares the capability that the skill uses, in the last two lines of the frontmatter.
+- It replaces the line that names the `Task` tool with the fixed wording from [`DESIGN.md`](../DESIGN.md#fixed-wording).
+- It splits the replaced sentence into two paragraphs, which no rule allows on its own.
 
 ```diff
-@@ -4,0 +5 @@ disable-model-invocation: true
-+capabilities: [subagent]
-@@ -15 +16,3 @@
+@@ -4,0 +5,2 @@ disable-model-invocation: true
++metadata:
++  apstack-capabilities: subagent
+@@ -15 +17,3 @@
 -Spawn one Task subagent with `subagent_type: generalPurpose` and `readonly: true` that explores and explains in one pass. Give it the user's question and this brief:
-+Use the subagent adapter to start one read-only worker that explores and explains in one pass.
++Use the `subagent` capability (rules in [config.md](../setup-apstack/references/config.md)) to start one read-only subagent that explores and explains in one pass.
 +
 +Give it the user's question and this brief:
 ```
 
-Check B rejects both hunks, because each one adds more nonblank lines than it removes:
+The declaration needs no exception. Check B accepts those two lines when all of these hold:
+
+- They are the last two lines of the frontmatter. If the vendor frontmatter already has `metadata:`, add only the second line, directly under it.
+- The names are sorted, with one space between them, and each one has a section in [`capabilities.md`](../skills/setup-apstack/references/capabilities.md).
+- They are the same names that the skill's core files use in the words "the `<name>` capability".
+
+Check B rejects the second hunk, because it adds more nonblank lines than it removes:
 
 ```
-FAIL check B (1:1 diff): skills/how/SKILL.md: hunk at vendor lines 4,0 (digest 8e19e7926485) adds 1 nonblank line(s) for 0 removed. ...
-FAIL check B (1:1 diff): skills/how/SKILL.md: hunk at vendor lines 15,1 (digest 76c56a8702ce) adds 2 nonblank line(s) for 1 removed. ...
+FAIL check B (1:1 diff): skills/how/SKILL.md: hunk at vendor lines 15,1 (digest d0572d059f30) adds 2 nonblank line(s) for 1 removed. ...
 ```
 
-The port PR adds two rows to `port/hunk-exceptions.tsv`:
+The port PR adds one row to `port/hunk-exceptions.tsv`:
 
 ```
-skills/how/SKILL.md	4,0	8e19e7926485	Declare the required subagent capability per DESIGN.md.
-skills/how/SKILL.md	15,1	76c56a8702ce	Separate the adapter invocation from what the worker receives.
+skills/how/SKILL.md	15,1	d0572d059f30	Separate how the subagent starts from what it receives.
 ```
 
-With the rows staged, checks A, B, and C pass, and the report lists the two rows for the owner. A row covers only that exact hunk. If a later edit changes the hunk, its digest changes, and check B fails again.
+With the row staged, checks A, B, and C pass, and the report lists it for the owner. A row covers only that exact hunk. If a later edit changes the hunk, its digest changes, and check B fails again.
 
 ## Pick the table for a change
 
