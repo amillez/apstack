@@ -5,7 +5,7 @@ description: Configure which tools apstack uses per capability, and which models
 
 # Setup apstack
 
-Write `~/.config/apstack/`, the configuration folder that sets apstack's tool per capability and model per role. Read [config.md](references/config.md) for the files and the rules that every skill follows to read them. Skip their check before the first step, because this skill writes the files that the check looks for. List the user folder and the project folder. A file that exists is the user's choice, so keep it. Ask only about what is missing, or what the user wants to change. Change a file in the folder where it is. Write a new one to the user folder, unless the user wants it for this project alone. If another skill sent you here for the files it is missing, follow only the parts that write those files.
+Write `~/.config/apstack/`, the configuration folder that sets apstack's tool per capability and model per role. Read [config.md](references/config.md) for the files and the rules that every skill follows to read them. Skip their start check, because this skill writes the files that the check looks for. List the user folder and the project folder. A file that exists is the user's choice, so keep it. Ask only about what is missing, or what the user wants to change. Change a file in the folder where it is. Write a new one to the user folder, unless the user wants it for this project alone. If another skill sent you here for the files it is missing, follow only the parts that write those files.
 
 ## Tools and values
 
