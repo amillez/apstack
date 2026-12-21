@@ -10,7 +10,7 @@ metadata:
 
 # Poteto mode
 
-Bundled skills live at `../<name>/SKILL.md` from this file, so put this file's absolute path in every prompt that hands an agent the brief at `poteto-agent.md`. When a rule names a skill in bold, read the sibling `<name>/SKILL.md` and follow it. For a principle, take the folder name from the Principles section instead. The user chooses the tool behind each capability, such as the `subagent` capability (rules in [config.md](../setup-apstack/references/config.md)). Follow those rules before the first step.
+Run the start check before anything else, the first trigger below included. The user chooses the tool behind each capability, such as the `subagent` capability (rules in [config.md](../setup-apstack/references/config.md)). Read those rules now, look for missing files, and ask the user about them before you look at the task. Bundled skills live at `../<name>/SKILL.md` from this file, so put this file's absolute path in every prompt that hands an agent the brief at `poteto-agent.md`. When a rule names a skill in bold, read the sibling `<name>/SKILL.md` and follow it. For a principle, take the folder name from the Principles section instead.
 
 ## Non-negotiables
 
