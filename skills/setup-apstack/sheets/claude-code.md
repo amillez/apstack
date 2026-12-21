@@ -135,11 +135,10 @@ These are the defaults at the `large` budget.
 | arena runners | opus | high | anthropic | no |
 | arena runners | session | | | no |
 | arena cross-judge pool | opus | high | anthropic | no |
-| arena cross-judge pool | session | | | no |
 | swarm workers | opus | high | anthropic | no |
 | interrogate reviewers | fable | high | anthropic | no |
 | interrogate reviewers | opus | high | anthropic | no |
 | interrogate reviewers | session | | | no |
 | escalation | fable | high | anthropic | no |
 
-The `session` rows are the seats that upstream gives to another vendor's model. Claude Code's own subagents run only Anthropic models. When the user's `subagent.md` can start another vendor's model, suggest that model at `xhigh` for those seats. Without one, no judge in the pool comes from another vendor.
+The `session` rows are the seats that upstream gives to another vendor's model. Claude Code's own subagents run only Anthropic models. When the user's `subagent.md` can start another vendor's model, suggest that model at `high` for those seats, and add a row for it to `arena cross-judge pool`. Without one, the pool has no judge from another vendor, so Arena skips the judge.
