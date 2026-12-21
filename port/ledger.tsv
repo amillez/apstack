@@ -6,8 +6,6 @@ CREDITS.md	added	Credit to Lauren Tan and upstream pstack at the pinned commit.
 DESIGN.md	added	The agreed apstack design.
 LICENSE	ported	Lauren Tan notice unchanged. Adds an amillez copyright line for the modifications.
 README.md	unported	
-agents/comment-sicko.md	unported	
-agents/poteto-agent.md	unported	
 automations/benny/FOR_AGENTS.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
 automations/benny/README.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
 automations/benny/skills/reproduce-and-fix-issues/SKILL.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
@@ -67,6 +65,7 @@ skills/maintain-formal-verification-skill/SKILL.md	unported
 skills/maintain-verification-skill/SKILL.md	unported	
 skills/make-bot-ui/SKILL.md	deferred	Deferred by DESIGN.md. Removed from main until a later step ports it.
 skills/no-comments/SKILL.md	unported	
+skills/no-comments/comment-sicko.md	ported	
 skills/no-prose/SKILL.md	unported	
 skills/poteto-help/SKILL.md	unported	
 skills/poteto-help/references/prompting.md	unported	
@@ -94,6 +93,7 @@ skills/poteto-mode/playbooks/shipping.md	unported
 skills/poteto-mode/playbooks/trace-forensics.md	unported	
 skills/poteto-mode/playbooks/visual-parity.md	unported	
 skills/poteto-mode/playbooks/worktree-cleanup.md	unported	
+skills/poteto-mode/poteto-agent.md	ported	
 skills/poteto-mode/references/bugbot-triage.md	unported	
 skills/poteto-mode/scripts/bootstrap.ts	verbatim	
 skills/poteto-mode/scripts/bun.lock	ported	
