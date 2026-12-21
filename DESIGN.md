@@ -72,11 +72,11 @@ No banned-name pattern matches these names, and a test of the shipped tables che
 The `statechart` skill gets two narrow exemptions when it is ported:
 
 - Each line that holds a github.com download link gets its own row in `port/name-exceptions.tsv`. The GitHub ban stays strict.
-- Its golden test files that contain an upstream `pstack` path, 100 files at the pinned commit, are exempt from the banned-name check and stay byte-identical.
+- Its golden test files that contain an upstream `pstack` path, 100 files at the pinned commit, are exempt from the banned-name check and stay byte-identical. The port of `statechart` adds the check for that.
 
 ### Model rules become role rules
 
-A rule written for one model becomes a rule for a role. Role labels are upstream's own, plus `escalation`, which runs only when the user names it or after two failed runs of the same brief on the role's own row. A role set to `session`, or with no row, runs on the model of the chat that starts the agent. Effort is free text that apstack passes through unchanged.
+A rule written for one model becomes a rule for a role. Role labels are upstream's own, plus `escalation`, which runs only when the user names it or after two failed runs of the same brief on the role's own row. A role set to `session`, or with no row, runs on the model of the chat that starts the agent. A panel role with no row keeps the number of seats that the skill asks for. `session` never judges. Effort is free text that apstack passes through unchanged.
 
 ### Fixed wording
 
@@ -88,7 +88,7 @@ Core text says the same thing the same way in every skill:
 | A tool for a capability, at the first capability a `SKILL.md` names | the same, then `(rules in [config.md](../setup-apstack/references/config.md))` |
 | A model | the `<role>` role, as in "a subagent on the `bug-fix` role" |
 | Another skill, where one skill runs it | read the sibling `<skill>/SKILL.md` and follow it |
-| `/<skill>`, where the text tells the user what to type | `/<skill>`, unchanged, with a row in `port/name-exceptions.tsv` |
+| `/<skill>`, where the text tells the user what to type | `/<skill>`, unchanged. The agent gives the user the form in its facts sheet. A form that check A matches, such as the name in backticks, needs a row in `port/name-exceptions.tsv` |
 | An agent type | the brief at `poteto-agent.md` or `comment-sicko.md`, by path |
 | A transcript path, skill folder, slash-only marker, or app-data path | the one that your harness's facts sheet names |
 | A question, todo, or skill-writing tool | "ask the user", "your task list", or "write a skill" |
@@ -102,11 +102,12 @@ Core text says the same thing the same way in every skill:
 - [`config.md`](skills/setup-apstack/references/config.md) holds the rules that every skill run follows. This section states only what they must achieve.
 - `models.md` is the role table. Its columns are role, model, effort, vendor, and fast.
 - Each other value has its own file: `reviewer-bots.md`, `worktree-root.md`, and `cleanup-commands.md`. A user's facts sheets are in `sheets/<harness>.md`.
-- To build `models.md`, setup asks upstream's budget question. It lists the models through the worker adapter where the tool can, and asks the user otherwise. Then it proposes the table. Setup suggests fast off.
+- To build `models.md`, setup asks upstream's budget question. It sets up the two worker capabilities first, because it lists the models through their adapters. Where the tools cannot list them, it asks the user. Then it proposes the table. Setup suggests fast off.
 - Each capability has one file, copied from a shipped adapter or written by setup.
 - A missing file means ask the user, in one question for every missing file. An agent with nobody to ask treats it as "none" and reports that.
 - A file that says "none" means skip an optional step with one line. On a required step, it means stop and offer to configure the capability.
-- Each skill lists the capabilities it uses in the last two lines of its frontmatter, as `metadata:` and `  apstack-capabilities: forge subagent`. Before the skill starts, it checks them with one listing of the user and project folders. Some harnesses leave frontmatter out of what they show the agent, so the skill's body links to `config.md`, which tells the agent to read the list from the file on disk.
+- Each skill lists the capabilities it uses in the last two lines of its frontmatter, as `metadata:` and `  apstack-capabilities: forge subagent`. Before the skill starts, it checks them with one listing of the user and project folders. `setup-apstack` writes these files, so it skips the check. Some harnesses leave frontmatter out of what they show the agent, so the body of the `SKILL.md` links to `config.md`, which tells the agent to read the list from the file on disk.
+- A skill that uses only a value file or a facts sheet has no declaration, and its `SKILL.md` links to `config.md` too. The link stands at the first capability the `SKILL.md` names. When it names none, the port chooses the place. Check B requires the link only of a skill with a declaration.
 
 ## Install
 
@@ -124,7 +125,7 @@ Core text says the same thing the same way in every skill:
 These tables grant exemptions from the port checks. The owner reviews every row that a PR adds or changes in them:
 
 - `port/moves.tsv` lists the approved moves. A file at a move's destination is compared with the move's source in `vendor`.
-- `port/adapters-and-sheets.tsv` declares each adapter and facts-sheet file by path. The banned-name check skips only these files and the repo's own metadata.
+- `port/adapters-and-sheets.tsv` declares each adapter and facts-sheet file by path. The banned-name check skips only these files and the repo's own metadata. Once `statechart` is ported, it also skips the golden test files that [Names that stay in core](#names-that-stay-in-core) describes.
 - `port/allowed-names.tsv` holds the allow rules, one ban each.
 - `port/name-exceptions.tsv` and `port/hunk-exceptions.tsv` record single lines and single hunks that the checks accept.
 - The `deferred` and `removed` rows of `port/ledger.tsv`.

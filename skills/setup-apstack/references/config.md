@@ -18,6 +18,8 @@ apstack names no tool. The user's choice of tools, models, and paths lives in a 
 
 ## Before the first step
 
+`setup-apstack` writes these files, so it skips this check. It sets up `subagent.md` and `isolated-worker.md` first, then lists the models through them.
+
 1. Open the skill's own `SKILL.md` on disk and read `apstack-capabilities` in its frontmatter. That is the list of capabilities the skill uses. Your harness may have left the frontmatter out of the text it gave you.
 2. List both folders once. Check that each capability on the list has a file.
 3. Apply the next section to the files that are missing.
@@ -64,6 +66,8 @@ The roles are `feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `jud
 - A panel role has one row per seat, in order. The panel roles are `arena runners`, `arena cross-judge pool`, and `interrogate reviewers`.
 - `session` means the model of the chat that starts the agent.
 - A role with no row runs on `session`. So does every role when `models.md` is `none`. Say so once in your reply.
+- With no row, `arena runners` and `interrogate reviewers` have three seats, all on `session`, unless the skill asks for another number.
+- `session` never judges. When `arena cross-judge pool` has no row that can judge, skip the judge and say so.
 - `escalation` runs only when the user names it, or after two failed runs of the same brief on the role's own row.
 - Pass the effort through unchanged. When a skill raises or lowers it for a job, use the levels that the adapter lists for that model. If the adapter lists none, keep the row's effort.
 - `fast` is `yes` or `no`.
@@ -75,3 +79,5 @@ A facts sheet says where your harness keeps transcripts and skills, how the user
 1. The project folder.
 2. The user folder.
 3. The `sheets/` folder of the sibling `setup-apstack` skill.
+
+In the text of a skill, `/<skill>` is the general form. When you tell the user what to type, write the form that your facts sheet gives.

@@ -1,3 +1,3 @@
 name	ban	pattern	source
-poteto-agent brief path	poteto-agent	(?<!agents/)\bpoteto-agent\.md\b	port/moves.tsv: the approved move created this path
-comment-sicko brief path	comment-sicko	(?<!agents/)\bcomment-sicko\.md\b	port/moves.tsv: the approved move created this path
+poteto-agent brief path	poteto-agent	(?<![^\s`(\["'*])(?:<[^<>/]+>/|\./)?(?:\.\./)*(?:(?:skills/)?poteto-mode/)?poteto-agent\.md(?=$|[\s`)\]"'*,;:#?!]|\.(?:$|[\s`)\]"'*]))	port/moves.tsv: the approved move created this path. Matches the whole path, in no folder, in skills/poteto-mode/, or after a placeholder such as <path>/
+comment-sicko brief path	comment-sicko	(?<![^\s`(\["'*])(?:<[^<>/]+>/|\./)?(?:\.\./)*(?:(?:skills/)?no-comments/)?comment-sicko\.md(?=$|[\s`)\]"'*,;:#?!]|\.(?:$|[\s`)\]"'*]))	port/moves.tsv: the approved move created this path. Matches the whole path, in no folder, in skills/no-comments/, or after a placeholder such as <path>/
