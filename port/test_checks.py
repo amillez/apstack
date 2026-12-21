@@ -887,6 +887,26 @@ class PolicyReportTest(CheckTest):
                 self.assertNotIn("README.md", out)
                 self.repo.write("port/banned-names.tsv", BANNED)
 
+    def test_report_goes_on_after_a_short_or_blank_ledger_row(self):
+        # Second review of the setup port: a blank ledger line stopped the report before it printed the bans.
+        added = "Codex\t(?i)\\bcodex\\b\tupstream TERMS\n"
+        ledger = self.repo.dir / "port/ledger.tsv"
+        for where in ["base", "current tree"]:
+            for row in ["\n", "skills/demo/SKILL.md\n"]:
+                with self.subTest(where=where, row=row):
+                    clean = ledger.read_text()
+                    self.repo.write("port/ledger.tsv", clean + row)
+                    if where == "base":
+                        self.repo.commit("bad ledger row on main")
+                        self.repo.write("port/ledger.tsv", clean)
+                    self.repo.write("port/banned-names.tsv", BANNED + added)
+                    code, out = self.repo.run("report")
+                    self.assertEqual(code, 0, out)
+                    self.assertIn("  + " + added, out)
+                    self.repo.write("port/ledger.tsv", clean)
+                    self.repo.write("port/banned-names.tsv", BANNED)
+                    self.repo.commit("clean tables on main")
+
     def test_report_is_empty_when_nothing_changed(self):
         code, out = self.repo.run("report")
         self.assertEqual(code, 0, out)
