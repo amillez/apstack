@@ -537,6 +537,148 @@ class CheckBTest(CheckTest):
         self.assertPasses("b")
 
 
+class DeclarationTest(CheckTest):
+    """The capabilities declaration that check B accepts in a SKILL.md without an exception row."""
+
+    PATH = "skills/demo/SKILL.md"
+    HUNK = f"{PATH}: hunk at vendor lines"
+
+    def setUp(self):
+        super().setUp()
+        self.repo.write("skills/setup-apstack/references/capabilities.md",
+                        "# Capabilities\n\n## `drive-ui`\n\nDrive a page.\n\n## `forge`\n\nOpen a PR.\n\n"
+                        "## `subagent`\n\nStart a subagent.\n")
+        self.repo.mark("skills/setup-apstack/references/capabilities.md", "added", "contracts")
+        self.repo.mark(self.PATH, "ported")
+
+    def port(self, frontmatter, body="Start a worker with the `subagent` capability.", vendor=SKILL):
+        """Port the demo skill with `frontmatter` before the closing line and `body` in place of the tool line."""
+        self.repo.write(self.PATH, vendor.replace("\n---\n", f"\n{frontmatter}---\n", 1).replace(
+            "Start a worker with the `Task` tool.", body))
+
+    def update_vendor(self, text):
+        self.repo.commit("ledger")
+        self.repo.git("checkout", "-q", "vendor")
+        self.repo.write(self.PATH, text)
+        self.repo.commit("vendor: newer upstream")
+        self.repo.git("checkout", "-q", "main")
+        self.repo.git("merge", "-q", "--no-ff", "--no-edit", "vendor")
+        self.repo.write("port/vendor-snapshot", self.repo.git("rev-parse", "vendor"))
+
+    def test_two_line_declaration_passes(self):
+        self.port("metadata:\n  apstack-capabilities: subagent\n")
+        self.assertPasses("b")
+        self.port("metadata:\n  apstack-capabilities: forge subagent\n",
+                  "Start a worker with the `subagent` capability and open a PR with the `forge` capability.")
+        self.assertPasses("b")
+
+    def test_declaration_beside_an_edited_frontmatter_line_passes(self):
+        vendor = SKILL.replace("name: demo\n", "name: demo\ndescription: Start a Cursor worker.\n")
+        self.update_vendor(vendor)
+        self.port("metadata:\n  apstack-capabilities: subagent\n",
+                  vendor=vendor.replace("Start a Cursor worker.", "Start a worker."))
+        self.assertPasses("b")
+
+    def test_vendor_metadata_takes_one_line_under_it(self):
+        vendor = SKILL.replace("name: demo\n", "name: demo\nmetadata:\n  version: one\n")
+        self.update_vendor(vendor)
+        ported = vendor.replace("metadata:\n", "metadata:\n  apstack-capabilities: subagent\n")
+        self.port("", vendor=ported)
+        self.assertPasses("b")
+        self.port("metadata:\n  apstack-capabilities: subagent\n", vendor=vendor)
+        self.assertFails("b", f"{self.PATH}: write the declaration as one line, `  apstack-capabilities: <names>`, "
+                              "directly under the `metadata:` line that vendor has")
+
+    def test_unknown_name_fails_until_it_has_a_contract(self):
+        self.port("metadata:\n  apstack-capabilities: teleport\n", "Move with the `teleport` capability.")
+        self.assertFails("b", f"{self.PATH}: `teleport` is not a known capability. Use a name that has a `##` section "
+                              "in skills/setup-apstack/references/capabilities.md")
+        self.repo.write("skills/setup-apstack/references/capabilities.md", "# Capabilities\n\n## `teleport`\n\nMove.\n")
+        self.assertPasses("b")
+
+    def test_unsorted_or_repeated_names_fail_with_the_line_to_write(self):
+        body = "Use the `subagent` capability and the `forge` capability."
+        for names in ["subagent forge", "forge forge subagent"]:
+            with self.subTest(names=names):
+                self.port(f"metadata:\n  apstack-capabilities: {names}\n", body)
+                self.assertFails("b", f"{self.PATH}: declares names out of order or twice. "
+                                      "Write `  apstack-capabilities: forge subagent`")
+
+    def test_declared_name_that_no_core_file_uses_fails(self):
+        self.port("metadata:\n  apstack-capabilities: forge subagent\n")
+        self.assertFails("b", f"{self.PATH}: declares `forge`, but no core file of the skill names it as the "
+                              "`forge` capability. Remove it from the declaration")
+
+    def test_used_name_missing_from_the_declaration_fails(self):
+        self.port("metadata:\n  apstack-capabilities: subagent\n",
+                  "Use the `subagent` capability and the `forge` capability.")
+        self.assertFails("b", f"{self.PATH}: the skill names the `forge` capability, but does not declare it. "
+                              "Add it to `apstack-capabilities:`")
+        self.port("")
+        self.assertFails("b", f"{self.PATH}: the skill names the `subagent` capability, but does not declare it")
+
+    def test_every_core_file_of_the_skill_counts_and_an_adapter_does_not(self):
+        self.repo.write("skills/demo/playbooks/ship.md", "Open the PR with the `forge` capability.\n")
+        self.repo.mark("skills/demo/playbooks/ship.md", "added", "playbook")
+        self.port("metadata:\n  apstack-capabilities: subagent\n")
+        self.assertFails("b", f"{self.PATH}: the skill names the `forge` capability")
+        self.port("metadata:\n  apstack-capabilities: forge subagent\n")
+        self.assertPasses("b")
+        adapter = "skills/setup-apstack/adapters/demo/forge.md"
+        self.repo.write(adapter, "This is the `forge` capability.\n")
+        self.repo.mark(adapter, "added", "adapter")
+        self.assertFails("b", "skills/setup-apstack/SKILL.md: the skill names the `forge` capability")
+        self.repo.declare((adapter, "adapter"))
+        self.assertPasses("b")
+
+    def test_new_skill_must_declare_too(self):
+        self.repo.mark(self.PATH, "unported")
+        self.repo.write("skills/new/SKILL.md", "---\nname: new\n---\n\nOpen a PR with the `forge` capability.\n")
+        self.repo.mark("skills/new/SKILL.md", "added", "new")
+        self.assertFails("b", "skills/new/SKILL.md: the skill names the `forge` capability, but does not declare it")
+
+    def test_declaration_in_any_other_form_fails_with_the_form_to_write(self):
+        good = "metadata:\n  apstack-capabilities: subagent\n"
+        cases = {
+            "third line after": (good + "  owner: me\n", ""),
+            "third line between": ("metadata:\n  owner: me\n  apstack-capabilities: subagent\n", ""),
+            "second metadata key": ("metadata:\n" + good, ""),
+            "top-level key": ("apstack-capabilities: subagent\n", ""),
+            "list value": ("metadata:\n  apstack-capabilities: [subagent]\n", ""),
+            "no names": ("metadata:\n  apstack-capabilities:\n", ""),
+            "in the body": ("", good),
+            "in both": (good, good),
+        }
+        for case, (frontmatter, body) in cases.items():
+            with self.subTest(case=case):
+                self.port(frontmatter, body + "Start a worker with the `subagent` capability.")
+                self.assertFails("b", f"{self.PATH}: write the declaration as the last two lines of the frontmatter, "
+                                      "`metadata:` and `  apstack-capabilities: <names>`")
+
+    def test_third_line_before_the_declaration_fails(self):
+        self.port("owner: me\nmetadata:\n  apstack-capabilities: subagent\n")
+        self.assertFails("b", f"{self.HUNK} 2,0", "adds 1 nonblank line(s) for 0 removed")
+
+    def test_declaration_in_another_file_fails(self):
+        self.repo.mark("README.md", "ported")
+        self.repo.write("README.md", "---\nmetadata:\n  apstack-capabilities: subagent\n---\nRead the guide.\n")
+        self.port("metadata:\n  apstack-capabilities: subagent\n")
+        self.assertFails("b", "README.md: hunk at vendor lines 0,0")
+
+    def test_hunk_exception_does_not_excuse_a_wrong_declaration(self):
+        self.port("metadata:\n  apstack-capabilities: subagent\n  owner: me\n")
+        self.repo.exception(self.PATH, "2,0", "Keep the owner.")
+        code, out = self.repo.run("b")
+        self.assertEqual(code, 1, out)
+        self.assertNotIn(self.HUNK, out)
+        self.assertIn(f"{self.PATH}: write the declaration as", out)
+
+    def test_declaration_does_not_hide_a_change_with_no_text_hunks(self):
+        self.port("metadata:\n  apstack-capabilities: subagent\n",
+                  "Start a worker with the `subagent` capability.\0")
+        self.assertFails("b", f"{self.PATH}: differs from vendor, but git finds no text hunks in it")
+
+
 class CheckCTest(CheckTest):
     def test_tracked_file_without_a_row_fails_until_added(self):
         self.repo.write("notes.md", "Notes.\n")
