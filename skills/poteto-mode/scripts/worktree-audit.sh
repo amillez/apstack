@@ -5,7 +5,7 @@
 # deletes anything; deletion stays a human-gated step in the playbook.
 #
 # Usage: worktree-audit.sh [-b|--base <ref>] [-p|--prs <command>]
-#                          [-t|--transcripts <folder>] [repo-path]
+#                          [-t|--transcripts <folder>]... [repo-path]
 #   repo-path defaults to the current repo.
 #   -b sets the ref the MERGED column checks against (e.g. origin/integration).
 #   Without it the base is origin/HEAD, then origin/main, then origin/master.
@@ -14,16 +14,17 @@
 #   -p sets the shell command that lists your PRs in every state, run in the
 #   repo. It prints JSON, [{"number": 1, "state": "open", "head": "<branch>"}].
 #   The state is open, draft, closed, or merged, in any case. The order is free.
-#   -t sets the folder that holds this repo's chat transcripts.
+#   -t sets a folder that holds this repo's chat transcripts. Pass it once per
+#   folder when each worktree has its own.
 #   Without -p the PR column is empty. Without -t the LAST_CHAT column is empty.
 set -u
 
-base="" pr_command="" transcripts=""
+base="" pr_command="" transcripts=()
 while [ $# -gt 0 ]; do
 	case "$1" in
 	-b|--base) [ $# -ge 2 ] || { echo "error: $1 needs a ref" >&2; exit 2; }; base="$2"; shift 2 ;;
 	-p|--prs) [ $# -ge 2 ] || { echo "error: $1 needs a command" >&2; exit 2; }; pr_command="$2"; shift 2 ;;
-	-t|--transcripts) [ $# -ge 2 ] || { echo "error: $1 needs a folder" >&2; exit 2; }; transcripts="$2"; shift 2 ;;
+	-t|--transcripts) [ $# -ge 2 ] || { echo "error: $1 needs a folder" >&2; exit 2; }; transcripts+=("$2"); shift 2 ;;
 	-h|--help) sed -n '2,/^set -u/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
 	-*) echo "error: unknown option: $1" >&2; exit 2 ;;
 	*) break ;;
@@ -78,7 +79,10 @@ if [ -n "$pr_command" ]; then
 fi
 [ -s "$prs" ] || echo "[]" > "$prs"
 
-[ -z "$transcripts" ] || [ -d "$transcripts" ] || echo "warn: no transcript folder at $transcripts; LAST_CHAT column is empty" >&2
+chats=()
+for dir in ${transcripts[@]+"${transcripts[@]}"}; do
+	if [ -d "$dir" ]; then chats+=("$dir"); else echo "warn: no transcript folder at $dir; LAST_CHAT ignores it" >&2; fi
+done
 now=$(date +%s)
 
 echo "# base: $base"
@@ -119,8 +123,8 @@ git worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt;
 	# Most recent chat whose transcript operated in this worktree. Match path
 	# followed by "/" or a quote so glint-482 does not match glint-482-r37.
 	last="-"; last_ts=0
-	if [ -d "$transcripts" ]; then
-		f=$(rg -l -0 -e "${wt}/" -e "${wt}\"" "$transcripts" 2>/dev/null \
+	if [ ${#chats[@]} -gt 0 ]; then
+		f=$(rg -l -0 -e "${wt}/" -e "${wt}\"" "${chats[@]}" 2>/dev/null \
 			| xargs -0 stat "${stat_fmt[@]}" 2>/dev/null | sort -rn | head -1)
 		if [ -n "$f" ]; then last_ts=$(echo "$f" | awk '{print $1}')
 			last=$(fmt_day "$last_ts" 2>/dev/null); fi
