@@ -15,13 +15,14 @@ A  banned names: a core file whose status is ported, verbatim or added is UTF-8 
 B  1:1 diff: a file that came from vendor keeps its vendor mode. Its vendor source is its
    own path, or the source of an approved move in port/moves.tsv. An unported or verbatim
    file equals its vendor source. A ported file differs from it in text hunks. In each hunk,
-   every removed nonblank vendor line holds a banned name, and the hunk adds no more nonblank
-   lines than it removes, unless port/hunk-exceptions.tsv records that exact hunk. The
-   comparison leaves out a SKILL.md's capabilities declaration, the last two lines of its
-   frontmatter: `metadata:` and `  apstack-capabilities: <names>`. The declared names are
+   every removed nonblank vendor line holds a banned name, and the hunk adds as many nonblank
+   lines as it removes, unless port/hunk-exceptions.tsv records that exact hunk. So a deleted
+   line needs a row with its reason. The comparison leaves out a SKILL.md's capabilities
+   declaration, the last two lines of its frontmatter: `metadata:` and
+   `  apstack-capabilities: <names>`, and the start check, the START_CHECK line that must open
+   the body of a SKILL.md with a declaration, right under its title. The declared names are
    sorted and equal the ones that the skill's core files name as "the `<name>` capability".
-   Each has a section in skills/setup-apstack/references/capabilities.md. The body of a
-   SKILL.md that declares names links to ../setup-apstack/references/config.md.
+   Each has a section in skills/setup-apstack/references/capabilities.md.
 C  ledger completeness: every file on main and every vendor file is accounted for exactly
    once, every file on main is a regular file, a vendor file that an approved move covers is
    not removed, every declared adapter or sheet is on main, and only the areas DESIGN.md
@@ -78,8 +79,11 @@ CAPABILITY_SECTION = re.compile(r"^## `([a-z-]+)`$", re.M)
 # Any text between the backticks is a name, except the placeholder `<name>`, so a misspelled name fails as unknown.
 CAPABILITY_USE = re.compile(r"`+(?!<name>`)([^`\n]+)`+\s+capability\b")
 DECLARATION_KEY = "apstack-capabilities:"
-RULES_LINK = "[config.md](../setup-apstack/references/config.md)"
-RULES_TARGET = re.compile(r"\]\(\.\./setup-apstack/references/config\.md(?:#[^)\s]*)?\)")
+START_CHECK = ("Run the start check before anything below, and before you open a playbook or read the project. "
+               "Your first command is `grep -m1 apstack-capabilities: <this file>; ls ~/.config/apstack .apstack`, "
+               "run on its own from the project root. A capability on that list with no file in either folder is missing. "
+               "The user chooses the tool behind each capability (rules in [config.md](../setup-apstack/references/config.md)). "
+               "Read those rules next, and ask the user about every missing file before any other work.")
 DECLARATION = re.compile(rf"  {DECLARATION_KEY} ([\w-]+(?: [\w-]+)*)")
 
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@")
@@ -116,13 +120,17 @@ def frontmatter(text):
     return lines[1:lines.index("---", 1)] if lines[0] == "---" and "---" in lines[1:] else []
 
 
-def body(text):
-    front = frontmatter(text)
-    return "\n".join(text.split("\n")[len(front) + 2:]) if front else text
+def opening(lines):
+    """The index of the body's first nonblank line after its title, or None."""
+    start = lines.index("---", 1) + 1 if lines[:1] == ["---"] and "---" in lines[1:] else 0
+    filled = [i for i in range(start, len(lines)) if lines[i].strip()]
+    if filled and lines[filled[0]].startswith("# "):
+        filled = filled[1:]
+    return filled[0] if filled else None
 
 
 def read_declaration(text, vendor_text):
-    """Split the capabilities declaration from the text of a SKILL.md. A malformed one stays in `rest`."""
+    """Split the capabilities declaration and the start check from the text of a SKILL.md. A malformed one stays in `rest`."""
     lines = text.split("\n")
     marked = [i for i, line in enumerate(lines) if line.strip().startswith(DECLARATION_KEY)]
     if not marked:
@@ -134,7 +142,14 @@ def read_declaration(text, vendor_text):
             and [line for line in front if line.startswith("metadata:")] == ["metadata:"]
             and (vendor_has_metadata or at == len(front))):
         start = at if vendor_has_metadata else at - 1
-        return Declaration(names[1].split(" "), "\n".join(lines[:start] + lines[at + 1:]), None)
+        rest = lines[:start] + lines[at + 1:]
+        first = opening(rest)
+        if first is None or rest[first] != START_CHECK:
+            return Declaration(names[1].split(" "), "\n".join(rest),
+                               f"declares capabilities, so its body must open with the start check, right under its title. "
+                               f"Write this line there: {START_CHECK}")
+        end = first + 2 if first + 1 < len(rest) and not rest[first + 1].strip() else first + 1
+        return Declaration(names[1].split(" "), "\n".join(rest[:first] + rest[end:]), None)
     form = (f"one line, `  {DECLARATION_KEY} <names>`, directly under the `metadata:` line that vendor has" if vendor_has_metadata
             else f"the last two lines of the frontmatter, `metadata:` and `  {DECLARATION_KEY} <names>`, with nothing between or after them")
     return Declaration([], text, f"write the declaration as {form}. Separate the names with one space.")
@@ -407,13 +422,10 @@ def check_declarations(repo):
     problems = []
     known = set(CAPABILITY_SECTION.findall(repo.text(repo.main[CAPABILITIES].blob))) if CAPABILITIES in repo.main else set()
     for path, used in sorted(repo.capabilities_in_use().items()):
-        names, rest, problem = repo.declaration(path)
+        names, _, problem = repo.declaration(path)
         if problem:
             problems.append(f"{path}: {problem}")
             continue
-        if names and not RULES_TARGET.search(body(rest)):
-            problems.append(f"{path}: declares capabilities, but its body does not link to the rules. "
-                            f"Write `(rules in {RULES_LINK})` at the first capability the body names, or where it fits if it names none.")
         for name in sorted((used | set(names)) - known):
             problems.append(f"{path}: `{name}` is not a known capability. Use a name that has a `##` section in {CAPABILITIES}.")
         if names != sorted(set(names)):
@@ -469,6 +481,8 @@ def check_b(repo):
                 reasons.append(f"removes {len(clean)} nonblank vendor line(s) with no banned name, first {clean[0][:60]!r}")
             if len(added) > len(removed):
                 reasons.append(f"adds {len(added)} nonblank line(s) for {len(removed)} removed")
+            if len(added) < len(removed):
+                reasons.append(f"deletes {len(removed) - len(added)} nonblank vendor line(s) with no replacement")
             if reasons:
                 problems.append(f"{row.path}: hunk at vendor lines {hunk.lines} (digest {hunk.digest}) {' and '.join(reasons)}. "
                                 f"Undo it, or record it in {HUNK_EXCEPTIONS} with a reason.")

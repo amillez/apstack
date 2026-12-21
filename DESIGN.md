@@ -85,7 +85,6 @@ Core text says the same thing the same way in every skill:
 | Upstream names | Core text says |
 | --- | --- |
 | A tool for a capability | the `<name>` capability, in full each time |
-| A tool for a capability, at the first capability a `SKILL.md` names | the same, then `(rules in [config.md](../setup-apstack/references/config.md))` |
 | A model | the `<role>` role, as in "a subagent on the `bug-fix` role" |
 | Another skill, where one skill runs it | read the sibling `<skill>/SKILL.md` and follow it |
 | `/<skill>`, where the text tells the user what to type | `/<skill>`, unchanged. The agent gives the user the form in its facts sheet. A form that check A matches, such as the name in backticks, needs a row in `port/name-exceptions.tsv` |
@@ -106,8 +105,10 @@ Core text says the same thing the same way in every skill:
 - Each capability has one file, copied from a shipped adapter or written by setup.
 - A missing file means ask the user, in one question for every missing file. An agent with nobody to ask treats it as "none" and reports that.
 - A file that says "none" means skip an optional step with one line. On a required step, it means stop and offer to configure the capability.
-- Each skill lists the capabilities it uses in the last two lines of its frontmatter, as `metadata:` and `  apstack-capabilities: forge subagent`. Before the skill starts, it checks them with one listing of the user and project folders. `setup-apstack` writes these files, so it skips the check. Some harnesses leave frontmatter out of what they show the agent, so the body of the `SKILL.md` links to `config.md`, which tells the agent to read the list from the file on disk.
-- A skill that uses only a value file or a facts sheet has no declaration, and its `SKILL.md` links to `config.md` too. The link stands at the first capability the `SKILL.md` names. When it names none, the port chooses the place. Check B requires the link only of a skill with a declaration.
+- Each skill lists the capabilities it uses in the last two lines of its frontmatter, as `metadata:` and `  apstack-capabilities: forge subagent`. Before the skill starts, it checks them with one listing of the user and project folders. `setup-apstack` writes these files, so it has no declaration and skips the check.
+- Every `SKILL.md` with a declaration opens its body with the start check, right under its title. It is one exact line, shown in [`port/README.md`](port/README.md#example-port-the-how-skill). Its first command prints the declaration from the file on disk and lists both folders, because some harnesses leave frontmatter out of what they show the agent. The line links to `config.md`. In the live runs of step 2, a link alone let the agent start work before the check.
+- Check B fails a `SKILL.md` with a declaration that does not open with that line. It accepts the inserted line without an exception row, as it does the declaration.
+- A skill that uses only a value file or a facts sheet has no declaration and no start check. Its `SKILL.md` links to `config.md` where the port chooses.
 
 ## Install
 
@@ -127,7 +128,7 @@ These tables grant exemptions from the port checks. The owner reviews every row 
 - `port/moves.tsv` lists the approved moves. A file at a move's destination is compared with the move's source in `vendor`.
 - `port/adapters-and-sheets.tsv` declares each adapter and facts-sheet file by path. The banned-name check skips only these files and the repo's own metadata. Once `statechart` is ported, it also skips the golden test files that [Names that stay in core](#names-that-stay-in-core) describes.
 - `port/allowed-names.tsv` holds the allow rules, one ban each.
-- `port/name-exceptions.tsv` and `port/hunk-exceptions.tsv` record single lines and single hunks that the checks accept.
+- `port/name-exceptions.tsv` and `port/hunk-exceptions.tsv` record single lines and single hunks that the checks accept. A port deletes an upstream line only with a row in `port/hunk-exceptions.tsv` that gives the reason. Check B fails a hunk that removes more nonblank lines than it adds, even when each removed line names a tool.
 - The `deferred` and `removed` rows of `port/ledger.tsv`, and each row that goes back to `unported`.
 
 `python3 port/checks.py report` lists those rows against `main`, plus every ban a PR adds, drops, or changes. CI prints the list on every PR. [`port/README.md`](port/README.md) shows how a port PR records its exceptions.
@@ -135,7 +136,7 @@ These tables grant exemptions from the port checks. The owner reviews every row 
 A skill counts as ported when all of these hold:
 
 - The banned-name check passes.
-- Its diff against `vendor` touches only lines that named a tool, plus the capabilities declaration, which needs no exception.
+- Its diff against `vendor` touches only lines that named a tool, plus the capabilities declaration and the start check, which need no exception.
 - The ledger records each exception.
 - For a hub skill, it has run a real task end to end.
 
@@ -143,6 +144,6 @@ A skill counts as ported when all of these hold:
 
 1. Baseline, checks, and ledger.
 2. The hub: `poteto-mode` with its playbooks and worker rules, `setup-apstack`, `models.md`, and the worker adapters for Orca and for a harness's own subagents.
-3. Proof of the hub. Port the first batch of remaining skills in this repo through Orca.
+3. Proof of the hub. First build the GitHub forge adapter and move upstream's `watch-pr` script into it, with the files the script needs to run. Then port the first batch of remaining skills in this repo through Orca.
 4. The remaining skills, in batches.
 5. The T3 Code and Grok Build adapters, and the Codex, Grok Build, and Gemini sheets.
