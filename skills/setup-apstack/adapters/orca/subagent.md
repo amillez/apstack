@@ -20,7 +20,8 @@ orca agent models --agent <agent> --json
 - The JSON form gives each model's effort levels in `efforts`, and the full id behind a short name in `resolvedModel`.
 - Pass the row's model as `--model` and its effort as `--effort`. `--effort` needs `--model`.
 - For `session`, pass the id of the model you run on, and your own agent. Without `--model`, the worker runs on its CLI's own default, which can be a different model.
-- When the list lacks the row's model, do not pass it. The help calls the id opaque, so Orca may accept a wrong one. A short family name that is missing stands for the newest listed model of that family. For any other name, run the agent on `session` and say so in your reply.
+- A short family name that the list lacks, such as `fable`, stands for the newest listed model of that family.
+- When the list lacks the row's model in any other way, the model is rejected. Do not pass it, because Orca may accept a wrong id, and do not pick another one here. Follow the fallback rule of the skill you are running. If it has none, report the rejected model and stop. An agent that runs on `session` after a rejection never counts as the judge from another vendor.
 - There is no fast flag. When the row says `yes`, say once in your reply that Orca ignored it.
 
 ## Start an agent
@@ -31,7 +32,7 @@ Write the brief to a file. Its first line becomes the task's title.
 orca orchestration worker-start --environment local --spec-file <brief.md> --worktree current --agent <agent> --model <id> --effort <level> --json
 ```
 
-The receipt holds `dispatchId`, `taskId`, `runId`, and the `model` and `effort` that Orca used. Keep the `dispatchId`. Every later command takes it.
+The receipt holds `dispatchId`, `taskId`, `runId`, and the `model` and `effort` that Orca used. Keep the `dispatchId`. If `model` is not the one you passed, stop the worker and treat the row's model as rejected. Every later command takes it.
 
 - **Brief.** It stands alone. Give absolute paths, the limits, and what to report. Orca tells the worker to report in three sentences, so ask for a file when you need more, and have the worker pass its path with `--report-path`.
 - **Folder.** `--worktree current` is this workspace. Agents that edit the same files need their own worktrees, which is the isolated worker's job.

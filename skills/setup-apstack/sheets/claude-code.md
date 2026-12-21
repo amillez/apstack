@@ -76,14 +76,14 @@ The tool is `Agent`. Agents run inside this session and share its permission rul
 | The brief | `prompt`, with a short `description` |
 | An agent that can write | `subagent_type: "general-purpose"` |
 | A read-only agent | `subagent_type: "Explore"` |
-| The model | `model`, one of the names under Models. Leave it out for `session`. |
+| The model | `model`, one of the names under Models |
 | The effort | `effort`: `low`, `medium`, `high`, `xhigh`, or `max` |
 | Background | On by default. Pass `run_in_background: false` to wait for the result. |
 | Its own worktree | `isolation: "worktree"` |
 
-- **Effort.** The tool's description asks for a reason to set `effort`. The user's role table is that reason.
+- **Effort.** The tool's description asks for a reason to set `effort`. The user's role table is that reason. `CLAUDE_CODE_EFFORT_LEVEL` wins over the field when it is set.
 - **Fast.** There is no field for it. `/fast` changes the user's own session.
-- **Read-only.** `Explore` has no `Edit`, `Write`, or `NotebookEdit`, and it cannot start agents. It keeps `Bash` and the MCP tools, so it can still change files. It does not get the user's `CLAUDE.md`. When this chat runs on Fable and you leave the model out, `Explore` can run on Opus. For a read-only agent on `session`, pass the model.
+- **Read-only.** `Explore` has no `Edit`, `Write`, or `NotebookEdit`, and it cannot start agents. It keeps `Bash` and the MCP tools, so it can still change files. It does not get the user's `CLAUDE.md`.
 - **Results.** A background agent's report arrives as a notification in a later turn. A foreground agent's report is the tool's result.
 - **No questions.** A subagent has no `AskUserQuestion`, so it cannot ask the user.
 - **Several at once.** Put the calls in one message. The limit is 64 running agents, or 32 on a machine with 4 GB of memory or less.
@@ -98,18 +98,26 @@ Source: the `Agent` tool's own schema here for the fields and their values. Docs
 
 ## Models
 
-| `model` value | Vendor | Effort levels |
-| --- | --- | --- |
-| `opus` | anthropic | `low`, `medium`, `high`, `xhigh`, `max` |
-| `fable` | anthropic | `low`, `medium`, `high`, `xhigh`, `max` |
-| `sonnet` | anthropic | `low`, `medium`, `high`, `xhigh`, `max` |
-| `haiku` | anthropic | `low`, `medium`, `high`, `xhigh`, `max` |
+The `model` field takes these four names and no full ids. A name does not prove which model runs.
 
-- The field takes only these four names. Each one means one version of that family, the newest one by default. On 2026-12-21 they were Opus 5.5, Fable 5.2, Sonnet 5.5, and Haiku 5.5.
-- When a row holds a full id, such as `claude-opus-5-5`, pass its family name, `opus`. When the id is an older version than the name stands for, the tool cannot run it.
-- The user's plan or organization can block a model or cap its effort.
+| `model` value | Newest version | Vendor | Effort levels |
+| --- | --- | --- | --- |
+| `opus` | Opus 5.5 | anthropic | `low`, `medium`, `high`, `xhigh`, `max` |
+| `fable` | Fable 5.2 | anthropic | `low`, `medium`, `high`, `xhigh`, `max` |
+| `sonnet` | Sonnet 5.5 | anthropic | `low`, `medium`, `high`, `xhigh`, `max` |
+| `haiku` | Haiku 5.5 | anthropic | `low`, `medium`, `high`, `xhigh`, `max` |
 
-Source: the `Agent` tool's schema here, and docs (`model-config`). The version that `fable` stands for comes from the docs and was not checked in a run.
+- **Which version runs.** This chat's own version, when this chat runs on the same family. Otherwise the newest version that the user's settings allow.
+- **Full ids.** When a row holds one, such as `claude-opus-5-5`, pass its family name only if that name runs that version here. If it does not, the tool cannot run the model.
+- **`session`.** Pass the family name of the model you run on, and leave `effort` out. Without the name, `Explore` can run on Opus under a Fable chat, and `CLAUDE_CODE_SUBAGENT_MODEL` can choose another model. If your model is in none of the four families, leave `model` out.
+- **What is allowed.** A blocked name runs on another model, with a warning at most. Before you suggest models, look for `availableModels` in `~/.claude/settings.json`, the project's `.claude/settings.json`, and `managed-settings.json` (in `/Library/Application Support/ClaudeCode/` on macOS, `/etc/claude-code/` on Linux). An organization can also set limits that no file here shows, so ask the user which models `/model` offers them. When `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is on, you cannot pass a model at all.
+- **Which model ran.** Read it from the subagent's transcript. The user sees it in `/tasks`.
+
+  ```sh
+  jq -r 'select(.type == "assistant") | .message.model' <transcript> | sort -u
+  ```
+
+Source: the `Agent` tool's schema here for the names. Docs (`model-config`, `sub-agents`) for the versions and limits. The `jq` command ran here on one subagent's transcript.
 
 ## Suggested role table
 

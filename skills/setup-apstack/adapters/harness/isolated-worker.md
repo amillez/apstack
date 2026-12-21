@@ -21,7 +21,7 @@ Run the worker as a subagent of your own harness, in its own git worktree on thi
    git worktree add -b <new-branch> <worktree-root>/<name> <start-commit>
    ```
 
-3. Start a subagent with the brief as its prompt. Pass the model and the effort from the role's row in the fields that the sheet names. For `session`, leave the model out. If the sheet names no fast field, ignore `fast`, and say so once in your reply when the row says `yes`. Run it in the background when you have other work to do. Wait for it when your next step needs its result.
+3. Start a subagent with the brief as its prompt. Pass the model and the effort from the role's row in the fields that the sheet names. For `session`, pass what the sheet says, so that it runs on the model of this chat. If the sheet names no fast field, ignore `fast`, and say so once in your reply when the row says `yes`. Run it in the background when you have other work to do. Wait for it when your next step needs its result.
 4. The worker sees only the brief. Give the goal, the limits, the worktree's absolute path, and the branch. Tell it to do all of these:
    - Read, write, and run commands only in that folder. Its shell can start in another one, so each command starts with `cd <worktree>` or uses `git -C <worktree>`.
    - Commit, and push the branch if the repository has a remote.
@@ -35,7 +35,9 @@ Your harness may block writes outside the project folder, and its sheet may name
 
 ## Models
 
-The models and their effort levels are the ones in the sheet. The tool runs no others, and it starts no other vendor's agent. When a row names a model that the tool cannot take, do not pass it. Run the worker on `session`, and say so in your reply.
+The sheet lists the names that the tool takes, their effort levels, and how to check which model ran. The tool starts no other vendor's agent.
+
+When the tool cannot run the row's model, or the check shows another model, the row's model is rejected. Do not pick another one here. Follow the fallback rule of the skill you are running. If it has none, report the rejected model and stop. A worker that runs on `session` after a rejection never counts as the judge from another vendor.
 
 ## Follow the worker
 

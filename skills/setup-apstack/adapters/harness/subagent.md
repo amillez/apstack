@@ -7,7 +7,7 @@ Start subagents with the tool that your harness gives you. There is nothing to i
 ## Start an agent
 
 1. Write the brief as the prompt. The agent sees only the brief, so give the goal, absolute paths, the limits, and what to report.
-2. Pass the model and the effort from the role's row in the fields that the sheet names. For `session`, leave the model out. The agent then runs on the model of this chat.
+2. Pass the model and the effort from the role's row in the fields that the sheet names. For `session`, pass what the sheet says, so that it runs on the model of this chat.
 3. If the sheet names no fast field, ignore `fast`. When the row says `yes`, say so once in your reply.
 4. For a read-only agent, use the read-only form that the sheet names. Also write "do not edit files" in the brief, and check `git status` when the agent ends. The sheet says which tools the agent loses.
 5. Name the folder to work in as an absolute path in the brief. The agent starts in the folder of this chat.
@@ -17,7 +17,9 @@ To start several agents at once, make the calls in one message. The sheet gives 
 
 ## Models
 
-The models and their effort levels are the ones in the sheet. The tool runs no others, and it starts no other vendor's agent. When a row names a model that the tool cannot take, do not pass it. Run the agent on `session`, and say so in your reply.
+The sheet lists the names that the tool takes, their effort levels, and how to check which model ran. The tool starts no other vendor's agent.
+
+When the tool cannot run the row's model, or the check shows another model, the row's model is rejected. Do not pick another one here. Follow the fallback rule of the skill you are running. If it has none, report the rejected model and stop. An agent that runs on `session` after a rejection never counts as the judge from another vendor.
 
 ## Results
 

@@ -33,7 +33,8 @@ orca agent models --agent <agent> --json
 - The JSON form gives each model's effort levels in `efforts`, and the full id behind a short name in `resolvedModel`.
 - Pass the row's model as `--model` and its effort as `--effort`. `--effort` needs `--model`.
 - For `session`, pass the id of the model you run on, and your own agent. Without `--model`, the worker runs on its CLI's own default, which can be a different model.
-- When the list lacks the row's model, do not pass it. The help calls the id opaque, so Orca may accept a wrong one. A short family name that is missing stands for the newest listed model of that family. For any other name, run the worker on `session` and say so in your reply.
+- A short family name that the list lacks, such as `fable`, stands for the newest listed model of that family.
+- When the list lacks the row's model in any other way, the model is rejected. Do not pass it, because Orca may accept a wrong id, and do not pick another one here. Follow the fallback rule of the skill you are running. If it has none, report the rejected model and stop. A worker that runs on `session` after a rejection never counts as the judge from another vendor.
 - There is no fast flag. When the row says `yes`, say once in your reply that Orca ignored it.
 
 ## Start a worker
@@ -54,7 +55,7 @@ orca agent models --agent <agent> --json
    orca orchestration worker-start --on <server> --repo id:<repoId> --spec-file <brief.md> --worktree new-child --name <short-name> --base-branch <ref> --agent <agent> --model <id> --effort <level> --json
    ```
 
-The receipt holds `dispatchId`, `taskId`, `runId`, the `workspace` that Orca created, and the `model` and `effort` that it used. Keep the `dispatchId` and the workspace. Orca names the new branch from `--name` and may add the user's prefix, so take the branch from the worker's report or from `orca worktree show --worktree id:<workspace> --json`.
+The receipt holds `dispatchId`, `taskId`, `runId`, the `workspace` that Orca created, and the `model` and `effort` that it used. Keep the `dispatchId` and the workspace. If `model` is not the one you passed, stop the worker and treat the row's model as rejected. Orca names the new branch from `--name` and may add the user's prefix, so take the branch from the worker's report or from `orca worktree show --worktree id:<workspace> --json`.
 
 The project's Orca setup script runs in a new worktree unless the project turns it off. Pass `--setup skip` to leave it out.
 
