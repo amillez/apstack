@@ -128,9 +128,9 @@ These tables grant exemptions from the port checks. The owner reviews every row 
 - `port/adapters-and-sheets.tsv` declares each adapter and facts-sheet file by path. The banned-name check skips only these files and the repo's own metadata. Once `statechart` is ported, it also skips the golden test files that [Names that stay in core](#names-that-stay-in-core) describes.
 - `port/allowed-names.tsv` holds the allow rules, one ban each.
 - `port/name-exceptions.tsv` and `port/hunk-exceptions.tsv` record single lines and single hunks that the checks accept.
-- The `deferred` and `removed` rows of `port/ledger.tsv`.
+- The `deferred` and `removed` rows of `port/ledger.tsv`, and each row that goes back to `unported`.
 
-`python3 port/checks.py report` lists those rows against `main`, plus every ban a PR drops or changes. CI prints the list on every PR. [`port/README.md`](port/README.md) shows how a port PR records its exceptions.
+`python3 port/checks.py report` lists those rows against `main`, plus every ban a PR adds, drops, or changes. CI prints the list on every PR. [`port/README.md`](port/README.md) shows how a port PR records its exceptions.
 
 A skill counts as ported when all of these hold:
 
