@@ -24,7 +24,7 @@ Write `~/.config/apstack/`, the configuration folder that sets apstack's tool pe
 
 ### 1. Detect available models
 
-Enumerate the model slugs you can pass to a subagent in this session, the way the adapters in `subagent.md` and `isolated-worker.md` say. That is the dependable source. If an adapter also gives a command that lists the user's entitled models, prefer it for completeness. If you cannot detect any, ask the user to paste the slugs they have access to. Never write a real slug you have not confirmed is available. The value `session` is always valid even though it is not a detected slug. Note each slug's vendor and effort levels, and which adapter lists it. A role can run through either adapter, so prefer a slug that both accept.
+Enumerate the model slugs you can pass to a subagent in this session, the way the adapters in `subagent.md` and `isolated-worker.md` say. That is the dependable source. If an adapter also gives a command that lists the user's entitled models, prefer it for completeness. If an adapter cannot list models, ask the user to paste the slugs they have access to, with the vendor and effort levels of each. Those are then the detected set for that adapter. Never write a real slug you have not confirmed is available. The value `session` is always valid even though it is not a detected slug. Note each slug's vendor and effort levels, and which adapter lists it. A role can run through either adapter, so prefer a slug that both accept.
 
 ### 2. Load current state
 
@@ -46,7 +46,7 @@ Every value in an existing `models.md` is the user's choice and stays, including
 
 ### 4. Validate
 
-Check the final rows, after the user's last change. Every real slug written must be in the detected set and at `xhigh` or below, and an adapter must list that slug with that effort level. A slug with no levels takes an empty effort. Set each row's vendor from its final slug. When only one of `subagent.md` and `isolated-worker.md` can run a row, tell the user that the other will reject it. `session` always passes. If a row fails, stop and ask again.
+Check the final rows, after the user's last change. Every real slug written must be in the detected set of an adapter, with that effort level, and at `xhigh` or below. A slug with no levels takes an empty effort. Set each row's vendor from its final slug. When only one of `subagent.md` and `isolated-worker.md` can run a row, tell the user that the other will reject it. `session` always passes. If a row fails, stop and ask again.
 
 ### 5. Write the role table
 
