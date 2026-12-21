@@ -13,6 +13,7 @@
 #   merge into; pass -b when they differ.
 #   -p sets the shell command that lists your PRs in every state, run in the
 #   repo. It prints JSON, [{"number": 1, "state": "open", "head": "<branch>"}].
+#   The state is open, draft, closed, or merged, in any case. The order is free.
 #   -t sets the folder that holds this repo's chat transcripts.
 #   Without -p the PR column is empty. Without -t the LAST_CHAT column is empty.
 set -u
@@ -63,12 +64,16 @@ else
 fi
 
 # PR state by branch, fetched once as [{number, state, head}] with a lowercase
-# state, from the command that the caller passes. Empty when there is no command
-# or it fails.
+# state, from the command that the caller passes. Empty when there is no command,
+# it fails, or it prints anything but one list of that shape.
 prs=$(mktemp)
 if [ -n "$pr_command" ]; then
 	raw=$(bash -c "$pr_command") && printf '%s' "$raw" \
-		| jq -e '[.[] | {number, state: (.state | ascii_downcase), head}]' > "$prs" 2>/dev/null \
+		| jq -es 'select(length == 1)[0] | select(type == "array")
+			| map({number, state: (.state | ascii_downcase), head})
+			| select(all(.[]; (.number | type == "number")
+				and (.state | IN("open", "draft", "closed", "merged"))
+				and (.head | type == "string" and . != "")))' > "$prs" 2>/dev/null \
 		|| { echo "warn: could not list PRs; PR column is empty" >&2; : > "$prs"; }
 fi
 [ -s "$prs" ] || echo "[]" > "$prs"

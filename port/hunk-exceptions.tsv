@@ -1,11 +1,11 @@
 path	vendor_lines	digest	reason
 LICENSE	3,0	006dced23ae1	Adds the amillez copyright line for the apstack modifications. Lauren Tan's notice stays unchanged.
 skills/poteto-mode/scripts/worktree-audit.sh	7,1	705a332477ac	Show the two new options in the usage line, so the caller sees that the PR list and the transcript folder are its inputs.
-skills/poteto-mode/scripts/worktree-audit.sh	12,0	9a039487ca73	Say what the caller passes with -p and -t, the JSON shape that -p must print, and that a column is empty without its input.
+skills/poteto-mode/scripts/worktree-audit.sh	12,0	f9f407984c90	Say what the caller passes with -p and -t, the JSON shape and the four states that -p must print, and that a column is empty without its input.
 skills/poteto-mode/scripts/worktree-audit.sh	15,1	28208b3b1ace	Start both new inputs empty, so a run without them behaves as upstream does when it finds no forge CLI and no transcripts.
 skills/poteto-mode/scripts/worktree-audit.sh	18,0	85163314a46b	Parse -p and -t the way the script parses -b.
-skills/poteto-mode/scripts/worktree-audit.sh	59,2	a3dcb7114483	Finish the comment that named two forge CLIs. Its second line named none, but the sentence spans both.
-skills/poteto-mode/scripts/worktree-audit.sh	62,7	f47cf9a95b64	Replace the calls to two forge CLIs with the command from -p. The four lines without a banned name are the rest of those same calls.
+skills/poteto-mode/scripts/worktree-audit.sh	59,2	794f3923eedd	Finish the comment that named two forge CLIs, and say when the list counts as wrong. Its second line named none, but the sentence spans both.
+skills/poteto-mode/scripts/worktree-audit.sh	62,7	31e6b56cdf26	Replace the calls to two forge CLIs with the command from -p, and check the shape of its list once. The four lines without a banned name are the rest of those same calls.
 skills/poteto-mode/scripts/worktree-audit.sh	72,3	ab5c2e1c01b6	Drop the transcript folder of one product, now passed with -t. The middle line only built that folder's name.
 skills/poteto-mode/scripts/worktree-audit.sh	108,1	32d2fa091e56	Let an open or draft PR of a branch win over a closed or merged one. Upstream takes the first row, because its forge CLIs list the newest first, and -p promises no order.
 skills/poteto-mode/scripts/worktree-audit.sh	115,2	b6e7b8afa32a	Pass file names between rg and stat with NUL. Upstream reads one fixed folder, and -t takes any folder, whose path can hold spaces.
