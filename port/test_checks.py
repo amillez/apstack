@@ -867,6 +867,23 @@ class PolicyReportTest(CheckTest):
         self.assertIn("  - GitHub\t(?i)\\bgithub\ttest\n", out)
         self.assertNotIn("README.md", out)
 
+    def test_report_lists_files_back_to_unported_and_added_bans(self):
+        # First review of the setup port: a ported skill went back to its upstream text and the report stayed empty.
+        path = "skills/demo/SKILL.md"
+        added = "Codex\t(?i)\\bcodex\\b\tupstream TERMS\n"
+        for status in ["ported", "verbatim", "added"]:
+            with self.subTest(status=status):
+                self.repo.mark(path, status)
+                self.repo.commit(f"{status} on main")
+                self.repo.mark(path, "unported")
+                self.repo.write("port/banned-names.tsv", BANNED + added)
+                code, out = self.repo.run("report")
+                self.assertEqual(code, 0, out)
+                self.assertIn(f"  + {path}\tunported\t\n", out)
+                self.assertIn("  + " + added, out)
+                self.assertNotIn("README.md", out)
+                self.repo.write("port/banned-names.tsv", BANNED)
+
     def test_report_is_empty_when_nothing_changed(self):
         code, out = self.repo.run("report")
         self.assertEqual(code, 0, out)
