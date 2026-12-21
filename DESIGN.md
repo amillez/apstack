@@ -20,8 +20,8 @@ apstack, short for "abstract pstack", is a 1:1 port of the pstack plugin. Its co
 
 Core text names no tool, product, or bot outside [Names that stay in core](#names-that-stay-in-core). A name leaves the text in one of three ways.
 
-1. Plain wording covers what every harness does with its own tools, such as "ask the user", "keep a task list", and "write a skill".
-2. A facts sheet per harness covers what an agent cannot guess: the transcript location, the skill folders, the slash-only marker, and app-data cleanup. Sheets ship for Claude Code, Codex, Grok Build, and Gemini. Setup writes a sheet for any other harness. The running agent picks its own sheet. A user's sheet wins over a shipped one.
+1. Plain wording covers what every harness does with its own tools, such as "ask the user", "your task list", and "write a skill".
+2. A facts sheet per harness covers what an agent cannot guess: the transcript location, the skill folders, the slash-only marker, how the user types a skill's name, and app-data cleanup. Sheets ship for Claude Code, Codex, Grok Build, and Gemini. Setup writes a sheet for any other harness. The running agent picks its own sheet. A user's sheet wins over a shipped one.
 3. An adapter covers what is the user's choice. An adapter is a short markdown file of instructions for one capability.
 
 ### Capabilities
@@ -39,6 +39,8 @@ Each adapter covers one of these capabilities:
 - Render a visual.
 - Generate an image.
 - Show a video.
+
+Each capability has a short name, such as `forge`, which is also the name of its configuration file. [`capabilities.md`](skills/setup-apstack/references/capabilities.md) has one section per name with the capability's contract. Its sections are the only list of the names, and the port checks read them.
 
 ### Values
 
@@ -60,42 +62,64 @@ Setup can also wrap one of the user's own skills as an adapter. It reads the ski
 These names stay in the core text:
 
 - `git` and `git worktree`.
+- Node, Bun, and Deno, which run the shipped scripts.
 - The verification drivers that `create-verification-skill` picks per repo: Playwright, Cypress, CDP, tmux, and HTTP.
 - The TLA+ and Lean toolchain of the `statechart` skill and the formal verification skills.
 - `jq` and `rg` as script dependencies.
 
-No banned-name pattern matches these names, and a test of the shipped tables checks that each one passes the banned-name check. `port/allowed-names.tsv` holds a narrower kind of rule. Each row lets one ban through where its pattern covers the match, such as an approved download URL for the GitHub ban.
+No banned-name pattern matches these names, and a test of the shipped tables checks that each one passes the banned-name check. `port/allowed-names.tsv` holds a narrower kind of rule. Each row lets one ban through where its pattern covers the match, such as the path of an agent brief.
+
+The `statechart` skill gets two narrow exemptions when it is ported:
+
+- Each line that holds a github.com download link gets its own row in `port/name-exceptions.tsv`. The GitHub ban stays strict.
+- Its golden test files that contain an upstream `pstack` path, 100 files at the pinned commit, are exempt from the banned-name check and stay byte-identical.
 
 ### Model rules become role rules
 
-A rule written for one model becomes a rule for a role. For example, an "escalation" role runs only when the user names it or after two failed default runs. Effort is free text that apstack passes through unchanged.
+A rule written for one model becomes a rule for a role. Role labels are upstream's own, plus `escalation`, which runs only when the user names it or after two failed runs of the same brief on the role's own row. A role set to `session`, or with no row, runs on the model of the chat that starts the agent. Effort is free text that apstack passes through unchanged.
 
-### One skill runs another
+### Fixed wording
 
-One skill runs another with one fixed wording: read the sibling `SKILL.md` and follow it.
+Core text says the same thing the same way in every skill:
+
+| Upstream names | Core text says |
+| --- | --- |
+| A tool for a capability | the `<name>` capability, in full each time |
+| A tool for a capability, at the first capability a `SKILL.md` names | the same, then `(rules in [config.md](../setup-apstack/references/config.md))` |
+| A model | the `<role>` role, as in "a subagent on the `bug-fix` role" |
+| Another skill, where one skill runs it | read the sibling `<skill>/SKILL.md` and follow it |
+| `/<skill>`, where the text tells the user what to type | `/<skill>`, unchanged, with a row in `port/name-exceptions.tsv` |
+| An agent type | the brief at `poteto-agent.md` or `comment-sicko.md`, by path |
+| A transcript path, skill folder, slash-only marker, or app-data path | the one that your harness's facts sheet names |
+| A question, todo, or skill-writing tool | "ask the user", "your task list", or "write a skill" |
+| A cloud agent | an isolated worker |
+| A read-only or background flag | "read-only" or "in the background" |
+| A review bot | a reviewer bot |
 
 ## Configuration
 
 - Configuration is a folder of markdown files, `~/.config/apstack/`. A project overrides any file with a file of the same name in `.apstack/`.
+- [`config.md`](skills/setup-apstack/references/config.md) holds the rules that every skill run follows. This section states only what they must achieve.
 - `models.md` is the role table. Its columns are role, model, effort, vendor, and fast.
+- Each other value has its own file: `reviewer-bots.md`, `worktree-root.md`, and `cleanup-commands.md`. A user's facts sheets are in `sheets/<harness>.md`.
 - To build `models.md`, setup asks upstream's budget question. It lists the models through the worker adapter where the tool can, and asks the user otherwise. Then it proposes the table. Setup suggests fast off.
 - Each capability has one file, copied from a shipped adapter or written by setup.
-- A missing file means ask the user.
+- A missing file means ask the user, in one question for every missing file. An agent with nobody to ask treats it as "none" and reports that.
 - A file that says "none" means skip an optional step with one line. On a required step, it means stop and offer to configure the capability.
-- Each skill lists the capabilities it uses in its frontmatter. Before the skill starts, it checks them with one listing of the configuration folder.
+- Each skill lists the capabilities it uses in the last two lines of its frontmatter, as `metadata:` and `  apstack-capabilities: forge subagent`. Before the skill starts, it checks them with one listing of the user and project folders. Some harnesses leave frontmatter out of what they show the agent, so the skill's body links to `config.md`, which tells the agent to read the list from the file on disk.
 
 ## Install
 
 - `npx skills add` copies the skill folders into `~/.agents/skills` and `~/.claude/skills`. There is no install script, and setup fetches nothing.
-- The installer copies only skill folders. So shared files, shipped adapters, facts sheets, and the agent briefs live inside skill folders. Adapters and sheets live under `skills/setup-apstack/`.
+- The installer copies only skill folders. So shared files, shipped adapters, facts sheets, and the agent briefs live inside skill folders. Adapters are at `skills/setup-apstack/adapters/<tool>/<capability>.md`, and sheets at `skills/setup-apstack/sheets/<harness>.md`.
 - A slash-only skill carries the `disable-model-invocation` frontmatter key. It also carries a Codex `agents/openai.yaml` file with `allow_implicit_invocation: false`.
 - apstack writes the skills it generates in a project to `.agents/skills/`, with a relative symlink from `.claude/skills/`. Where it cannot make a symlink, it writes a copy.
 
 ## Upkeep
 
-- Upstream sits on the `vendor` branch. Each sync is a merge into `main` that lands as a merge commit, never a squash or a rebase, so the next sync keeps the ancestry.
+- Upstream sits on the `vendor` branch. Each sync is a merge into `main` that lands as a merge commit, never a squash or a rebase, so the next sync keeps the ancestry. The repository allows only merge commits.
 - A version is upstream's version plus a counter, such as `0.15.51-a1`.
-- Presets and sheets carry the label "unproven" until each has run a real task.
+- Each adapter and sheet carries the line `Status: unproven.` near its top until it has run a real task.
 
 These tables grant exemptions from the port checks. The owner reviews every row that a PR adds or changes in them:
 
@@ -110,7 +134,7 @@ These tables grant exemptions from the port checks. The owner reviews every row 
 A skill counts as ported when all of these hold:
 
 - The banned-name check passes.
-- Its diff against `vendor` touches only lines that named a tool.
+- Its diff against `vendor` touches only lines that named a tool, plus the capabilities declaration, which needs no exception.
 - The ledger records each exception.
 - For a hub skill, it has run a real task end to end.
 
