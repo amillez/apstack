@@ -72,7 +72,7 @@ No banned-name pattern matches these names, and a test of the shipped tables che
 The `statechart` skill gets two narrow exemptions when it is ported:
 
 - Each line that holds a github.com download link gets its own row in `port/name-exceptions.tsv`. The GitHub ban stays strict.
-- Its golden test files that contain an upstream `pstack` path, 100 files at the pinned commit, are exempt from the banned-name check and stay byte-identical.
+- Its golden test files that contain an upstream `pstack` path, 100 files at the pinned commit, are exempt from the banned-name check and stay byte-identical. The port of `statechart` adds the check for that.
 
 ### Model rules become role rules
 
@@ -125,7 +125,7 @@ Core text says the same thing the same way in every skill:
 These tables grant exemptions from the port checks. The owner reviews every row that a PR adds or changes in them:
 
 - `port/moves.tsv` lists the approved moves. A file at a move's destination is compared with the move's source in `vendor`.
-- `port/adapters-and-sheets.tsv` declares each adapter and facts-sheet file by path. The banned-name check skips only these files and the repo's own metadata.
+- `port/adapters-and-sheets.tsv` declares each adapter and facts-sheet file by path. The banned-name check skips only these files and the repo's own metadata. Once `statechart` is ported, it also skips the golden test files that [Names that stay in core](#names-that-stay-in-core) describes.
 - `port/allowed-names.tsv` holds the allow rules, one ban each.
 - `port/name-exceptions.tsv` and `port/hunk-exceptions.tsv` record single lines and single hunks that the checks accept.
 - The `deferred` and `removed` rows of `port/ledger.tsv`.
