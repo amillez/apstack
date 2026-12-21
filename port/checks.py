@@ -563,7 +563,9 @@ def report(repo, base=None):
         changed = {"+": now - then, "-": then - now}
         rows = [(sign, row) for sign in signs for row in sorted(changed[sign])]
         if path == LEDGER:
-            scanned = {row[0] for row in then if row[1] in SCANNED}
+            # A row with no status is malformed. The checks reject it, and the report goes on without it.
+            scanned = {row[0] for row in then if len(row) > 1 and row[1] in SCANNED}
+            rows = [(sign, row) for sign, row in rows if len(row) > 1]
             rows = [(sign, row) for sign, row in rows
                     if row[1] in NEEDS_NOTE or (row[1] == "unported" and row[0] in scanned)]
         print(f"{path}, {grants}: {len(rows)} {'new or changed' if signs == '+' else 'new, dropped or changed'}")
