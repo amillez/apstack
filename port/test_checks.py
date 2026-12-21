@@ -315,6 +315,23 @@ class ProductionTableTest(CheckTest):
         "if command -v origin >/dev/null; then",
         "Give it the brief at `agents/poteto-agent.md`.",
         "Start the comment-sicko agent.",
+        "The chat owns the playbook and every Task spawn.",
+        "Omit Task `model` for a role on the parent model.",
+        "Delete the Xcode derived data.",
+        "Delete the XCTestDevices clones.",
+        "benny triages issue reports.",
+        "Copy automations/benny/ to the repository.",
+        # First review of the brief paths: the allow rules let these other files through.
+        "Use legacy-poteto-agent.md.bak.",
+        "Use legacy-comment-sicko.md.bak.",
+        "Read `poteto-agent.md.bak` first.",
+        "Read `my.comment-sicko.md` first.",
+        "Read `poteto-agent.md/notes` first.",
+        "Read `../unrelated/poteto-agent.md` first.",
+        "Read `../poteto-mode/comment-sicko.md` first.",
+        "Read `other/no-comments/comment-sicko.md` first.",
+        "Read `<path>/agents/poteto-agent.md` first.",
+        "Read [the brief](../../agents/comment-sicko.md) first.",
     ]
     NEUTRAL_LINES = [
         "Start a subagent.",
@@ -330,6 +347,11 @@ class ProductionTableTest(CheckTest):
         "Install the packages with `bun install`, then run `node run.ts` or `deno run run.ts`.",
         "Give the subagent the brief at `../poteto-mode/poteto-agent.md`.",
         "Give the subagent the brief at `comment-sicko.md`.",
+        "Read poteto-agent.md.",
+        "Task order matters, and each task spawns the next `step`.",
+        "The task `model` field names the simulator and its test devices.",
+        "Read `<path>/poteto-agent.md`, then `<path>/comment-sicko.md`.",
+        "Read [the brief](../../skills/no-comments/comment-sicko.md) or [the other](./skills/poteto-mode/poteto-agent.md#rules).",
         "Read create-verification-skill/SKILL.md, then src/loop.ts.",
     ]
 
@@ -542,6 +564,7 @@ class DeclarationTest(CheckTest):
 
     PATH = "skills/demo/SKILL.md"
     HUNK = f"{PATH}: hunk at vendor lines"
+    LINK = " Follow [config.md](../setup-apstack/references/config.md)."
 
     def setUp(self):
         super().setUp()
@@ -551,10 +574,10 @@ class DeclarationTest(CheckTest):
         self.repo.mark("skills/setup-apstack/references/capabilities.md", "added", "contracts")
         self.repo.mark(self.PATH, "ported")
 
-    def port(self, frontmatter, body="Start a worker with the `subagent` capability.", vendor=SKILL):
-        """Port the demo skill with `frontmatter` before the closing line and `body` in place of the tool line."""
+    def port(self, frontmatter, body="Start a worker with the `subagent` capability.", vendor=SKILL, link=LINK):
+        """Port the demo skill with `frontmatter` before the closing line, and `body` and `link` in place of the tool line."""
         self.repo.write(self.PATH, vendor.replace("\n---\n", f"\n{frontmatter}---\n", 1).replace(
-            "Start a worker with the `Task` tool.", body))
+            "Start a worker with the `Task` tool.", body + link))
 
     def update_vendor(self, text):
         self.repo.commit("ledger")
@@ -596,6 +619,20 @@ class DeclarationTest(CheckTest):
         self.repo.write("skills/setup-apstack/references/capabilities.md", "# Capabilities\n\n## `teleport`\n\nMove.\n")
         self.assertPasses("b")
 
+    def test_misspelled_name_of_any_form_fails(self):
+        # First review of the declaration: a name with an underscore or a digit passed as no reference at all.
+        for name in ["sub_agent", "subagent2", "Subagent", "sub agent"]:
+            with self.subTest(name=name):
+                self.port("", f"Start a worker with the `{name}` capability.")
+                self.assertFails("b", f"{self.PATH}: `{name}` is not a known capability")
+        self.port("metadata:\n  apstack-capabilities: sub_agent\n", "Start a worker with the `sub_agent` capability.")
+        self.assertFails("b", f"{self.PATH}: `sub_agent` is not a known capability")
+
+    def test_name_placeholder_is_not_a_reference(self):
+        self.port("metadata:\n  apstack-capabilities: subagent\n",
+                  "Start a worker with the `subagent` capability. Say when the `<name>` capability is `none`.")
+        self.assertPasses("b")
+
     def test_unsorted_or_repeated_names_fail_with_the_line_to_write(self):
         body = "Use the `subagent` capability and the `forge` capability."
         for names in ["subagent forge", "forge forge subagent"]:
@@ -629,6 +666,31 @@ class DeclarationTest(CheckTest):
         self.repo.mark(adapter, "added", "adapter")
         self.assertFails("b", "skills/setup-apstack/SKILL.md: the skill names the `forge` capability")
         self.repo.declare((adapter, "adapter"))
+        self.assertPasses("b")
+
+    def test_declaring_skill_must_link_the_rules_in_its_body(self):
+        # First review of the declaration: some harnesses hide the frontmatter, so the link is the agent's only pointer.
+        declaration = "metadata:\n  apstack-capabilities: subagent\n"
+        cases = {
+            "no link": "",
+            "path without a link": " Follow `../setup-apstack/references/config.md`.",
+            "another file": " Follow [config.md](../setup-apstack/references/capabilities.md).",
+            "path that does not resolve": " Follow [config.md](setup-apstack/references/config.md).",
+        }
+        for case, link in cases.items():
+            with self.subTest(case=case):
+                self.port(declaration, link=link)
+                self.assertFails("b", f"{self.PATH}: declares capabilities, but its body does not link to the rules. "
+                                      "Write `(rules in [config.md](../setup-apstack/references/config.md))`")
+        self.port(f"description: Read [config.md](../setup-apstack/references/config.md).\n{declaration}", link="")
+        self.assertFails("b", f"{self.PATH}: declares capabilities, but its body does not link to the rules")
+
+    def test_link_in_a_supporting_file_does_not_count(self):
+        self.repo.write("skills/demo/playbooks/ship.md", f"Open the PR with the `forge` capability.{self.LINK}\n")
+        self.repo.mark("skills/demo/playbooks/ship.md", "added", "playbook")
+        self.port("metadata:\n  apstack-capabilities: forge\n", "Read the playbook.", link="")
+        self.assertFails("b", f"{self.PATH}: declares capabilities, but its body does not link to the rules")
+        self.port("metadata:\n  apstack-capabilities: forge\n", "Read the playbook.")
         self.assertPasses("b")
 
     def test_new_skill_must_declare_too(self):
