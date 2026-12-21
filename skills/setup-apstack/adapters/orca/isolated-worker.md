@@ -32,7 +32,7 @@ orca agent models --agent <agent> --json
 
 - `<agent>` is the CLI that runs the model. Take the one that lists the model in `orca agent models`. For example, `claude` runs Anthropic models, `codex` runs OpenAI models, and `grok` runs xAI models. For a server, add `--environment <server-id>`.
 - The JSON form gives each model's effort levels in `efforts`, and the full id behind a short name in `resolvedModel`.
-- Pass the row's model as `--model` and its effort as `--effort`. `--effort` needs `--model`.
+- Pass the row's model as `--model` and its effort as `--effort`. `--effort` needs `--model`. When the row has no effort, as in a `session` row, leave `--effort` out, unless the skill you are running sets one.
 - For `session`, pass the id of the model you run on, and your own agent. Without `--model`, the worker runs on its CLI's own default, which can be a different model.
 - A short family name that the list lacks, such as `fable`, stands for the newest listed model of that family.
 - When the list lacks the row's model in any other way, the model is rejected. Do not pass it, because Orca may accept a wrong id, and do not pick another one here. Follow the fallback rule of the skill you are running. If it has none, report the rejected model and stop. A worker that runs on `session` after a rejection never counts as the judge from another vendor.
