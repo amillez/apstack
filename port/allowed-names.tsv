@@ -1,1 +1,3 @@
 name	ban	pattern	source
+poteto-agent brief path	poteto-agent	(?<!agents/)\bpoteto-agent\.md\b	port/moves.tsv: the approved move created this path
+comment-sicko brief path	comment-sicko	(?<!agents/)\bcomment-sicko\.md\b	port/moves.tsv: the approved move created this path

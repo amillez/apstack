@@ -46,3 +46,10 @@ Agents Window	(?i)\bagents window\b	upstream text
 SendToUser	SendToUser	upstream text
 TodoWrite	TodoWrite	upstream text
 AskUserQuestion	AskUserQuestion	upstream text
+loop command	(?<![\w/.-])/loop\b	upstream text: recurring wake-up
+subagent_type	subagent_type	upstream text: start a subagent
+create-skill	\bcreate-skill\b	upstream text: write a skill
+alwaysApply	alwaysApply	upstream text: rule file field
+is_background	is_background	upstream text: agent file field
+Project worker	\bProject workers?\b	upstream text: isolated worker
+origin command	command -v origin\b	upstream text: forge CLI
