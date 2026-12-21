@@ -1,5 +1,6 @@
 path	status	note
 .cursor-plugin/plugin.json	removed	Cursor plugin manifest. apstack installs with npx skills add, which reads only skill folders.
+.gitattributes	added	A tab ends a port table row with an empty last field, so git diff --check skips blank-at-eol there.
 .github/workflows/checks.yml	added	Runs the port checks and their tests on every PR and on main.
 .gitignore	unported	
 CREDITS.md	added	Credit to Lauren Tan and upstream pstack at the pinned commit.
