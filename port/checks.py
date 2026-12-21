@@ -20,7 +20,8 @@ B  1:1 diff: a file that came from vendor keeps its vendor mode. Its vendor sour
    comparison leaves out a SKILL.md's capabilities declaration, the last two lines of its
    frontmatter: `metadata:` and `  apstack-capabilities: <names>`. The declared names are
    sorted and equal the ones that the skill's core files name as "the `<name>` capability".
-   Each has a section in skills/setup-apstack/references/capabilities.md.
+   Each has a section in skills/setup-apstack/references/capabilities.md. The body of a
+   SKILL.md that declares names links to ../setup-apstack/references/config.md.
 C  ledger completeness: every file on main and every vendor file is accounted for exactly
    once, every file on main is a regular file, a vendor file that an approved move covers is
    not removed, every declared adapter or sheet is on main, and only the areas DESIGN.md
@@ -77,6 +78,8 @@ CAPABILITY_SECTION = re.compile(r"^## `([a-z-]+)`$", re.M)
 # Any text between the backticks is a name, except the placeholder `<name>`, so a misspelled name fails as unknown.
 CAPABILITY_USE = re.compile(r"`(?!<name>`)([^`\n]+)`\s+capability\b")
 DECLARATION_KEY = "apstack-capabilities:"
+RULES_LINK = "[config.md](../setup-apstack/references/config.md)"
+RULES_TARGET = re.compile(r"\]\(\.\./setup-apstack/references/config\.md(?:#[^)\s]*)?\)")
 DECLARATION = re.compile(rf"  {DECLARATION_KEY} ([\w-]+(?: [\w-]+)*)")
 
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@")
@@ -111,6 +114,11 @@ def lines_of(text):
 def frontmatter(text):
     lines = text.split("\n")
     return lines[1:lines.index("---", 1)] if lines[0] == "---" and "---" in lines[1:] else []
+
+
+def body(text):
+    front = frontmatter(text)
+    return "\n".join(text.split("\n")[len(front) + 2:]) if front else text
 
 
 def read_declaration(text, vendor_text):
@@ -399,10 +407,13 @@ def check_declarations(repo):
     problems = []
     known = set(CAPABILITY_SECTION.findall(repo.text(repo.main[CAPABILITIES].blob))) if CAPABILITIES in repo.main else set()
     for path, used in sorted(repo.capabilities_in_use().items()):
-        names, _, problem = repo.declaration(path)
+        names, rest, problem = repo.declaration(path)
         if problem:
             problems.append(f"{path}: {problem}")
             continue
+        if names and not RULES_TARGET.search(body(rest)):
+            problems.append(f"{path}: declares capabilities, but its body does not link to the rules. "
+                            f"Write `(rules in {RULES_LINK})` at the first capability the body names, or where it fits if it names none.")
         for name in sorted((used | set(names)) - known):
             problems.append(f"{path}: `{name}` is not a known capability. Use a name that has a `##` section in {CAPABILITIES}.")
         if names != sorted(set(names)):

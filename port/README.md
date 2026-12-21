@@ -34,6 +34,7 @@ The declaration needs no exception. Check B accepts those two lines when all of 
 - They are the last two lines of the frontmatter. If the vendor frontmatter already has `metadata:`, add only the second line, directly under it.
 - The names are sorted, with one space between them, and each one has a section in [`capabilities.md`](../skills/setup-apstack/references/capabilities.md).
 - They are the same names that the skill's core files use in the words "the `<name>` capability".
+- The body of the `SKILL.md` links to `../setup-apstack/references/config.md`. Put the link at the first capability the body names. If it names none, put the link where it fits.
 
 Check B rejects the second hunk, because it adds more nonblank lines than it removes:
 
