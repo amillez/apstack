@@ -7,6 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import checks
+
 HERE = Path(__file__).resolve().parent
 CHECKS = HERE / "checks.py"
 SYNC = HERE / "sync-vendor.sh"
@@ -36,11 +38,7 @@ skill by slash command\t`/{skill}`\ttest
 GitHub\t(?i)\\bgithub\ttest
 """
 
-START = ("Run the start check before anything below, and before you open a playbook or read the project. "
-         "Your first command is `grep -m1 apstack-capabilities: <this file>; ls ~/.config/apstack .apstack`, "
-         "run on its own from the project root. A capability on that list with no file in either folder is missing. "
-         "The user chooses the tool behind each capability (rules in [config.md](../setup-apstack/references/config.md)). "
-         "Read those rules next, and ask the user about every missing file before any other work.")
+START = checks.START_CHECK
 
 ALLOW_RELEASE = "name\tban\tpattern\tsource\nTLA+ release\tGitHub\thttps://github\\.com/tlaplus/tlaplus/releases/\\S+\ttest\n"
 
@@ -162,6 +160,15 @@ class CheckTest(unittest.TestCase):
         code, out = self.repo.run(check)
         self.assertEqual(code, 0, out)
         self.assertNotIn("FAIL", out)
+
+    def vendor_skill(self, text, path="skills/demo/SKILL.md"):
+        self.repo.commit("ledger")
+        self.repo.git("checkout", "-q", "vendor")
+        self.repo.write(path, text)
+        self.repo.commit("vendor: newer upstream")
+        self.repo.git("checkout", "-q", "main")
+        self.repo.git("merge", "-q", "--no-ff", "--no-edit", "vendor")
+        self.repo.write("port/vendor-snapshot", self.repo.git("rev-parse", "vendor"))
 
 
 class CheckATest(CheckTest):
@@ -448,6 +455,21 @@ class CheckBTest(CheckTest):
         self.assertFails("b", "skills/demo/SKILL.md: hunk at vendor lines 7,1",
                          "deletes 1 nonblank vendor line(s) with no replacement")
 
+    def test_filler_does_not_replace_a_deleted_tool_line(self):
+        # Third review, finding 1: a comment or a lone period counted as the replacement of a deleted instruction.
+        for filler in [".", "- - -", "<!-- placeholder -->", "<!--", "Start a worker. <!--"]:
+            with self.subTest(filler=filler):
+                self.port(task=("Start a worker with the `Task` tool.", filler))
+                self.assertFails("b", "skills/demo/SKILL.md: hunk at vendor lines 7,1")
+
+    def test_comment_does_not_pad_a_merged_line(self):
+        two = "Start a worker with the `Task` tool.\nUse the `Task` tool to run the test."
+        self.vendor_skill(SKILL.replace("Start a worker with the `Task` tool.", two))
+        self.port(task=("Start a worker with the `Task` tool.", "Start a worker. Run the test.\n<!-- placeholder -->"))
+        self.assertFails("b", "skills/demo/SKILL.md: hunk at vendor lines 7,2")
+        self.port(task=("Start a worker with the `Task` tool.", "Start a worker.\nRun the test."))
+        self.assertPasses("b")
+
     def test_rewrite_of_an_adjacent_clean_line_fails(self):
         # Review finding 2: the clean line joins the tool line's hunk once the blank line between them goes.
         self.port(both=("Start a worker with the `Task` tool.\n\nWrite the failing test first.",
@@ -598,15 +620,6 @@ class DeclarationTest(CheckTest):
             "# Demo\n\n", f"# Demo\n\n{start}\n\n" if start else "# Demo\n\n").replace(
             "Start a worker with the `Task` tool.", body))
 
-    def update_vendor(self, text):
-        self.repo.commit("ledger")
-        self.repo.git("checkout", "-q", "vendor")
-        self.repo.write(self.PATH, text)
-        self.repo.commit("vendor: newer upstream")
-        self.repo.git("checkout", "-q", "main")
-        self.repo.git("merge", "-q", "--no-ff", "--no-edit", "vendor")
-        self.repo.write("port/vendor-snapshot", self.repo.git("rev-parse", "vendor"))
-
     def test_two_line_declaration_passes(self):
         self.port("metadata:\n  apstack-capabilities: subagent\n")
         self.assertPasses("b")
@@ -616,14 +629,14 @@ class DeclarationTest(CheckTest):
 
     def test_declaration_beside_an_edited_frontmatter_line_passes(self):
         vendor = SKILL.replace("name: demo\n", "name: demo\ndescription: Start a Cursor worker.\n")
-        self.update_vendor(vendor)
+        self.vendor_skill(vendor)
         self.port("metadata:\n  apstack-capabilities: subagent\n",
                   vendor=vendor.replace("Start a Cursor worker.", "Start a worker."))
         self.assertPasses("b")
 
     def test_vendor_metadata_takes_one_line_under_it(self):
         vendor = SKILL.replace("name: demo\n", "name: demo\nmetadata:\n  version: one\n")
-        self.update_vendor(vendor)
+        self.vendor_skill(vendor)
         ported = vendor.replace("metadata:\n", "metadata:\n  apstack-capabilities: subagent\n")
         self.port("", vendor=ported)
         self.assertPasses("b")
@@ -649,6 +662,13 @@ class DeclarationTest(CheckTest):
         self.assertFails("b", f"{self.PATH}: `sub_agent` is not a known capability")
         self.port("metadata:\n  apstack-capabilities: sub_agent\n", "Start a worker with the `sub_agent` capability.")
         self.assertFails("b", f"{self.PATH}: `sub_agent` is not a known capability")
+
+    def test_name_inside_a_longer_code_span_is_the_whole_span(self):
+        # Third review, finding 4: the pattern read a known name from inside a span that holds more.
+        self.port("metadata:\n  apstack-capabilities: subagent\n", "Start a worker with the ``sub`subagent`` capability.")
+        self.assertFails("b", f"{self.PATH}: `sub`subagent` is not a known capability")
+        self.port("metadata:\n  apstack-capabilities: subagent\n", "Use `git` and the `subagent` capability.")
+        self.assertPasses("b")
 
     def test_name_placeholder_is_not_a_reference(self):
         self.port("metadata:\n  apstack-capabilities: subagent\n",
@@ -707,6 +727,43 @@ class DeclarationTest(CheckTest):
                 self.assertFails("b", f"{self.PATH}: declares capabilities, so its body must open with the start check")
         self.port(declaration)
         self.assertPasses("b")
+
+    def test_start_check_command_prints_the_declaration(self):
+        # Third review, finding 2: the command printed a description that held the key before the declaration.
+        self.port('description: "See apstack-capabilities: forge."\nmetadata:\n  apstack-capabilities: subagent\n')
+        command = re.search(r"Your first command is `([^`;]+);", START)[1].replace("<this file>", self.PATH)
+        out = subprocess.run(command, shell=True, cwd=self.repo.dir, capture_output=True, text=True).stdout
+        self.assertEqual(out, "  apstack-capabilities: subagent\n")
+
+    def test_readme_shows_the_start_check_that_the_checks_require(self):
+        self.assertIn(START, (HERE / "README.md").read_text())
+
+    def test_start_check_needs_a_blank_line_after_it(self):
+        # Third review, finding 3.
+        self.port("metadata:\n  apstack-capabilities: subagent\n")
+        text = (self.repo.dir / self.PATH).read_text()
+        self.repo.write(self.PATH, text.replace(START + "\n\n", START + "\n"))
+        self.assertFails("b", f"{self.PATH}: declares capabilities, so its body must open with the start check")
+
+    def test_start_check_goes_under_a_setext_title(self):
+        vendor = SKILL.replace("# Demo\n", "Demo\n====\n")
+        self.vendor_skill(vendor)
+        self.port("metadata:\n  apstack-capabilities: subagent\n", vendor=vendor.replace("Demo\n====\n\n", f"Demo\n====\n\n{START}\n\n"),
+                  start="")
+        self.assertPasses("b")
+
+    def test_start_check_anywhere_but_the_opening_of_a_declaring_skill_fails(self):
+        # Third review, finding 3: a copy that replaced a tool line one for one passed the hunk count.
+        tool = "Start a worker with the `Task` tool."
+        self.vendor_skill(SKILL.replace(tool, f"{tool}\n\n{tool}"))
+        self.port("metadata:\n  apstack-capabilities: subagent\n",
+                  f"Start a worker with the `subagent` capability.\n\n{START}")
+        self.assertFails("b", f"{self.PATH}: holds the start check 2 times")
+        self.port("", f"{START}\n\nStart a subagent.", start="")
+        self.assertFails("b", f"{self.PATH}: holds the start check 1 time")
+        self.repo.write("skills/demo/notes.md", f"{START}\n")
+        self.repo.mark("skills/demo/notes.md", "added", "notes")
+        self.assertFails("b", "skills/demo/notes.md: holds the start check 1 time")
 
     def test_start_check_needs_no_exception_once_and_only_with_a_declaration(self):
         self.port("metadata:\n  apstack-capabilities: subagent\n", f"Start a worker with the `subagent` capability.\n\n{START}")
