@@ -97,6 +97,8 @@ Work with pull requests on the service that hosts the repository.
 - Tell whether this service hosts the repository.
 - Open a pull request that is ready for review, with a title, a body from a file, and a base branch.
 - Read its state, head, base, author, and merge time.
+- Read whether it conflicts with its base, whether it is behind its base, and whether a required approval is still missing. Each answer is yes, no, or unknown. The caller never reads unknown as no.
+- List the user's own pull requests in every state, with one command that prints a JSON array such as `[{"number": 1, "state": "open", "head": "<branch>"}]`.
 - Edit its title, body, or base branch.
 - Read review threads and comments, and reply in a thread from a file.
 - Read the checks once, and watch them until they finish.
