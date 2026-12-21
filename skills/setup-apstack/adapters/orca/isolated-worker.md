@@ -1,0 +1,111 @@
+# Isolated worker through Orca
+
+Status: unproven.
+
+Start the worker as an Orca worker in a git worktree that Orca creates, on this machine or on a paired server. A worker is a full session of an agent CLI, so it can run another vendor's model. Commands are from Orca 1.4.316. If yours is different, read `orca skills get orchestration --full` and `orca orchestration <verb> --help` first.
+
+Run this from a chat that Orca started, where `echo "$ORCA_TERMINAL_HANDLE"` prints a value. Orca wakes that chat when a worker reports. Nobody has checked this adapter from any other chat.
+
+If you are an Orca worker yourself, your brief says whether you may start helpers. Orca also limits how deep they nest.
+
+## Where the worker runs
+
+- **This machine** is the default. The worker has the user's credentials, tools, and network, and it runs only while the machine is awake. Its worktree holds only tracked files. Installed packages and ignored files, such as `.env`, are missing unless the project's Orca setup script adds them. It shares ports, databases, and simulators with every other checkout.
+- **A paired server** keeps running when the user's computer is off. The worker has that server's checkout, credentials, and agents. Use one only when the user named it. If you are an Orca worker yourself, ask your coordinator to place the worker.
+
+```sh
+orca repo list --json
+orca host list --json
+orca project setups --environment <server-id> --json
+```
+
+`orca repo list` must show the repository on this machine. If it does not, ask the user before you run `orca repo add --path <absolute-path>`.
+
+## Choose the agent and the model
+
+```sh
+orca agent installed
+orca agent models
+orca agent models --agent <agent> --json
+```
+
+- `<agent>` is the CLI that runs the model. Take the one that lists the model in `orca agent models`. For example, `claude` runs Anthropic models, `codex` runs OpenAI models, and `grok` runs xAI models. For a server, add `--environment <server-id>`.
+- The JSON form gives each model's effort levels in `efforts`, and the full id behind a short name in `resolvedModel`.
+- Pass the row's model as `--model` and its effort as `--effort`. `--effort` needs `--model`.
+- For `session`, pass the id of the model you run on, and your own agent. Without `--model`, the worker runs on its CLI's own default, which can be a different model.
+- When the list lacks the row's model, do not pass it. The help calls the id opaque, so Orca may accept a wrong one. A short family name that is missing stands for the newest listed model of that family. For any other name, run the worker on `session` and say so in your reply.
+- There is no fast flag. When the row says `yes`, say once in your reply that Orca ignored it.
+
+## Start a worker
+
+1. Make the start commit reachable. A worker on this machine can start from any local branch or commit. A worker on a server needs it pushed. Uncommitted changes never come along.
+2. Write the brief to a file. Its first line becomes the task's title. Tell the worker to commit, to push its branch if the repository has a remote, and to report the branch, the last commit, and what it ran. Orca tells the worker to report in three sentences, so ask for a file when you need more, and have the worker pass its path with `--report-path`.
+3. Start it. `--base-branch` takes the branch or ref to start from, such as `origin/<branch>`. Without it, Orca uses the repository's default base.
+
+   On this machine:
+
+   ```sh
+   orca orchestration worker-start --environment local --spec-file <brief.md> --worktree new-child --name <short-name> --base-branch <ref> --agent <agent> --model <id> --effort <level> --json
+   ```
+
+   On a paired server, with the `repoId` that `orca project setups` printed for it:
+
+   ```sh
+   orca orchestration worker-start --on <server> --repo id:<repoId> --spec-file <brief.md> --worktree new-child --name <short-name> --base-branch <ref> --agent <agent> --model <id> --effort <level> --json
+   ```
+
+The receipt holds `dispatchId`, `taskId`, `runId`, the `workspace` that Orca created, and the `model` and `effort` that it used. Keep the `dispatchId` and the workspace. Orca names the new branch from `--name` and may add the user's prefix, so take the branch from the worker's report or from `orca worktree show --worktree id:<workspace> --json`.
+
+The project's Orca setup script runs in a new worktree unless the project turns it off. Pass `--setup skip` to leave it out.
+
+Orca has no read-only flag. For a read-only worker, write "do not edit files" in the brief, and check `git status` in its worktree when it ends. It keeps all its tools.
+
+To start several workers, use up to about four at once, then more as those return. Each start waits until its agent is ready, so run them from one shell command, each with `&` and its own output file. `orca skills get orchestration --reference references/parallel-start.md` has the form.
+
+If a start fails, do only what the receipt's `next` says. If it names a `failedStage`, read `orca skills get orchestration --reference references/recovery-and-cleanup.md`. Do not run the start again on your own.
+
+## Get the result
+
+Every worker runs in the background. End your turn. Orca wakes this chat with the worker's `worker_done` message, which holds the outcome, a summary, and the report's path. Do not poll. To wait for a result, end your turn as well. A report's path on a server is not readable here, so have a server worker put the report in its branch or its message.
+
+Check the branch itself before you trust the report.
+
+## Check on, message, and stop
+
+```sh
+orca orchestration worker-list --include-remote
+orca orchestration worker-show --dispatch <dispatch_id>
+orca orchestration worker-read --dispatch <dispatch_id>
+orca orchestration send --to dispatch:<dispatch_id> --subject '<title>' --body-file <message.md>
+orca orchestration reply --id <message_id> --body-file <answer.md>
+orca orchestration worker-stop --dispatch <dispatch_id>
+```
+
+- `worker-show` prints the model and effort the worker runs on, and `waitingOnHuman` when it can tell.
+- `send` reaches a busy worker when its turn ends. Add `--interrupt` to stop that turn first.
+- `send` also resumes a worker that has finished or closed, with its conversation and in its worktree.
+- `reply` answers a question that a worker sent you.
+- `worker-stop` exits 1 with `stop_unknown` when it could not prove that the agent stopped. Read `worker-show` before you try again. It never deletes the worktree.
+
+When the worker's machine dies, its unpushed commits and changed files are on that machine only. Tell the worker to push early.
+
+## Clean up
+
+1. Check that the work is safe. The worktree has no changes, and the commits are pushed or merged.
+2. Close the worker. It stays open until you do when the receipt says `keepOpenByDefault`.
+
+   ```sh
+   orca orchestration worker-release --dispatch <dispatch_id>
+   ```
+
+3. Remove the worktree. `<workspace>` is the full id from the receipt. Orca refuses `current`, and it refuses a worktree that fails its git checks. Look at what is there before you use `--force`. For a server, add `--environment <server-id>`.
+
+   ```sh
+   orca worktree rm --worktree id:<workspace> --json
+   ```
+
+   The local branch stays. Add `--delete-branch` to delete it when Orca can prove that it is merged.
+
+## How these commands were checked
+
+Checked on 2026-12-21 with Orca 1.4.316. These ran: `agent installed`, `agent models`, `repo list`, `host list`, `project setups`, `worktree show`, `worker-list`, `worker-show`, `worker-read`, and `skills get`. These were matched against their help output: `worker-start`, `send`, `reply`, `worker-stop`, `worker-release`, `repo add`, and `worktree rm`. No paired server was available, so nothing here ran against one.

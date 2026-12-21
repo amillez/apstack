@@ -1,0 +1,74 @@
+# Subagents through Orca
+
+Status: unproven.
+
+Start each agent as an Orca worker in the current workspace. A worker is a full session of an agent CLI, so it can run another vendor's model. Commands are from Orca 1.4.316. If yours is different, read `orca skills get orchestration --full` and `orca orchestration <verb> --help` first.
+
+Run this from a chat that Orca started, where `echo "$ORCA_TERMINAL_HANDLE"` prints a value. Orca wakes that chat when a worker reports. Nobody has checked this adapter from any other chat.
+
+If you are an Orca worker yourself, your brief says whether you may start helpers. Orca also limits how deep they nest.
+
+## Choose the agent and the model
+
+```sh
+orca agent installed
+orca agent models
+orca agent models --agent <agent> --json
+```
+
+- `<agent>` is the CLI that runs the model. Take the one that lists the model in `orca agent models`. For example, `claude` runs Anthropic models, `codex` runs OpenAI models, and `grok` runs xAI models.
+- The JSON form gives each model's effort levels in `efforts`, and the full id behind a short name in `resolvedModel`.
+- Pass the row's model as `--model` and its effort as `--effort`. `--effort` needs `--model`.
+- For `session`, pass the id of the model you run on, and your own agent. Without `--model`, the worker runs on its CLI's own default, which can be a different model.
+- When the list lacks the row's model, do not pass it. The help calls the id opaque, so Orca may accept a wrong one. A short family name that is missing stands for the newest listed model of that family. For any other name, run the agent on `session` and say so in your reply.
+- There is no fast flag. When the row says `yes`, say once in your reply that Orca ignored it.
+
+## Start an agent
+
+Write the brief to a file. Its first line becomes the task's title.
+
+```sh
+orca orchestration worker-start --environment local --spec-file <brief.md> --worktree current --agent <agent> --model <id> --effort <level> --json
+```
+
+The receipt holds `dispatchId`, `taskId`, `runId`, and the `model` and `effort` that Orca used. Keep the `dispatchId`. Every later command takes it.
+
+- **Brief.** It stands alone. Give absolute paths, the limits, and what to report. Orca tells the worker to report in three sentences, so ask for a file when you need more, and have the worker pass its path with `--report-path`.
+- **Folder.** `--worktree current` is this workspace. Agents that edit the same files need their own worktrees, which is the isolated worker's job.
+- **Read-only.** Orca has no such flag. Write "do not edit files" in the brief, and check `git status` when the agent ends. The agent keeps all its tools.
+- **Several at once.** Start up to about four, then more as those return. Each start waits until its agent is ready, so run them from one shell command, each with `&` and its own output file. `orca skills get orchestration --reference references/parallel-start.md` has the form.
+
+If a start fails, do only what the receipt's `next` says. If it names a `failedStage`, read `orca skills get orchestration --reference references/recovery-and-cleanup.md`. Do not run the start again on your own.
+
+## Get the result
+
+Every worker runs in the background. End your turn. Orca wakes this chat with the worker's `worker_done` message, which holds the outcome, a summary, and the report's path. Do not poll. To wait for a result, end your turn as well.
+
+## Check on, message, and stop
+
+```sh
+orca orchestration worker-list
+orca orchestration worker-show --dispatch <dispatch_id>
+orca orchestration worker-read --dispatch <dispatch_id>
+orca orchestration send --to dispatch:<dispatch_id> --subject '<title>' --body-file <message.md>
+orca orchestration reply --id <message_id> --body-file <answer.md>
+orca orchestration worker-stop --dispatch <dispatch_id>
+```
+
+- `worker-show` prints the model and effort the worker runs on, and `waitingOnHuman` when it can tell.
+- `send` reaches a busy worker when its turn ends. Add `--interrupt` to stop that turn first.
+- `send` also resumes a worker that has finished or closed, with its conversation.
+- `reply` answers a question that a worker sent you.
+- `worker-stop` exits 1 with `stop_unknown` when it could not prove that the agent stopped. Read `worker-show` before you try again.
+
+## Clean up
+
+A worker in the current workspace closes on its own about two minutes after it reports. Close it sooner with:
+
+```sh
+orca orchestration worker-release --dispatch <dispatch_id>
+```
+
+## How these commands were checked
+
+Checked on 2026-12-21 with Orca 1.4.316. These ran: `agent installed`, `agent models`, `worker-list`, `worker-show`, `worker-read`, and `skills get`. These were matched against their help output: `worker-start`, `send`, `reply`, `worker-stop`, and `worker-release`.
