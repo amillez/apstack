@@ -95,9 +95,9 @@ skills/poteto-mode/playbooks/trace-forensics.md	unported
 skills/poteto-mode/playbooks/visual-parity.md	unported	
 skills/poteto-mode/playbooks/worktree-cleanup.md	unported	
 skills/poteto-mode/references/bugbot-triage.md	unported	
-skills/poteto-mode/scripts/bootstrap.ts	unported	
-skills/poteto-mode/scripts/bun.lock	unported	
-skills/poteto-mode/scripts/package.json	unported	
+skills/poteto-mode/scripts/bootstrap.ts	verbatim	
+skills/poteto-mode/scripts/bun.lock	ported	
+skills/poteto-mode/scripts/package.json	ported	
 skills/poteto-mode/scripts/watch-pr/cli.test.ts	unported	
 skills/poteto-mode/scripts/watch-pr/cli.ts	unported	
 skills/poteto-mode/scripts/watch-pr/fakes.test-helper.ts	unported	
