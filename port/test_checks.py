@@ -359,6 +359,7 @@ class ProductionTableTest(CheckTest):
         "Read `<path>/poteto-agent.md`, then `<path>/comment-sicko.md`.",
         "Read [the brief](../../skills/no-comments/comment-sicko.md) or [the other](./skills/poteto-mode/poteto-agent.md#rules).",
         "Read create-verification-skill/SKILL.md, then src/loop.ts.",
+        "Profile the React app in DevTools, then run Prettier, ESLint and TypeScript on its SQLite layer.",
     ]
 
     def setUp(self):
