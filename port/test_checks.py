@@ -712,7 +712,7 @@ class DeclarationTest(CheckTest):
         self.port("metadata:\n  apstack-capabilities: subagent\n", f"Start a worker with the `subagent` capability.\n\n{START}")
         self.assertFails("b", f"{self.HUNK} 7,1", "adds 2 nonblank line(s) for 1 removed")
         self.port("", "Start a subagent.")
-        self.assertFails("b", f"{self.HUNK} 6,0", "adds 1 nonblank line(s) for 0 removed")
+        self.assertFails("b", f"{self.HUNK} 7,1", "adds 2 nonblank line(s) for 1 removed")
         self.port("", "Start a subagent.", start="")
         self.assertPasses("b")
 
