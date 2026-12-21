@@ -2,7 +2,7 @@
 
 The checks in `port/checks.py` hold each port to the rules in [`DESIGN.md`](../DESIGN.md#upkeep). Follow these steps to port one file and record any change the checks do not accept on their own.
 
-1. Edit the file. Change only the lines that name a tool, product, or bot. A line that you delete with no replacement needs a row with the reason, as in step 5.
+1. Edit the file. Change only the lines that name a tool, product, or bot. A line that you delete with no replacement needs a row with the reason, as in step 5. A comment, or a line with no letter or digit, is not a replacement.
 2. Set the file's row in `port/ledger.tsv` to `ported`.
 3. Stage your changes. The checks read the Git index.
 4. Run `python3 -B port/checks.py`.
@@ -24,7 +24,7 @@ The port of `skills/how/SKILL.md` makes four changes:
 +metadata:
 +  apstack-capabilities: subagent
 @@ -8,0 +11,2 @@ disable-model-invocation: true
-+Run the start check before anything below, and before you open a playbook or read the project. Your first command is `grep -m1 apstack-capabilities: <this file>; ls ~/.config/apstack .apstack`, run on its own from the project root. A capability on that list with no file in either folder is missing. The user chooses the tool behind each capability (rules in [config.md](../setup-apstack/references/config.md)). Read those rules next, and ask the user about every missing file before any other work.
++Run the start check before anything below, and before you open a playbook or read the project. Your first command is `grep -m1 '^  apstack-capabilities:' <this file>; ls ~/.config/apstack .apstack`, run on its own from the project root. A capability on that list with no file in either folder is missing. The user chooses the tool behind each capability (rules in [config.md](../setup-apstack/references/config.md)). Read those rules next, and ask the user about every missing file before any other work.
 +
 @@ -15 +19,3 @@ If the scope is ambiguous, state your interpretation and explore. The user can r
 -Spawn one Task subagent with `subagent_type: generalPurpose` and `readonly: true` that explores and explains in one pass. Give it the user's question and this brief:
@@ -35,13 +35,13 @@ The port of `skills/how/SKILL.md` makes four changes:
 
 The declaration and the start check need no exception. Check B accepts them when all of these hold:
 
-- The declaration is the last two lines of the frontmatter. If the vendor frontmatter already has `metadata:`, add only the second line, directly under it.
+- The declaration is the last two lines of the frontmatter. If the vendor frontmatter already has `metadata:`, add only the second line, directly under it, above the vendor's fields.
 - The names are sorted, with one space between them, and each one has a section in [`capabilities.md`](../skills/setup-apstack/references/capabilities.md).
 - The names are the same ones that the skill's core files use in the words "the `<name>` capability".
-- The body of the `SKILL.md` opens with this exact line, right under the title, followed by a blank line. Copy it from here. Check B fails a declaring `SKILL.md` without it, and treats a second copy as an added line.
+- The body of the `SKILL.md` opens with this exact line, right under the title, followed by a blank line. A body with no title opens with it. Copy it from here. Check B fails a declaring `SKILL.md` without it. It fails a second copy, and the line in any other core file, even when the copy replaces a tool line.
 
   ```
-  Run the start check before anything below, and before you open a playbook or read the project. Your first command is `grep -m1 apstack-capabilities: <this file>; ls ~/.config/apstack .apstack`, run on its own from the project root. A capability on that list with no file in either folder is missing. The user chooses the tool behind each capability (rules in [config.md](../setup-apstack/references/config.md)). Read those rules next, and ask the user about every missing file before any other work.
+  Run the start check before anything below, and before you open a playbook or read the project. Your first command is `grep -m1 '^  apstack-capabilities:' <this file>; ls ~/.config/apstack .apstack`, run on its own from the project root. A capability on that list with no file in either folder is missing. The user chooses the tool behind each capability (rules in [config.md](../setup-apstack/references/config.md)). Read those rules next, and ask the user about every missing file before any other work.
   ```
 
 Check B rejects the last hunk, because it adds more nonblank lines than it removes:
@@ -57,6 +57,8 @@ skills/how/SKILL.md	15,1	70f80173e756	Separate how the subagent starts from what
 ```
 
 With the row staged, checks A, B, and C pass, and the report lists it for the owner. A row covers only that exact hunk. If a later edit changes the hunk, its digest changes, and check B fails again.
+
+Check B proves that only lines with a banned name changed and that none vanished. It cannot prove that a replacement keeps the instruction, or that the lines of one rewritten hunk keep their order. The owner reviews the word diff for that, as in `git diff --word-diff vendor -- <file>`.
 
 ## Pick the table for a change
 

@@ -20,7 +20,7 @@ apstack names no tool. The user's choice of tools, models, and paths lives in a 
 
 Do this check before any other work on the task. Do it before you read the project, run its tests, or open a playbook. `setup-apstack` writes these files, so it skips this check.
 
-1. Open the skill's own `SKILL.md` on disk and read `apstack-capabilities` in its frontmatter. That is the list of capabilities the skill uses. Your harness may have left the frontmatter out of the text it gave you.
+1. Open the skill's own `SKILL.md` on disk and read the frontmatter line that starts with two spaces and `apstack-capabilities:`. The start check's first command prints it. That is the list of capabilities the skill uses. Your harness may have left the frontmatter out of the text it gave you.
 2. List both folders once. A file is missing when a capability on the list has no `<capability>.md` in either folder.
 3. If a file is missing, apply the next section now, and wait for the answer before you go on.
 
