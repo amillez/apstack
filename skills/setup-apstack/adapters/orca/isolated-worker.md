@@ -32,7 +32,7 @@ orca agent models --agent <agent> --json
 
 - `<agent>` is the CLI that runs the model. Take the one that lists the model in `orca agent models`. For example, `claude` runs Anthropic models, `codex` runs OpenAI models, and `grok` runs xAI models. For a server, add `--environment <server-id>`.
 - The JSON form gives each model's effort levels in `efforts`, and the full id behind a short name in `resolvedModel`.
-- Pass the row's model as `--model` and its effort as `--effort`. `--effort` needs `--model`.
+- Pass the row's model as `--model` and its effort as `--effort`. `--effort` needs `--model`. When the row has no effort, as in a `session` row, leave `--effort` out, unless the skill you are running sets one.
 - For `session`, pass the id of the model you run on, and your own agent. Without `--model`, the worker runs on its CLI's own default, which can be a different model.
 - A short family name that the list lacks, such as `fable`, stands for the newest listed model of that family.
 - When the list lacks the row's model in any other way, the model is rejected. Do not pass it, because Orca may accept a wrong id, and do not pick another one here. Follow the fallback rule of the skill you are running. If it has none, report the rejected model and stop. A worker that runs on `session` after a rejection never counts as the judge from another vendor.
@@ -58,7 +58,7 @@ orca agent models --agent <agent> --json
    orca orchestration worker-start --on <server> --repo id:<repoId> --spec-file <brief.md> --worktree new-child --name <short-name> --base-branch <ref> --agent <agent> --model <id> --effort <level> --json
    ```
 
-The receipt holds `dispatchId`, `taskId`, `runId`, the `workspace` that Orca created, and the `model` and `effort` that it used. Keep the `dispatchId` and the workspace. If `model` is neither the id you passed nor its `resolvedModel`, stop the worker and treat the row's model as rejected. Orca names the new branch from `--name` and may add the user's prefix, so take the branch from the worker's report or from `orca worktree show --worktree id:<workspace> --json`. For a server, add `--environment <server-id>`.
+The receipt holds `dispatchId`, `taskId`, `runId`, the `workspace` that Orca created, and the `model` and `effort` that it used. Keep the `dispatchId` and the workspace. If `model` is neither the id you passed nor its `resolvedModel`, stop the worker and treat the row's model as rejected. If `effort` is not the one you passed, say so in your reply. Orca names the new branch from `--name` and may add the user's prefix, so take the branch from the worker's report or from `orca worktree show --worktree id:<workspace> --json`. For a server, add `--environment <server-id>`.
 
 The project's Orca setup script runs in a new worktree unless the project turns it off. Pass `--setup skip` to leave it out.
 
@@ -87,7 +87,7 @@ orca orchestration worker-stop --dispatch <dispatch_id>
 
 - `worker-show` prints the model and effort the worker runs on, and `waitingOnHuman` when it can tell.
 - `--type handoff` asks the worker to act. `send` reaches a busy worker when its turn ends. Add `--interrupt` to stop that turn first.
-- `send` can also give new work to a worker that has finished or closed. The receipt says what happened: `follow_up` and `reopened` keep its conversation, and `started_fresh` is a new agent with the earlier context. If `send` refuses, no agent has the work. Start a new worker with `--worktree id:<workspace>` and no `--name`, `--repo`, or `--base-branch` (on a server, add `--on <server>`). Give it the first brief, everything you added later, and the earlier report.
+- `send` can also give new work to a worker that has finished or closed. The receipt says what happened: `follow_up` and `reopened` keep its conversation, and `started_fresh` is a new agent with the earlier context. If `send` refuses, do what the refusal says next. Start a new worker only when `worker-show` prints `"liveness": "exited"` and `orca worktree show --worktree id:<workspace>` still finds the workspace. Otherwise the first agent may still be running, or its files are gone, so stop and report it. Start the new one with `--worktree id:<workspace>` and no `--name`, `--repo`, or `--base-branch` (on a server, add `--on <server>`). Give it the first brief, everything you added later, and the earlier report.
 - `reply` answers a question that a worker sent you.
 - `worker-stop` exits 1 with `stop_unknown` when it could not prove that the agent stopped. Read `worker-show` before you try again. It never deletes the worktree.
 

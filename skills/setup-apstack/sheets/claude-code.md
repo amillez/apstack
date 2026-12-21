@@ -19,7 +19,7 @@ Checked on 2026-12-21 with Claude Code 2.1.353 on macOS. Each section says how i
 
 - Subagent transcripts are `<session-id>/subagents/agent-<id>.jsonl` in the same project folder. Large tool results are in `<session-id>/tool-results/`.
 - The newest `.jsonl` in the folder is the current session only when no other session runs in the same working folder. Use the id.
-- Read only the current project's folder. The others hold private chats from other projects.
+- A git worktree has its own folder, because its path differs. Read only the folders of the current repository and its worktrees. The others hold private chats from other projects.
 - The line format is internal and changes between versions. Files older than the `cleanupPeriodDays` setting are deleted, 30 days by default.
 
 Source: docs (`sessions`, `claude-directory`, `env-vars`). The paths, the id, and the `subagents` folder were also seen here. The 200-character cut was not tested.
@@ -87,7 +87,7 @@ The tool is `Agent`. Agents run inside this session and share its permission rul
 | Background | On by default. See Results for how to wait. |
 | Its own worktree | `isolation: "worktree"` |
 
-- **Effort.** The tool's description asks for a reason to set `effort`. The user's role table is that reason. `CLAUDE_CODE_EFFORT_LEVEL` wins over the field when it is set.
+- **Effort.** The tool's description asks for a reason to set `effort`. The user's role table is that reason.
 - **Fast.** There is no field for it. `/fast` changes the user's own session.
 - **Read-only.** `Explore` has no `Edit`, `Write`, or `NotebookEdit`, and it cannot start agents. It keeps `Bash` and the MCP tools, so it can still change files. It does not get the user's `CLAUDE.md`.
 - **Results.** A background agent's report arrives as a notification in a later turn. When your next step needs it, end your turn and go on when it arrives. A terminal, VS Code, or desktop session has no other way to wait while fork mode is on, which is the default. `run_in_background: false` waits only in `claude -p`, in the Agent SDK, or in a session started with `CLAUDE_CODE_FORK_SUBAGENT=0`. The report is then the tool's result.
@@ -116,15 +116,16 @@ The `model` field takes these four names and no full ids. A name does not prove 
 
 - **Which version runs.** This chat's own version, when this chat runs on the same family. Otherwise the newest version that the user's settings allow.
 - **Full ids.** When a row holds one, such as `claude-opus-5-5`, pass its family name only if that name runs that version here. If it does not, the tool cannot run the model.
-- **`session`.** Pass the family name of the model you run on, and leave `effort` out. Without the name, `Explore` can run on Opus under a Fable chat, and `CLAUDE_CODE_SUBAGENT_MODEL` can choose another model. If your model is in none of the four families, leave `model` out.
-- **What is allowed.** A blocked name runs on another model, with a warning at most. Before you suggest models, look for `availableModels` in `~/.claude/settings.json`, the project's `.claude/settings.json`, and `managed-settings.json` (in `/Library/Application Support/ClaudeCode/` on macOS, `/etc/claude-code/` on Linux). An organization can also set limits that no file here shows, so ask the user which models `/model` offers them. When `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is on, you cannot pass a model at all.
-- **Which model ran.** Read it from the subagent's transcript. The user sees it in `/tasks`.
+- **`session`.** Pass the family name of the model you run on, and leave `effort` out unless the skill you are running sets one. Without the name, `Explore` can run on Opus under a Fable chat, and `CLAUDE_CODE_SUBAGENT_MODEL` can choose another model. If your model is in none of the four families, or you cannot pass a model, leave `model` out and say in your reply which model ran.
+- **What is allowed.** A blocked name runs on another model, with a warning at most. Before you suggest models, look for `availableModels` in `~/.claude/settings.json`, the project's `.claude/settings.json`, and `managed-settings.json` (in `/Library/Application Support/ClaudeCode/` on macOS, `/etc/claude-code/` on Linux). An organization can also set limits that no file here shows, so ask the user which models `/model` offers them.
+- **Overrides.** `env | grep -E 'CLAUDE_CODE_(EFFORT_LEVEL|SUBAGENT_MODEL)'` lists the ones set here. `CLAUDE_CODE_EFFORT_LEVEL` wins over the `effort` field. While `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is on, you cannot pass a model. Subagents then run on the model in `CLAUDE_CODE_SUBAGENT_MODEL`, or on this chat's model when that is not set. `Explore` runs on its own default in that last case. The `maxEffortLevel` setting caps the effort.
+- **Which model and effort ran.** Read them from the subagent's transcript. The user sees them in `/tasks`.
 
   ```sh
-  jq -r 'select(.type == "assistant") | .message.model' <transcript> | sort -u
+  jq -r 'select(.type == "assistant") | "\(.message.model) \(.effort)"' <transcript> | sort -u
   ```
 
-Source: the `Agent` tool's schema here for the names. Docs (`model-config`, `sub-agents`) for the versions and limits. The `jq` command ran here on one subagent's transcript.
+Source: the `Agent` tool's schema here for the names. Docs (`model-config`, `sub-agents`) for the versions, limits, and overrides. The `jq` command ran here on one subagent's transcript. No override was set to test it.
 
 ## Suggested role table
 
@@ -147,4 +148,4 @@ These are the defaults at the `large` budget.
 | interrogate reviewers | session | | | no |
 | escalation | fable | high | anthropic | no |
 
-The `session` rows are the seats that upstream gives to another vendor's model. Claude Code's own subagents run only Anthropic models. When the user's `subagent.md` can start another vendor's model, suggest that model at `high` for those seats, and add a row for it to `arena cross-judge pool`. Without one, the pool has no judge from another vendor, so Arena skips the judge.
+The `session` rows are the seats that upstream gives to another vendor's model. Claude Code's own subagents run only Anthropic models. When the user's `subagent.md` can start another vendor's model, suggest that model at `xhigh` for those seats, and add a row for it to `arena cross-judge pool`. Without one, the pool has no judge from another vendor, so Arena skips the judge.

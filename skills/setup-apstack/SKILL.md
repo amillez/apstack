@@ -24,7 +24,7 @@ Write `~/.config/apstack/`, the configuration folder that sets apstack's tool pe
 
 ### 1. Detect available models
 
-Enumerate the model slugs you can pass to a subagent in this session, the way the adapters in `subagent.md` and `isolated-worker.md` say. That is the dependable source. If an adapter also gives a command that lists the user's entitled models, prefer it for completeness. If you cannot detect any, ask the user to paste the slugs they have access to. Never write a real slug you have not confirmed is available. The value `session` is always valid even though it is not a detected slug. Note each slug's vendor and effort levels, and which adapter lists it. A role can run through either adapter, so prefer a slug that both accept.
+Enumerate the model slugs you can pass to a subagent in this session, the way the adapters in `subagent.md` and `isolated-worker.md` say. That is the dependable source. If an adapter also gives a command that lists the user's entitled models, prefer it for completeness. If an adapter cannot list models, ask the user to paste the slugs they have access to, with the vendor and effort levels of each. Those are then the detected set for that adapter. Never write a real slug you have not confirmed is available. The value `session` is always valid even though it is not a detected slug. Note each slug's vendor and effort levels, and which adapter lists it. A role can run through either adapter, so prefer a slug that both accept.
 
 ### 2. Load current state
 
@@ -40,13 +40,13 @@ Every value in an existing `models.md` is the user's choice and stays, including
 - `medium — high reasoning`
 - `small — medium reasoning`
 
-**(b) Apply it.** Build the working table from the skill defaults, and on a re-run keep every row the user has. Move its effort only when the budget changes. Each role has one base effort, for every seat and every model: `xhigh` for `feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, and `judgment and prose`, and `high` for the others. Its target effort is the base effort moved by the budget. `large` keeps it, `medium` lowers it one step, and `small` lowers it two steps, on the ladder `xhigh` > `high` > `medium` > `low`. No role runs above `xhigh`, and a target at the bottom of the ladder stays there. Each budget label names where `xhigh` lands. Set the effort of every real slug in the role, panel rows included, to the role's target. If the model has no such level, use its highest level at or below the target, else mark the role as needing a choice. A `session` row does not change. So `medium` turns `xhigh` into `high` and `high` into `medium`, and `small` turns them into `medium` and `low`. Suggest `no` for `fast` in every row.
+**(b) Apply it.** Build the working table from the skill defaults, and on a re-run keep every row the user has. Move its effort only when the budget changes. Each role has one base effort: `xhigh` for `feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, and `judgment and prose`, and `high` for the others. Its target effort is the base effort moved by the budget. `large` keeps it, `medium` lowers it one step, and `small` lowers it two steps, on the ladder `xhigh` > `high` > `medium` > `low`. No role runs above `xhigh`, and a target at the bottom of the ladder stays there. Each budget label names where `xhigh` lands. In `arena runners`, `arena cross-judge pool`, and `interrogate reviewers`, a seat from a vendor other than the one behind `feature, refactoring` takes its own target, `xhigh` moved by the budget. Set the effort of every other real slug in the role, panel rows included, to the role's target. If the model has no levels, leave the effort empty. If it has levels but not this one, use its highest level at or below the target, else mark the role as needing a choice. A `session` row does not change. So `medium` turns `xhigh` into `high` and `high` into `medium`, and `small` turns them into `medium` and `low`. Suggest `no` for `fast` in every row.
 
 **(c) Show the roles and confirm.** Show every role with its model, effort, vendor, and `fast` value, marking any real slug not in the detected set as needing a choice. Also list each row step 2 dropped. Ask whether to accept as-is or change specific roles, offering the detected models at `xhigh` or below plus `session` (this role runs on the model of the chat that starts the agent) as the options. Ask the user with options rather than free text. For panel roles (arena runners, interrogate reviewers) the value is a list of rows, and one subagent runs per row, `session` rows included, so the number of rows sets the count. `arena cross-judge pool` is also a list, but Arena runs one judge. It tries only rows from a vendor other than the parent's, in order, so order it by preference. Two model families of one company are one vendor. A `session` row never judges, so do not offer `session` there. `swarm workers` is the default model for every worker unless a race or comparison assigns another model per arm. `escalation` runs only when the user names it, or after two failed runs of the same brief on the role's own row.
 
 ### 4. Validate
 
-Check the final rows, after the user's last change. Every real slug written must be in the detected set and at `xhigh` or below, and an adapter must list that slug with that effort level. A slug with no levels takes an empty effort. Set each row's vendor from its final slug. When only one of `subagent.md` and `isolated-worker.md` can run a row, tell the user that the other will reject it. `session` always passes. If a row fails, stop and ask again.
+Check the final rows, after the user's last change. Every real slug written must be in the detected set of an adapter, with that effort level, and at `xhigh` or below. A slug with no levels takes an empty effort. Set each row's vendor from its final slug. When only one of `subagent.md` and `isolated-worker.md` can run a row, tell the user that the other will reject it. `session` always passes. Look for each override that your harness's facts sheet names. When one keeps a row from running as written, a `session` row included, tell the user which row and which override. If a row fails, stop and ask again.
 
 ### 5. Write the role table
 
@@ -64,13 +64,13 @@ Budget: large
 | judgment and prose | model-a | xhigh | vendor-a | no |
 | arena runners | model-b | high | vendor-a | no |
 | arena runners | model-a | high | vendor-a | no |
-| arena runners | model-c | high | vendor-b | no |
+| arena runners | model-c | xhigh | vendor-b | no |
 | arena cross-judge pool | model-a | high | vendor-a | no |
-| arena cross-judge pool | model-c | high | vendor-b | no |
+| arena cross-judge pool | model-c | xhigh | vendor-b | no |
 | swarm workers | model-a | high | vendor-a | no |
 | interrogate reviewers | model-b | high | vendor-a | no |
 | interrogate reviewers | model-a | high | vendor-a | no |
-| interrogate reviewers | model-c | high | vendor-b | no |
+| interrogate reviewers | model-c | xhigh | vendor-b | no |
 | escalation | model-b | high | vendor-a | no |
 ```
 
