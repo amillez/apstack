@@ -1,6 +1,6 @@
 path	vendor_lines	digest	reason
 LICENSE	3,0	006dced23ae1	Adds the amillez copyright line for the apstack modifications. Lauren Tan's notice stays unchanged.
-skills/setup-apstack/SKILL.md	8,1	36a49ab65eb8	Adds the choice of tools, the facts sheet, and the value files. Upstream configured only models. It comes before step 1 because that step lists models through the chosen adapter.
+skills/setup-apstack/SKILL.md	8,1	f9c05ff2ea6b	Adds the choice of tools, the facts sheet, and the value files. Upstream configured only models. It comes before step 1 because that step lists models through the chosen adapter.
 skills/setup-apstack/SKILL.md	18,5	bdf98dce8427	Drops the first two old-default rules. They repair model values in files that older pstack versions wrote. apstack never wrote such a file.
 skills/setup-apstack/SKILL.md	24,5	ff42e849b9d1	Drops the other three old-default rules for the same files. Keeps the last sentence, that every value in an existing file is the user's choice.
 skills/setup-apstack/SKILL.md	46,1	a94b2f18946c	The step writes the role table in models.md. There is no rule file.

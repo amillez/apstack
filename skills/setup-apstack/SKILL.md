@@ -16,7 +16,7 @@ Write `~/.config/apstack/`, the configuration folder that sets apstack's tool pe
    - `none`. Write the file with the single line `none`. A step that needs the capability is then skipped, or stops when the goal depends on it.
    - Leave it open. Write no file. The next skill that needs the capability asks again.
 3. **Values.** Ask the user for the content of each of these files that is missing. If there is nothing to put in it, write the single line `none`.
-   - `reviewer-bots.md`: the account name of each bot that reviews the user's pull requests, one per line.
+   - `reviewer-bots.md`: the account name of each bot that reviews the user's pull requests, one per line. Ask the user for the names, and do not look them up in the user's accounts.
    - `worktree-root.md`: the absolute path of the folder that holds worktrees.
    - `cleanup-commands.md`: each extra command to run when the user cleans up a machine, one per line, with what it removes.
 
