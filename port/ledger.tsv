@@ -141,9 +141,14 @@ skills/principle-type-system-discipline/SKILL.md	unported
 skills/recall/SKILL.md	unported	
 skills/reflect/SKILL.md	unported	
 skills/reframe/SKILL.md	unported	
+skills/setup-apstack/SKILL.md	ported	Moved from skills/setup-pstack/. Writes the configuration folder instead of one rule file.
+skills/setup-apstack/adapters/harness/isolated-worker.md	added	Adapter for a worker in a local git worktree.
+skills/setup-apstack/adapters/harness/subagent.md	added	Adapter for a harness's own subagents.
+skills/setup-apstack/adapters/orca/isolated-worker.md	added	Adapter for isolated workers through Orca.
+skills/setup-apstack/adapters/orca/subagent.md	added	Adapter for subagents through Orca.
 skills/setup-apstack/references/capabilities.md	added	One contract per capability. Check B reads the known capability names from its sections.
 skills/setup-apstack/references/config.md	added	The configuration rules that every skill run reads.
-skills/setup-pstack/SKILL.md	unported	
+skills/setup-apstack/sheets/claude-code.md	added	Facts sheet for Claude Code.
 skills/sharpen/SKILL.md	unported	
 skills/show-me-your-work/SKILL.md	unported	
 skills/show-me-your-work/references/decision-log-template.tsv	unported	

@@ -4,6 +4,8 @@ A capability is something a skill needs from a tool that the user chooses. This 
 
 Setup reads this file before it wraps one of the user's own skills. It compares that skill with the contract, then writes an adapter that covers each point under "The adapter says". When the tool cannot meet a point, the adapter says so on that point, so the caller does not assume it.
 
+An adapter starts with what must be true for it to work in this session, and how to check that. Setup makes that check before it suggests the adapter.
+
 An adapter carries the line `Status: unproven.` near its top until it has run a real task.
 
 ## `subagent`
@@ -24,7 +26,8 @@ Start an agent that works for this one and reports back.
 - How to pass each field above, and which fields the tool lacks.
 - How to start several agents at once, and the limit.
 - What read-only blocks, and which tools the agent loses with it.
-- How to list the available models, and the effort levels of each.
+- How to list the available models and the effort levels of each, and how to check which model an agent ran on.
+- How to wait for a result when the tool runs agents only in the background.
 - How to check on, message, and stop a running agent.
 - How to resume an agent that has ended, or that the tool cannot.
 - Whether an agent can start agents of its own.
@@ -46,6 +49,8 @@ Start an agent on its own machine or in its own checkout, so it can run the app 
 - Where the worker runs, and whether it keeps running when the user's computer is off.
 - What must be pushed first, and how to name the starting branch.
 - Which credentials, services, and local files the worker can reach.
+- How a worker on another machine gets a file that exists only here, such as the rules file that its brief names.
+- How the worker learns the location of the `store`, and whether it can reach it.
 - What is lost when its machine dies.
 - How to use a local git worktree when no other host is available.
 - How to clean up after it.
@@ -98,12 +103,15 @@ Work with pull requests on the service that hosts the repository.
 - Open a pull request that is ready for review, with a title, a body from a file, and a base branch.
 - Read its state, head, base, author, and merge time.
 - Read whether it conflicts with its base, whether it is behind its base, and whether a required approval is still missing. Each answer is yes, no, or unknown. The caller never reads unknown as no.
-- List the user's own pull requests in every state, with one command that prints a JSON array such as `[{"number": 1, "state": "open", "head": "<branch>"}]`.
+- List the user's own pull requests in every state, with one command that prints a JSON array such as `[{"number": 1, "state": "open", "head": "<branch>"}]`. `state` is exactly `open`, `draft`, `closed`, or `merged`, in lowercase, and an open draft is `draft`. The adapter turns the values of its service into these.
 - Edit its title, body, or base branch.
-- Read review threads and comments, and reply in a thread from a file.
-- Read the checks once, and watch them until they finish.
+- Read review threads and comments, reply in a thread from a file, and resolve a thread.
+- Post a comment on the pull request itself, from a file.
+- Read the checks once, watch them until they finish, and run a failed check again.
 - Watch one pull request, or a stack while it lands.
 - Merge one pull request, and turn on merge when ready.
+
+When the service cannot do one of these, the adapter says `unsupported` for it.
 
 It also says whether a merge takes other pull requests with it, whether a merge queue can delay it, and which approvals the service enforces.
 

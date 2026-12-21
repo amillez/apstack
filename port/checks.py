@@ -3,7 +3,7 @@
 
   python3 port/checks.py          runs checks A, B and C
   python3 port/checks.py a c      runs only the named checks
-  python3 port/checks.py report   prints the policy rows this branch adds or changes. Never fails.
+  python3 port/checks.py report   prints the policy rows this branch adds, changes or drops. Never fails.
 
 The checks read the Git index, so stage your changes before you run them.
 
@@ -76,7 +76,7 @@ MODE_NAMES = {"120000": "symlink", "160000": "submodule"}
 SKILL_FILE = re.compile(r"skills/[^/]+/SKILL\.md")
 CAPABILITY_SECTION = re.compile(r"^## `([a-z-]+)`$", re.M)
 # Any text between the backticks is a name, except the placeholder `<name>`, so a misspelled name fails as unknown.
-CAPABILITY_USE = re.compile(r"`(?!<name>`)([^`\n]+)`\s+capability\b")
+CAPABILITY_USE = re.compile(r"`+(?!<name>`)([^`\n]+)`+\s+capability\b")
 DECLARATION_KEY = "apstack-capabilities:"
 RULES_LINK = "[config.md](../setup-apstack/references/config.md)"
 RULES_TARGET = re.compile(r"\]\(\.\./setup-apstack/references/config\.md(?:#[^)\s]*)?\)")
@@ -534,14 +534,15 @@ CHECKS = {"a": ("banned names", check_a), "b": ("1:1 diff", check_b), "c": ("led
 
 # The report lists rows with sign + that are new or changed since main, since each grants an exemption,
 # and rows with sign - that are gone or changed since main, since losing one loosens check A.
+# A new ban counts too, because check B accepts the removal of any vendor line that a ban matches.
 POLICY = [
     (MOVES, "approved moves", "+"),
     (DECLARED, "adapter and sheet files that check A skips", "+"),
     (ALLOWED, "allow rules", "+"),
     (NAME_EXCEPTIONS, "name exceptions", "+"),
     (HUNK_EXCEPTIONS, "hunk exceptions", "+"),
-    (LEDGER, "deferred and removed files", "+"),
-    (BANNED, "bans", "-"),
+    (LEDGER, "files deferred, removed or back to unported", "+"),
+    (BANNED, "bans", "+-"),
 ]
 
 
@@ -556,13 +557,17 @@ def report(repo, base=None):
         print(f"policy report: no merge base with {base or ' or '.join(MAIN_REFS)}, so nothing to compare.")
         return 0
     print(f"Policy rows that this change adds, changes or drops, compared with {base} at {fork[:12]}.")
-    for path, grants, sign in POLICY:
+    for path, grants, signs in POLICY:
         now = table_rows(repo.text(repo.main[path].blob)) if path in repo.main else Counter()
         then = table_rows(git("show", f"{fork}:{path}", ok_codes=(0, 128)).stdout)
-        rows = sorted((now - then) if sign == "+" else (then - now))
-        rows = [row for row in rows if path != LEDGER or row[1:2] in (("deferred",), ("removed",))]
-        print(f"{path}, {grants}: {len(rows)} {'new or changed' if sign == '+' else 'dropped or changed'}")
-        for row in rows:
+        changed = {"+": now - then, "-": then - now}
+        rows = [(sign, row) for sign in signs for row in sorted(changed[sign])]
+        if path == LEDGER:
+            scanned = {row[0] for row in then if row[1] in SCANNED}
+            rows = [(sign, row) for sign, row in rows
+                    if row[1] in NEEDS_NOTE or (row[1] == "unported" and row[0] in scanned)]
+        print(f"{path}, {grants}: {len(rows)} {'new or changed' if signs == '+' else 'new, dropped or changed'}")
+        for sign, row in rows:
             print(f"  {sign} {chr(9).join(row)}")
     return 0
 
