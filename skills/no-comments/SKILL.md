@@ -8,7 +8,7 @@ metadata:
 
 # No comments
 
-Run the start check before anything below. Your first command is `grep -m1 apstack-capabilities: <this file>; ls ~/.config/apstack .apstack`, run on its own from the project root. A capability on that list with no file in either folder is missing. The user chooses the tool behind each one, here the `subagent` capability (rules in [config.md](../setup-apstack/references/config.md)). Read those rules next, and ask the user about every missing file before any other work.
+Run the start check before anything below, and before you open a playbook or read the project. Your first command is `grep -m1 apstack-capabilities: <this file>; ls ~/.config/apstack .apstack`, run on its own from the project root. A capability on that list with no file in either folder is missing. The user chooses the tool behind each capability (rules in [config.md](../setup-apstack/references/config.md)). Read those rules next, and ask the user about every missing file before any other work.
 
 Spawn Comment Sicko. Act on accepted findings.
 

@@ -1,6 +1,5 @@
 path	vendor_lines	digest	reason
 LICENSE	3,0	006dced23ae1	Adds the amillez copyright line for the apstack modifications. Lauren Tan's notice stays unchanged.
-skills/no-comments/SKILL.md	8,0	700f3d14f2b2	Put the start check first in the body, as poteto-mode does. A link at step 1 comes after the scope, so a run that starts here could read the diff before it checks the files. No upstream line changes.
 skills/poteto-mode/scripts/worktree-audit.sh	7,1	14ecad61a259	Show the two new options in the usage line, so the caller sees that the PR list and the transcript folders are its inputs.
 skills/poteto-mode/scripts/worktree-audit.sh	12,0	e832c6231e71	Say what the caller passes with -p and -t, that -t can repeat, the JSON shape and the four states that -p must print, and that a column is empty without its input.
 skills/poteto-mode/scripts/worktree-audit.sh	15,1	90fbb006e61b	Start both new inputs empty, so a run without them behaves as upstream does when it finds no forge CLI and no transcripts.
@@ -16,3 +15,6 @@ skills/setup-apstack/SKILL.md	24,5	ff42e849b9d1	Drops the other three old-defaul
 skills/setup-apstack/SKILL.md	46,1	a94b2f18946c	The step writes the role table in models.md. There is no rule file.
 skills/setup-apstack/SKILL.md	51,17	ede3295345ff	Shows the models.md table in place of the rule file. A panel role takes one row per seat, so the table has more lines than the list had.
 skills/setup-apstack/SKILL.md	72,1	fd4e19a6d84d	Setup writes several files that each skill run reads, not one rule that new sessions load.
+skills/no-comments/comment-sicko.md	2,1	067e644543c5	Drops the `name` key. Nothing registers the brief as an agent type now, so no reader uses it. The brief keeps only `description` in its frontmatter.
+skills/poteto-mode/poteto-agent.md	2,4	8a5da8f106a6	Drops the `name`, `is_background`, and `model` keys. Nothing registers the brief as an agent type now. The `subagent` capability starts it in the background, and the role rows of `models.md` set its model. The `description` line is rewritten without tool names.
+skills/poteto-mode/SKILL.md	90,3	1c99f4581ed7	Drops the two default models for code, prose, and judgment, and for trivial edits. The role rows of `models.md` set those models now, as the paragraph above says. The panel line stays, rewritten for roles.
