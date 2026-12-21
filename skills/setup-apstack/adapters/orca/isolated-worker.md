@@ -1,6 +1,7 @@
 # Isolated worker through Orca
 
-Status: unproven.
+Ran a real task on 2026-12-21, from a Claude Code terminal: one `claude` worker on this machine that wrote code in a new worktree, reported back, and was released and removed.
+Not run yet: a paired server, a read-only worker, several workers at once, a rejected model, a `session` row, any model but Opus, `send`, `reply`, and `worker-stop`.
 
 Start the worker as an Orca worker in a git worktree that Orca creates, on this machine or on a paired server. A worker is a full session of an agent CLI, so it can run another vendor's model. Commands are from Orca 1.4.316. If yours is different, read `orca skills get orchestration --full` and `orca orchestration <verb> --help` first.
 
@@ -69,7 +70,7 @@ If a start fails, do only what the receipt's `next` says. If it names a `failedS
 
 ## Get the result
 
-Every worker runs in the background. End your turn. Orca wakes this chat with the worker's `worker_done` message, which holds the outcome, a summary, and the report's path. Do not poll. To wait for a result, end your turn as well. A report's path on a server is not readable here, so have a server worker put the report in its branch or its message.
+Every worker runs in the background. End your turn, also when your next step needs the result. Orca wakes this chat when the worker reports. In a terminal, the wake is only a pointer: it names an `orca orchestration check` command. Run that command as it is given. It prints the `worker_done` message, which holds the outcome, a summary, and the report's path. In an Orca chat, the whole message arrives instead. Do not run `check` before the wake, because it takes the message that Orca would wake you for. A report's path on a server is not readable here, so have a server worker put the report in its branch or its message.
 
 Check the branch itself before you trust the report.
 
@@ -95,7 +96,7 @@ When the worker's machine dies, its unpushed commits and changed files are on th
 ## Clean up
 
 1. Check that the work is safe. The worktree has no changes, and the commits are pushed or merged.
-2. Close the worker. It stays open until you do when the receipt says `keepOpenByDefault`.
+2. Close the worker. It stays open until you do when the receipt says `"keptOpen": true`, as it does for a worker in a new worktree.
 
    ```sh
    orca orchestration worker-release --dispatch <dispatch_id>
@@ -111,4 +112,4 @@ When the worker's machine dies, its unpushed commits and changed files are on th
 
 ## How these commands were checked
 
-Checked on 2026-12-21 with Orca 1.4.316. These ran: `status`, `agent installed`, `agent models`, `repo list`, `host list`, `project setups`, `worktree show`, `worker-list`, `worker-show`, `worker-read`, and `skills get`. These were matched against their help output: `worker-start`, `send`, `reply`, `worker-stop`, `worker-release`, `repo add`, and `worktree rm`. What a `send` receipt says comes from `orca skills get orchestration`. No paired server was available, so nothing here ran against one.
+Checked on 2026-12-21 with Orca 1.4.316. These ran: `status`, `agent installed`, `agent models`, `repo list`, `host list`, `project setups`, `worktree show`, `worker-start`, `check`, `worker-list`, `worker-show`, `worker-read`, `worker-release`, `worktree rm`, and `skills get`. These were matched against their help output: `send`, `reply`, `worker-stop`, and `repo add`. What a `send` receipt says, and how a message arrives in an Orca chat, comes from `orca skills get orchestration`. No paired server was available, so nothing here ran against one.

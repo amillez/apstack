@@ -1,6 +1,7 @@
 # Claude Code facts sheet
 
-Status: unproven.
+Ran a real task on 2026-12-21: starting a subagent on a model and effort, waiting for it, and resuming it after the session restarted.
+Not run yet: `Explore`, several agents at once, a rejected model, a `session` row, any model but Opus, and `isolation: "worktree"`.
 
 Checked on 2026-12-21 with Claude Code 2.1.353 on macOS. Each section says how its facts were checked. "Docs" means the pages at `https://code.claude.com/docs/en/`. "Here" means that an agent saw it in a session of that version.
 
@@ -100,7 +101,7 @@ The tool is `Agent`. Agents run inside this session and share its permission rul
 - **Worktree start.** `isolation: "worktree"` starts from the remote's default branch, or from the local `HEAD` when there is no remote. It takes no branch name. To start elsewhere, make the first command of the brief `git switch -c <new-branch> <start-commit>`, or `git switch --detach <start-commit>` for a read-only agent.
 - **Worktree place and cleanup.** The worktree is under `.claude/worktrees/` in the repository. Claude Code can remove one with no changes as soon as its agent ends. One with changes or new commits stays. Remove it with `git worktree remove`. If git says that it is locked, run `git worktree unlock` first.
 
-Source: the `Agent` tool's own schema here for the fields and their values. Docs (`sub-agents`, `worktrees`, `tools-reference`) for the rest. `claude --help` for `--resume`. No agent was resumed after a restart to check it. No `isolation: "worktree"` agent was started to check it.
+Source: the `Agent` tool's own schema here for the fields and their values. Docs (`sub-agents`, `worktrees`, `tools-reference`) for the rest. These were seen here: a background agent's report arrived as a notification after the turn ended, the agent ran on the model and effort it was given, and `SendMessage` with its id continued it after `claude --resume`. No `isolation: "worktree"` agent was started to check it.
 
 ## Models
 

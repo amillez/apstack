@@ -5,7 +5,7 @@ apstack names no tool. The user's choice of tools, models, and paths lives in a 
 ## Folders
 
 - The user folder is `~/.config/apstack/`.
-- The project folder is `.apstack/` at the project root. A project file replaces the whole user file of the same name.
+- The project folder is `<project root>/.apstack/`, inside the project you work in. `~/.apstack/` is not a configuration folder. A project file replaces the whole user file of the same name.
 
 | File | Content |
 | --- | --- |
@@ -16,24 +16,24 @@ apstack names no tool. The user's choice of tools, models, and paths lives in a 
 | `cleanup-commands.md` | Extra cleanup commands |
 | `sheets/<harness>.md` | Facts about one harness |
 
-## Before the first step
+## Start check
 
-`setup-apstack` writes these files, so it skips this check. It sets up `subagent.md` and `isolated-worker.md` first, then lists the models through them.
+Do this check before any other work on the task. Do it before you read the project, run its tests, or open a playbook. `setup-apstack` writes these files, so it skips this check.
 
 1. Open the skill's own `SKILL.md` on disk and read `apstack-capabilities` in its frontmatter. That is the list of capabilities the skill uses. Your harness may have left the frontmatter out of the text it gave you.
-2. List both folders once. Check that each capability on the list has a file.
-3. Apply the next section to the files that are missing.
+2. List both folders once. A file is missing when a capability on the list has no `<capability>.md` in either folder.
+3. If a file is missing, apply the next section now, and wait for the answer before you go on.
 
 Read a file only when a step first uses it. If a step needs a value file or a facts sheet that is missing, apply the next section then.
 
 ## A file is missing
 
-Ask the user one question that covers every missing file. For each file, offer two answers:
+Ask the user one question that covers every missing file. Ask even when you expect that no step will need the file, because the answer is saved for every later run. For each file, offer two answers:
 
 - Set it up now. Read the sibling `setup-apstack/SKILL.md` and follow it for that file.
 - Skip it from now on. Write the file in the user folder with the single line `none`.
 
-If you have nobody to ask, as in a subagent or an isolated worker, treat the file as `none`. Do not write it. Say so in your report.
+If you have nobody to ask, as in a subagent or an isolated worker, treat the file as `none` and do not write it. Put this line in your report, even when no step needed the file: ``Missing: the `<name>` capability has no file.``
 
 ## A file says `none`
 
