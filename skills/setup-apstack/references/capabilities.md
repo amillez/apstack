@@ -42,10 +42,10 @@ Start an agent on its own machine or in its own checkout, so it can run the app 
 
 **The adapter says:**
 
+- Everything that the `subagent` section asks of its adapter, such as how to list the models.
 - Where the worker runs, and whether it keeps running when the user's computer is off.
 - What must be pushed first, and how to name the starting branch.
 - Which credentials, services, and local files the worker can reach.
-- How to read its state, message it, and stop it.
 - What is lost when its machine dies.
 - How to use a local git worktree when no other host is available.
 - How to clean up after it.
