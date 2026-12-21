@@ -1,5 +1,6 @@
 path	vendor_lines	digest	reason
 LICENSE	3,0	006dced23ae1	Adds the amillez copyright line for the apstack modifications. Lauren Tan's notice stays unchanged.
+skills/no-comments/SKILL.md	8,0	700f3d14f2b2	Put the start check first in the body, as poteto-mode does. A link at step 1 comes after the scope, so a run that starts here could read the diff before it checks the files. No upstream line changes.
 skills/poteto-mode/scripts/worktree-audit.sh	7,1	705a332477ac	Show the two new options in the usage line, so the caller sees that the PR list and the transcript folder are its inputs.
 skills/poteto-mode/scripts/worktree-audit.sh	12,0	f9f407984c90	Say what the caller passes with -p and -t, the JSON shape and the four states that -p must print, and that a column is empty without its input.
 skills/poteto-mode/scripts/worktree-audit.sh	15,1	28208b3b1ace	Start both new inputs empty, so a run without them behaves as upstream does when it finds no forge CLI and no transcripts.
