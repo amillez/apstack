@@ -596,6 +596,20 @@ class DeclarationTest(CheckTest):
         self.repo.write("skills/setup-apstack/references/capabilities.md", "# Capabilities\n\n## `teleport`\n\nMove.\n")
         self.assertPasses("b")
 
+    def test_misspelled_name_of_any_form_fails(self):
+        # First review of the declaration: a name with an underscore or a digit passed as no reference at all.
+        for name in ["sub_agent", "subagent2", "Subagent", "sub agent"]:
+            with self.subTest(name=name):
+                self.port("", f"Start a worker with the `{name}` capability.")
+                self.assertFails("b", f"{self.PATH}: `{name}` is not a known capability")
+        self.port("metadata:\n  apstack-capabilities: sub_agent\n", "Start a worker with the `sub_agent` capability.")
+        self.assertFails("b", f"{self.PATH}: `sub_agent` is not a known capability")
+
+    def test_name_placeholder_is_not_a_reference(self):
+        self.port("metadata:\n  apstack-capabilities: subagent\n",
+                  "Start a worker with the `subagent` capability. Say when the `<name>` capability is `none`.")
+        self.assertPasses("b")
+
     def test_unsorted_or_repeated_names_fail_with_the_line_to_write(self):
         body = "Use the `subagent` capability and the `forge` capability."
         for names in ["subagent forge", "forge forge subagent"]:
