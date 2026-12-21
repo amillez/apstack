@@ -2,7 +2,9 @@
 
 Status: unproven.
 
-Start subagents with the tool that your harness gives you. There is nothing to install. The **Subagents** and **Models** sections of your harness's facts sheet name the tool, its fields, the models it takes, and its limits. Read both before the first start. The "Facts sheet" section of the `setup-apstack` skill's `references/config.md` says where the sheet is.
+Start subagents with the tool that your harness gives you. **Works when** your harness's facts sheet has a **Subagents** section and you have the tool it names in this session.
+
+The **Subagents** and **Models** sections of your harness's facts sheet name the tool, its fields, the models it takes, and its limits. Read both before the first start. The "Facts sheet" section of the `setup-apstack` skill's `references/config.md` says where the sheet is.
 
 ## Start an agent
 

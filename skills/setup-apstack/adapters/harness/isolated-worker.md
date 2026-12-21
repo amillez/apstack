@@ -2,12 +2,16 @@
 
 Status: unproven.
 
-Run the worker as a subagent of your own harness, in its own git worktree on this machine. Use this adapter when no other host is available. The **Subagents** and **Models** sections of your harness's facts sheet name the tool, its fields, and the models it takes. The "Facts sheet" section of the `setup-apstack` skill's `references/config.md` says where the sheet is.
+Run the worker as a subagent of your own harness, in its own git worktree on this machine. Use this adapter when no other host is available.
+
+**Works when** the project is a git repository, your harness's facts sheet has a **Subagents** section, and you have the tool it names in this session.
+
+The **Subagents** and **Models** sections of your harness's facts sheet name the tool, its fields, and the models it takes. The "Facts sheet" section of the `setup-apstack` skill's `references/config.md` says where the sheet is.
 
 ## What the worker shares
 
 - It runs on this machine, only while the machine is awake and this session is open.
-- It has the user's credentials, tools, and network.
+- It has the user's credentials, tools, and network. It can read any file here by its absolute path, such as a rules file or the `store`. Give those paths in the brief.
 - Its worktree holds only tracked files. Installed packages and ignored files, such as `.env`, are missing. Say in the brief how to get what it needs.
 - It shares ports, databases, simulators, and the repository's branches with every other checkout. Give each worker its own port, branch, and data.
 

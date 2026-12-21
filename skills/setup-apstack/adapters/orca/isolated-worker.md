@@ -4,14 +4,14 @@ Status: unproven.
 
 Start the worker as an Orca worker in a git worktree that Orca creates, on this machine or on a paired server. A worker is a full session of an agent CLI, so it can run another vendor's model. Commands are from Orca 1.4.316. If yours is different, read `orca skills get orchestration --full` and `orca orchestration <verb> --help` first.
 
-Run this from a chat that Orca started, where `echo "$ORCA_TERMINAL_HANDLE"` prints a value. Orca wakes that chat when a worker reports. Nobody has checked this adapter from any other chat.
+**Works when** `orca status` succeeds and `echo "$ORCA_TERMINAL_HANDLE"` prints a value, which means that Orca started this chat. Orca wakes that chat when a worker reports. Nobody has checked this adapter from any other chat.
 
 If you are an Orca worker yourself, your brief says whether you may start helpers. Orca also limits how deep they nest.
 
 ## Where the worker runs
 
-- **This machine** is the default. The worker has the user's credentials, tools, and network, and it runs only while the machine is awake. Its worktree holds only tracked files. Installed packages and ignored files, such as `.env`, are missing unless the project's Orca setup script adds them. It shares ports, databases, and simulators with every other checkout.
-- **A paired server** keeps running when the user's computer is off. The worker has that server's checkout, credentials, and agents. Use one only when the user named it. If you are an Orca worker yourself, ask your coordinator to place the worker.
+- **This machine** is the default. The worker has the user's credentials, tools, and network, and it runs only while the machine is awake. It can read any file here by its absolute path, such as a rules file or the `store`, so give those paths in the brief. Its worktree holds only tracked files. Installed packages and ignored files, such as `.env`, are missing unless the project's Orca setup script adds them. It shares ports, databases, and simulators with every other checkout.
+- **A paired server** keeps running when the user's computer is off. The worker has that server's checkout, credentials, and agents. It cannot read a file that exists only here, so copy the text of each one it needs into the brief. Give it the location of the `store` only if `store.md` says that other machines can reach it. If not, have it send its records in its report, and write them yourself. Use one only when the user named it. If you are an Orca worker yourself, ask your coordinator to place the worker.
 
 ```sh
 orca repo list --json

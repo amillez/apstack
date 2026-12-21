@@ -4,7 +4,7 @@ Status: unproven.
 
 Start each agent as an Orca worker in the current workspace. A worker is a full session of an agent CLI, so it can run another vendor's model. Commands are from Orca 1.4.316. If yours is different, read `orca skills get orchestration --full` and `orca orchestration <verb> --help` first.
 
-Run this from a chat that Orca started, where `echo "$ORCA_TERMINAL_HANDLE"` prints a value. Orca wakes that chat when a worker reports. Nobody has checked this adapter from any other chat.
+**Works when** `orca status` succeeds and `echo "$ORCA_TERMINAL_HANDLE"` prints a value, which means that Orca started this chat. Orca wakes that chat when a worker reports. Nobody has checked this adapter from any other chat.
 
 If you are an Orca worker yourself, your brief says whether you may start helpers. Orca also limits how deep they nest.
 
