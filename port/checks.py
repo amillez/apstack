@@ -16,7 +16,11 @@ B  1:1 diff: a file that came from vendor keeps its vendor mode. Its vendor sour
    own path, or the source of an approved move in port/moves.tsv. An unported or verbatim
    file equals its vendor source. A ported file differs from it in text hunks. In each hunk,
    every removed nonblank vendor line holds a banned name, and the hunk adds no more nonblank
-   lines than it removes, unless port/hunk-exceptions.tsv records that exact hunk.
+   lines than it removes, unless port/hunk-exceptions.tsv records that exact hunk. The
+   comparison leaves out a SKILL.md's capabilities declaration, the last two lines of its
+   frontmatter: `metadata:` and `  apstack-capabilities: <names>`. The declared names are
+   sorted and equal the ones that the skill's core files name as "the `<name>` capability".
+   Each has a section in skills/setup-apstack/references/capabilities.md.
 C  ledger completeness: every file on main and every vendor file is accounted for exactly
    once, every file on main is a regular file, a vendor file that an approved move covers is
    not removed, every declared adapter or sheet is on main, and only the areas DESIGN.md
@@ -43,6 +47,7 @@ NAME_EXCEPTIONS = "port/name-exceptions.tsv"
 BANNED = "port/banned-names.tsv"
 ALLOWED = "port/allowed-names.tsv"
 SNAPSHOT = "port/vendor-snapshot"
+CAPABILITIES = "skills/setup-apstack/references/capabilities.md"
 VENDOR_REFS = ["origin/vendor", "vendor"]
 MAIN_REFS = ["origin/main", "main"]
 
@@ -67,6 +72,12 @@ DEFERRABLE = ["skills/make-bot-ui/", "automations/benny/"]
 REGULAR_MODES = {"100644", "100755"}
 MODE_NAMES = {"120000": "symlink", "160000": "submodule"}
 
+SKILL_FILE = re.compile(r"skills/[^/]+/SKILL\.md")
+CAPABILITY_SECTION = re.compile(r"^## `([a-z-]+)`$", re.M)
+CAPABILITY_USE = re.compile(r"`([a-z-]+)`\s+capability\b")
+DECLARATION_KEY = "apstack-capabilities:"
+DECLARATION = re.compile(rf"  {DECLARATION_KEY} ([a-z-]+(?: [a-z-]+)*)")
+
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@")
 VENDOR_LINES = re.compile(r"^\d+,\d+$")
 DIGEST = re.compile(r"^[0-9a-f]{12}$")
@@ -74,11 +85,12 @@ COMMIT = re.compile(r"^[0-9a-f]{40}$")
 
 Entry = namedtuple("Entry", "mode blob")
 Hunk = namedtuple("Hunk", "lines digest removed added")
+Declaration = namedtuple("Declaration", "names rest problem")
 
 
-def git(*args, ok_codes=(0,), raw=False):
+def git(*args, ok_codes=(0,), raw=False, stdin=b""):
     """Run git. Output is decoded by hand, because text mode would turn a carriage return into a newline."""
-    proc = subprocess.run(["git", *args], capture_output=True)
+    proc = subprocess.run(["git", *args], capture_output=True, input=stdin)
     if proc.returncode not in ok_codes:
         sys.exit(f"git {' '.join(args)} failed: {proc.stderr.decode('utf-8', 'replace').strip()}")
     if not raw:
@@ -93,6 +105,30 @@ def digest(text):
 def lines_of(text):
     lines = text.split("\n")
     return lines[:-1] if lines and lines[-1] == "" else lines
+
+
+def frontmatter(text):
+    lines = text.split("\n")
+    return lines[1:lines.index("---", 1)] if lines[0] == "---" and "---" in lines[1:] else []
+
+
+def read_declaration(text, vendor_text):
+    """Split the capabilities declaration from the text of a SKILL.md. A malformed one stays in `rest`."""
+    lines = text.split("\n")
+    marked = [i for i, line in enumerate(lines) if line.strip().startswith(DECLARATION_KEY)]
+    if not marked:
+        return Declaration([], text, None)
+    at, front = marked[0], frontmatter(text)
+    vendor_has_metadata = any(line.startswith("metadata:") for line in frontmatter(vendor_text))
+    names = DECLARATION.fullmatch(lines[at])
+    if (names and len(marked) == 1 and at <= len(front) and lines[at - 1] == "metadata:"
+            and [line for line in front if line.startswith("metadata:")] == ["metadata:"]
+            and (vendor_has_metadata or at == len(front))):
+        start = at if vendor_has_metadata else at - 1
+        return Declaration(names[1].split(" "), "\n".join(lines[:start] + lines[at + 1:]), None)
+    form = (f"one line, `  {DECLARATION_KEY} <names>`, directly under the `metadata:` line that vendor has" if vendor_has_metadata
+            else f"the last two lines of the frontmatter, `metadata:` and `  {DECLARATION_KEY} <names>`, with nothing between or after them")
+    return Declaration([], text, f"write the declaration as {form}. Separate the names with one space.")
 
 
 def under(path, prefix):
@@ -178,7 +214,7 @@ class Repo:
     def _patterns(self, path, columns):
         """The rows of a name table, with `pattern` compiled and {skill} standing for any skill name."""
         skills = sorted({p.split("/")[1] for p in {*self.main, *self.vendor}
-                         if re.fullmatch(r"skills/[^/]+/SKILL\.md", p)})
+                         if SKILL_FILE.fullmatch(p)})
         skill = "(?:" + "|".join(map(re.escape, skills)) + ")"
         rows = []
         for row in self._table(path, columns):
@@ -301,6 +337,26 @@ class Repo:
                 found.append(name)
         return found
 
+    def declaration(self, path):
+        """The capabilities declaration of a SKILL.md on main. Any other file has none."""
+        entry, vendor = self.main.get(path), self.vendor.get(self.source(path))
+        text = self.text(entry.blob) if entry else ""
+        if not SKILL_FILE.fullmatch(path):
+            return Declaration([], text, None)
+        return read_declaration(text, self.text(vendor.blob) if vendor else "")
+
+    def capabilities_in_use(self):
+        """Map each skill's SKILL.md path to the capabilities that the skill's scanned core files name."""
+        used = {}
+        for row in self.ledger:
+            entry, parts = self.main.get(row.path), row.path.split("/")
+            if parts[0] != "skills" or len(parts) < 3 or row.status not in SCANNED or self.kind(row.path) != "core":
+                continue
+            if entry and entry.mode in REGULAR_MODES:
+                names = used.setdefault(f"skills/{parts[1]}/SKILL.md", set())
+                names.update(CAPABILITY_USE.findall(self.text(entry.blob)))
+        return used
+
     def hunks(self, old_blob, new_blob):
         diff = git("diff", "-U0", "--no-color", "--no-ext-diff", "--diff-algorithm=myers", old_blob, new_blob).stdout
         found = []
@@ -338,8 +394,29 @@ def check_a(repo):
     return problems
 
 
-def check_b(repo):
+def check_declarations(repo):
     problems = []
+    known = set(CAPABILITY_SECTION.findall(repo.text(repo.main[CAPABILITIES].blob))) if CAPABILITIES in repo.main else set()
+    for path, used in sorted(repo.capabilities_in_use().items()):
+        names, _, problem = repo.declaration(path)
+        if problem:
+            problems.append(f"{path}: {problem}")
+            continue
+        for name in sorted((used | set(names)) - known):
+            problems.append(f"{path}: `{name}` is not a known capability. Use a name that has a `##` section in {CAPABILITIES}.")
+        if names != sorted(set(names)):
+            problems.append(f"{path}: declares names out of order or twice. Write `  {DECLARATION_KEY} {' '.join(sorted(set(names)))}`.")
+        for name in sorted(set(names) & known - used):
+            problems.append(f"{path}: declares `{name}`, but no core file of the skill names it as the `{name}` capability. "
+                            f"Remove it from the declaration, or use that wording where the skill needs it.")
+        for name in sorted(used & known - set(names)):
+            problems.append(f"{path}: the skill names the `{name}` capability, but does not declare it. "
+                            f"Add it to `{DECLARATION_KEY}` in the frontmatter.")
+    return problems
+
+
+def check_b(repo):
+    problems = check_declarations(repo)
     excepted = {(row.path, row.vendor_lines, row.digest): row for row in repo.hunk_exceptions}
     used = set()
     for row in repo.ledger:
@@ -360,8 +437,12 @@ def check_b(repo):
         if mine.blob == theirs.blob:
             problems.append(f"{row.path}: ported but equal to {vendor}. Mark it verbatim.")
             continue
-        hunks = repo.hunks(theirs.blob, mine.blob)
-        if not hunks:
+        rest = repo.declaration(row.path).rest
+        compared = mine.blob
+        if rest != repo.text(mine.blob):
+            compared = git("hash-object", "-w", "--stdin", stdin=rest.encode("utf-8")).stdout.strip()
+        hunks = repo.hunks(theirs.blob, compared)
+        if not hunks and compared != theirs.blob:
             problems.append(f"{row.path}: differs from {vendor}, but git finds no text hunks in it. Check for binary content.")
         for hunk in hunks:
             key = (row.path, hunk.lines, hunk.digest)
