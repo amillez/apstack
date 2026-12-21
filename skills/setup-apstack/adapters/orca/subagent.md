@@ -32,7 +32,7 @@ Write the brief to a file. Its first line becomes the task's title.
 orca orchestration worker-start --environment local --spec-file <brief.md> --worktree current --agent <agent> --model <id> --effort <level> --json
 ```
 
-The receipt holds `dispatchId`, `taskId`, `runId`, and the `model` and `effort` that Orca used. Keep the `dispatchId`. If `model` is not the one you passed, stop the worker and treat the row's model as rejected. Every later command takes it.
+The receipt holds `dispatchId`, `taskId`, `runId`, and the `model` and `effort` that Orca used. Keep the `dispatchId`, because every later command takes it. If `model` is neither the id you passed nor its `resolvedModel`, stop the worker and treat the row's model as rejected.
 
 - **Brief.** It stands alone. Give absolute paths, the limits, and what to report. Orca tells the worker to report in three sentences, so ask for a file when you need more, and have the worker pass its path with `--report-path`.
 - **Folder.** `--worktree current` is this workspace. Agents that edit the same files need their own worktrees, which is the isolated worker's job.
@@ -72,4 +72,4 @@ orca orchestration worker-release --dispatch <dispatch_id>
 
 ## How these commands were checked
 
-Checked on 2026-12-21 with Orca 1.4.316. These ran: `agent installed`, `agent models`, `worker-list`, `worker-show`, `worker-read`, and `skills get`. These were matched against their help output: `worker-start`, `send`, `reply`, `worker-stop`, and `worker-release`.
+Checked on 2026-12-21 with Orca 1.4.316. These ran: `status`, `agent installed`, `agent models`, `worker-list`, `worker-show`, `worker-read`, and `skills get`. These were matched against their help output: `worker-start`, `send`, `reply`, `worker-stop`, and `worker-release`. What a `send` receipt says comes from `orca skills get orchestration`.
