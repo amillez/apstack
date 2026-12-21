@@ -79,3 +79,5 @@ A facts sheet says where your harness keeps transcripts and skills, how the user
 1. The project folder.
 2. The user folder.
 3. The `sheets/` folder of the sibling `setup-apstack` skill.
+
+In the text of a skill, `/<skill>` is the general form. When you tell the user what to type, write the form that your facts sheet gives.

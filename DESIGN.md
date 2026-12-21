@@ -88,7 +88,7 @@ Core text says the same thing the same way in every skill:
 | A tool for a capability, at the first capability a `SKILL.md` names | the same, then `(rules in [config.md](../setup-apstack/references/config.md))` |
 | A model | the `<role>` role, as in "a subagent on the `bug-fix` role" |
 | Another skill, where one skill runs it | read the sibling `<skill>/SKILL.md` and follow it |
-| `/<skill>`, where the text tells the user what to type | `/<skill>`, unchanged, with a row in `port/name-exceptions.tsv` |
+| `/<skill>`, where the text tells the user what to type | `/<skill>`, unchanged. The agent gives the user the form in its facts sheet. A form that check A matches, such as the name in backticks, needs a row in `port/name-exceptions.tsv` |
 | An agent type | the brief at `poteto-agent.md` or `comment-sicko.md`, by path |
 | A transcript path, skill folder, slash-only marker, or app-data path | the one that your harness's facts sheet names |
 | A question, todo, or skill-writing tool | "ask the user", "your task list", or "write a skill" |
