@@ -19,7 +19,7 @@ Checked on 2026-12-21 with Claude Code 2.1.353 on macOS. Each section says how i
 
 - Subagent transcripts are `<session-id>/subagents/agent-<id>.jsonl` in the same project folder. Large tool results are in `<session-id>/tool-results/`.
 - The newest `.jsonl` in the folder is the current session only when no other session runs in the same working folder. Use the id.
-- Read only the current project's folder. The others hold private chats from other projects.
+- A git worktree has its own folder, because its path differs. Read only the folders of the current repository and its worktrees. The others hold private chats from other projects.
 - The line format is internal and changes between versions. Files older than the `cleanupPeriodDays` setting are deleted, 30 days by default.
 
 Source: docs (`sessions`, `claude-directory`, `env-vars`). The paths, the id, and the `subagents` folder were also seen here. The 200-character cut was not tested.
