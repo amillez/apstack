@@ -11,7 +11,7 @@ Start subagents with the tool that your harness gives you. There is nothing to i
 3. If the sheet names no fast field, ignore `fast`. When the row says `yes`, say so once in your reply.
 4. For a read-only agent, use the read-only form that the sheet names. Also write "do not edit files" in the brief, and check `git status` when the agent ends. The sheet says which tools the agent loses.
 5. Name the folder to work in as an absolute path in the brief. The agent starts in the folder of this chat.
-6. Run it in the background when you have other work to do. Wait for it when your next step needs its result.
+6. Run it in the background when you have other work to do. When your next step needs its result, wait the way that the sheet says.
 
 To start several agents at once, make the calls in one message. The sheet gives the limit.
 
@@ -29,7 +29,7 @@ The agent's last message is its report, and it comes back to this chat. Ask for 
 
 Use the tools that the sheet names for each. If the harness cannot resume an agent that has ended, start a new one. Give it the first brief, everything you added later, and the earlier report.
 
-The agents belong to this session. When it ends, they end.
+The agents stop when this session ends. The sheet says whether you can resume them after that. Check what a stopped agent had already done before you go on.
 
 ## Agents that start agents
 

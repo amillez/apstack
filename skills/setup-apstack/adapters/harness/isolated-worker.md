@@ -21,7 +21,7 @@ Run the worker as a subagent of your own harness, in its own git worktree on thi
    git worktree add -b <new-branch> <worktree-root>/<name> <start-commit>
    ```
 
-3. Start a subagent with the brief as its prompt. Pass the model and the effort from the role's row in the fields that the sheet names. For `session`, pass what the sheet says, so that it runs on the model of this chat. If the sheet names no fast field, ignore `fast`, and say so once in your reply when the row says `yes`. Run it in the background when you have other work to do. Wait for it when your next step needs its result.
+3. Start a subagent with the brief as its prompt. Pass the model and the effort from the role's row in the fields that the sheet names. For `session`, pass what the sheet says, so that it runs on the model of this chat. If the sheet names no fast field, ignore `fast`, and say so once in your reply when the row says `yes`. Run it in the background when you have other work to do. When your next step needs its result, wait the way that the sheet says.
 4. The worker sees only the brief. Give the goal, the limits, the worktree's absolute path, and the branch. Tell it to do all of these:
    - Read, write, and run commands only in that folder. Its shell can start in another one, so each command starts with `cd <worktree>` or uses `git -C <worktree>`.
    - Commit, and push the branch if the repository has a remote.
@@ -45,7 +45,7 @@ When the tool cannot run the row's model, or the check shows another model, the 
 - Message, stop, or resume it with the tools that the sheet names. If the harness cannot resume it, start a new subagent in the same worktree with the first brief and the earlier report.
 - The report comes back to this chat as the subagent's last message. Check the branch itself before you trust it.
 
-When the machine or the session dies, the agent and its conversation are gone. Its files and commits stay in the worktree.
+When the machine or the session dies, the worker stops. Its files and commits stay in the worktree, and a command may be half done. Look at them first. The sheet says whether you can resume the worker after that.
 
 ## Clean up
 

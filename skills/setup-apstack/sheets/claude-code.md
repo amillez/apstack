@@ -78,23 +78,24 @@ The tool is `Agent`. Agents run inside this session and share its permission rul
 | A read-only agent | `subagent_type: "Explore"` |
 | The model | `model`, one of the names under Models |
 | The effort | `effort`: `low`, `medium`, `high`, `xhigh`, or `max` |
-| Background | On by default. Pass `run_in_background: false` to wait for the result. |
+| Background | On by default. See Results for how to wait. |
 | Its own worktree | `isolation: "worktree"` |
 
 - **Effort.** The tool's description asks for a reason to set `effort`. The user's role table is that reason. `CLAUDE_CODE_EFFORT_LEVEL` wins over the field when it is set.
 - **Fast.** There is no field for it. `/fast` changes the user's own session.
 - **Read-only.** `Explore` has no `Edit`, `Write`, or `NotebookEdit`, and it cannot start agents. It keeps `Bash` and the MCP tools, so it can still change files. It does not get the user's `CLAUDE.md`.
-- **Results.** A background agent's report arrives as a notification in a later turn. A foreground agent's report is the tool's result.
+- **Results.** A background agent's report arrives as a notification in a later turn. When your next step needs it, end your turn and go on when it arrives. A terminal, VS Code, or desktop session has no other way to wait while fork mode is on, which is the default. `run_in_background: false` waits only in `claude -p`, in the Agent SDK, or in a session started with `CLAUDE_CODE_FORK_SUBAGENT=0`. The report is then the tool's result.
 - **No questions.** A subagent has no `AskUserQuestion`, so it cannot ask the user.
 - **Several at once.** Put the calls in one message. The limit is 64 running agents, or 32 on a machine with 4 GB of memory or less.
-- **Message or resume.** `SendMessage` with the agent's id. It also continues an agent that has finished, with its history. An `Explore` agent can end without an id to resume.
+- **Message or resume.** `SendMessage` with the agent's id. It also continues an agent that has finished, with its history. An `Explore` agent can end without an id to resume, and an agent that the user stopped refuses messages.
+- **After the session ends.** Running agents stop, but their transcripts stay. The user runs `claude --resume <session-id>`, and you message the agent by its id. The id is in the name of its transcript.
 - **Stop.** `TaskStop`. The user sees running agents with `/tasks`, with the model and effort of each.
 - **Agents that start agents.** A `general-purpose` agent can, up to three levels below this chat.
 - **Shell folder.** `cd` does not last between an agent's commands. Give absolute paths.
 - **Worktree start.** `isolation: "worktree"` starts from the remote's default branch, or from the local `HEAD` when there is no remote. It takes no branch name. To start elsewhere, make the first command of the brief `git switch -c <new-branch> <start-commit>`.
 - **Worktree place and cleanup.** The worktree is under `.claude/worktrees/` in the repository. Claude Code can remove one with no changes. One with changes or new commits stays. Remove it with `git worktree remove`. If git says that it is locked, run `git worktree unlock` first.
 
-Source: the `Agent` tool's own schema here for the fields and their values. Docs (`sub-agents`, `worktrees`, `tools-reference`) for the rest. No `isolation: "worktree"` agent was started to check it.
+Source: the `Agent` tool's own schema here for the fields and their values. Docs (`sub-agents`, `worktrees`, `tools-reference`) for the rest. `claude --help` for `--resume`. No agent was resumed after a restart to check it. No `isolation: "worktree"` agent was started to check it.
 
 ## Models
 
