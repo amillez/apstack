@@ -51,14 +51,14 @@ Every worker runs in the background. End your turn. Orca wakes this chat with th
 orca orchestration worker-list
 orca orchestration worker-show --dispatch <dispatch_id>
 orca orchestration worker-read --dispatch <dispatch_id>
-orca orchestration send --to dispatch:<dispatch_id> --subject '<title>' --body-file <message.md>
+orca orchestration send --to dispatch:<dispatch_id> --type handoff --subject '<title>' --body-file <message.md>
 orca orchestration reply --id <message_id> --body-file <answer.md>
 orca orchestration worker-stop --dispatch <dispatch_id>
 ```
 
 - `worker-show` prints the model and effort the worker runs on, and `waitingOnHuman` when it can tell.
-- `send` reaches a busy worker when its turn ends. Add `--interrupt` to stop that turn first.
-- `send` also resumes a worker that has finished or closed, with its conversation.
+- `--type handoff` asks the worker to act. `send` reaches a busy worker when its turn ends. Add `--interrupt` to stop that turn first.
+- `send` can also give new work to a worker that has finished or closed. The receipt says what happened: `follow_up` and `reopened` keep its conversation, and `started_fresh` is a new agent with the earlier context. If `send` refuses, no agent has the work. Start a new worker with `--worktree current`, and give it the first brief, everything you added later, and the earlier report.
 - `reply` answers a question that a worker sent you.
 - `worker-stop` exits 1 with `stop_unknown` when it could not prove that the agent stopped. Read `worker-show` before you try again.
 

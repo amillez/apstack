@@ -19,7 +19,7 @@ orca host list --json
 orca project setups --environment <server-id> --json
 ```
 
-`orca repo list` must show the repository on this machine. If it does not, ask the user before you run `orca repo add --path <absolute-path>`.
+The repository must be in the list of the machine that runs the worker. If `orca repo list` lacks it on this machine, ask the user before you run `orca repo add --path <absolute-path>`.
 
 ## Choose the agent and the model
 
@@ -49,13 +49,15 @@ orca agent models --agent <agent> --json
    orca orchestration worker-start --environment local --spec-file <brief.md> --worktree new-child --name <short-name> --base-branch <ref> --agent <agent> --model <id> --effort <level> --json
    ```
 
+   Without `--repo`, Orca uses the project of this chat. Add `--repo id:<id>`, with the `id` from `orca repo list --json`, when the worker's repository is another one or when this workspace is a folder that holds several.
+
    On a paired server, with the `repoId` that `orca project setups` printed for it:
 
    ```sh
    orca orchestration worker-start --on <server> --repo id:<repoId> --spec-file <brief.md> --worktree new-child --name <short-name> --base-branch <ref> --agent <agent> --model <id> --effort <level> --json
    ```
 
-The receipt holds `dispatchId`, `taskId`, `runId`, the `workspace` that Orca created, and the `model` and `effort` that it used. Keep the `dispatchId` and the workspace. If `model` is not the one you passed, stop the worker and treat the row's model as rejected. Orca names the new branch from `--name` and may add the user's prefix, so take the branch from the worker's report or from `orca worktree show --worktree id:<workspace> --json`.
+The receipt holds `dispatchId`, `taskId`, `runId`, the `workspace` that Orca created, and the `model` and `effort` that it used. Keep the `dispatchId` and the workspace. If `model` is not the one you passed, stop the worker and treat the row's model as rejected. Orca names the new branch from `--name` and may add the user's prefix, so take the branch from the worker's report or from `orca worktree show --worktree id:<workspace> --json`. For a server, add `--environment <server-id>`.
 
 The project's Orca setup script runs in a new worktree unless the project turns it off. Pass `--setup skip` to leave it out.
 
@@ -77,14 +79,14 @@ Check the branch itself before you trust the report.
 orca orchestration worker-list --include-remote
 orca orchestration worker-show --dispatch <dispatch_id>
 orca orchestration worker-read --dispatch <dispatch_id>
-orca orchestration send --to dispatch:<dispatch_id> --subject '<title>' --body-file <message.md>
+orca orchestration send --to dispatch:<dispatch_id> --type handoff --subject '<title>' --body-file <message.md>
 orca orchestration reply --id <message_id> --body-file <answer.md>
 orca orchestration worker-stop --dispatch <dispatch_id>
 ```
 
 - `worker-show` prints the model and effort the worker runs on, and `waitingOnHuman` when it can tell.
-- `send` reaches a busy worker when its turn ends. Add `--interrupt` to stop that turn first.
-- `send` also resumes a worker that has finished or closed, with its conversation and in its worktree.
+- `--type handoff` asks the worker to act. `send` reaches a busy worker when its turn ends. Add `--interrupt` to stop that turn first.
+- `send` can also give new work to a worker that has finished or closed. The receipt says what happened: `follow_up` and `reopened` keep its conversation, and `started_fresh` is a new agent with the earlier context. If `send` refuses, no agent has the work. Start a new worker with `--worktree id:<workspace>` and no `--name`, `--repo`, or `--base-branch`, and give it the first brief, everything you added later, and the earlier report.
 - `reply` answers a question that a worker sent you.
 - `worker-stop` exits 1 with `stop_unknown` when it could not prove that the agent stopped. Read `worker-show` before you try again. It never deletes the worktree.
 
