@@ -58,7 +58,7 @@ orca agent models --agent <agent> --json
    orca orchestration worker-start --on <server> --repo id:<repoId> --spec-file <brief.md> --worktree new-child --name <short-name> --base-branch <ref> --agent <agent> --model <id> --effort <level> --json
    ```
 
-The receipt holds `dispatchId`, `taskId`, `runId`, the `workspace` that Orca created, and the `model` and `effort` that it used. Keep the `dispatchId` and the workspace. If `model` is neither the id you passed nor its `resolvedModel`, stop the worker and treat the row's model as rejected. Orca names the new branch from `--name` and may add the user's prefix, so take the branch from the worker's report or from `orca worktree show --worktree id:<workspace> --json`. For a server, add `--environment <server-id>`.
+The receipt holds `dispatchId`, `taskId`, `runId`, the `workspace` that Orca created, and the `model` and `effort` that it used. Keep the `dispatchId` and the workspace. If `model` is neither the id you passed nor its `resolvedModel`, stop the worker and treat the row's model as rejected. If `effort` is not the one you passed, say so in your reply. Orca names the new branch from `--name` and may add the user's prefix, so take the branch from the worker's report or from `orca worktree show --worktree id:<workspace> --json`. For a server, add `--environment <server-id>`.
 
 The project's Orca setup script runs in a new worktree unless the project turns it off. Pass `--setup skip` to leave it out.
 

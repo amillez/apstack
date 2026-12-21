@@ -26,7 +26,7 @@ Start an agent that works for this one and reports back.
 - How to pass each field above, and which fields the tool lacks.
 - How to start several agents at once, and the limit.
 - What read-only blocks, and which tools the agent loses with it.
-- How to list the available models and the effort levels of each, and how to check which model an agent ran on.
+- How to list the available models and the effort levels of each, and how to check which model and effort an agent ran on.
 - How to wait for a result when the tool runs agents only in the background.
 - How to check on, message, and stop a running agent.
 - How to resume an agent that has ended, or that the tool cannot.

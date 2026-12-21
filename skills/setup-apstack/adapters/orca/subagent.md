@@ -32,7 +32,7 @@ Write the brief to a file. Its first line becomes the task's title.
 orca orchestration worker-start --environment local --spec-file <brief.md> --worktree current --agent <agent> --model <id> --effort <level> --json
 ```
 
-The receipt holds `dispatchId`, `taskId`, `runId`, and the `model` and `effort` that Orca used. Keep the `dispatchId`, because every later command takes it. If `model` is neither the id you passed nor its `resolvedModel`, stop the worker and treat the row's model as rejected.
+The receipt holds `dispatchId`, `taskId`, `runId`, and the `model` and `effort` that Orca used. Keep the `dispatchId`, because every later command takes it. If `model` is neither the id you passed nor its `resolvedModel`, stop the worker and treat the row's model as rejected. If `effort` is not the one you passed, say so in your reply.
 
 - **Brief.** It stands alone. Give absolute paths, the limits, and what to report. Orca tells the worker to report in three sentences, so ask for a file when you need more, and have the worker pass its path with `--report-path`.
 - **Folder.** `--worktree current` is this workspace. Agents that edit the same files need their own worktrees, which is the isolated worker's job.

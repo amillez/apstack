@@ -46,7 +46,7 @@ Every value in an existing `models.md` is the user's choice and stays, including
 
 ### 4. Validate
 
-Check the final rows, after the user's last change. Every real slug written must be in the detected set of an adapter, with that effort level, and at `xhigh` or below. A slug with no levels takes an empty effort. Set each row's vendor from its final slug. When only one of `subagent.md` and `isolated-worker.md` can run a row, tell the user that the other will reject it. `session` always passes. If a row fails, stop and ask again.
+Check the final rows, after the user's last change. Every real slug written must be in the detected set of an adapter, with that effort level, and at `xhigh` or below. A slug with no levels takes an empty effort. Set each row's vendor from its final slug. When only one of `subagent.md` and `isolated-worker.md` can run a row, tell the user that the other will reject it. `session` always passes. Look for each override that your harness's facts sheet names. When one keeps a row from running as written, a `session` row included, tell the user which row and which override. If a row fails, stop and ask again.
 
 ### 5. Write the role table
 

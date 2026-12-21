@@ -20,9 +20,9 @@ To start several agents at once, make the calls in one message. The sheet gives 
 
 ## Models
 
-The sheet lists the names that the tool takes, their effort levels, and how to check which model ran. The tool starts no other vendor's agent.
+The sheet lists the names that the tool takes, their effort levels, and how to check which model and effort ran, and which settings override yours. The tool starts no other vendor's agent.
 
-When the tool cannot run the row's model, or the check shows another model, the row's model is rejected. Do not pick another one here. Follow the fallback rule of the skill you are running. If it has none, report the rejected model and stop. An agent that runs on `session` after a rejection never counts as the judge from another vendor.
+When the tool cannot run the row's model, or the check shows another model, the row's model is rejected. Do not pick another one here. Follow the fallback rule of the skill you are running. If it has none, report the rejected model and stop. An agent that runs on `session` after a rejection never counts as the judge from another vendor. When the check shows another effort, say so in your reply.
 
 ## Results
 
