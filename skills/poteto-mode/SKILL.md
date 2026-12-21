@@ -10,7 +10,7 @@ metadata:
 
 # Poteto mode
 
-Run the start check before anything below, and before you open a playbook or read the project. Your first command is `grep -m1 apstack-capabilities: <this file>; ls ~/.config/apstack .apstack`, run on its own from the project root. A capability on that list with no file in either folder is missing. The user chooses the tool behind each capability (rules in [config.md](../setup-apstack/references/config.md)). Read those rules next, and ask the user about every missing file before any other work.
+Run the start check before anything below, and before you open a playbook or read the project. Your first command is `grep -m1 '^  apstack-capabilities:' <this file>; ls ~/.config/apstack .apstack`, run on its own from the project root. A capability on that list with no file in either folder is missing. The user chooses the tool behind each capability (rules in [config.md](../setup-apstack/references/config.md)). Read those rules next, and ask the user about every missing file before any other work.
 
 Bundled skills live at `../<name>/SKILL.md` from this file, so put this file's absolute path in every prompt that hands an agent the brief at `poteto-agent.md`. When a rule names a skill in bold, read the sibling `<name>/SKILL.md` and follow it. For a principle, take the folder name from the Principles section instead.
 
