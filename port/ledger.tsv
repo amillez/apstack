@@ -71,6 +71,7 @@ skills/poteto-help/SKILL.md	unported
 skills/poteto-help/references/prompting.md	unported	
 skills/poteto-help/references/recipes.md	unported	
 skills/poteto-mode/SKILL.md	ported	
+skills/poteto-mode/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/poteto-mode/playbooks/authoring-a-skill.md	ported	
 skills/poteto-mode/playbooks/autonomous-run.md	ported	
 skills/poteto-mode/playbooks/autopilot-full.md	ported	
