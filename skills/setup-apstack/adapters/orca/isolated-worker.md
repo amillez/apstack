@@ -1,6 +1,7 @@
 # Isolated worker through Orca
 
-Status: unproven.
+Ran a real task on 2026-12-21, from a Claude Code terminal: one `claude` worker on this machine that wrote code in a new worktree, reported back, and was released and removed.
+Not run yet: a paired server, a read-only worker, several workers at once, a rejected model, a `session` row, any model but Opus, `send`, `reply`, and `worker-stop`.
 
 Start the worker as an Orca worker in a git worktree that Orca creates, on this machine or on a paired server. A worker is a full session of an agent CLI, so it can run another vendor's model. Commands are from Orca 1.4.316. If yours is different, read `orca skills get orchestration --full` and `orca orchestration <verb> --help` first.
 
