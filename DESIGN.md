@@ -76,7 +76,7 @@ The `statechart` skill gets two narrow exemptions when it is ported:
 
 ### Model rules become role rules
 
-A rule written for one model becomes a rule for a role. Role labels are upstream's own, plus `escalation`, which runs only when the user names it or after two failed runs of the same brief on the role's own row. A role set to `session`, or with no row, runs on the model of the chat that starts the agent. Effort is free text that apstack passes through unchanged.
+A rule written for one model becomes a rule for a role. Role labels are upstream's own, plus `escalation`, which runs only when the user names it or after two failed runs of the same brief on the role's own row. A role set to `session`, or with no row, runs on the model of the chat that starts the agent. A panel role with no row keeps the number of seats that the skill asks for. `session` never judges. Effort is free text that apstack passes through unchanged.
 
 ### Fixed wording
 
