@@ -1,0 +1,136 @@
+# Claude Code facts sheet
+
+Status: unproven.
+
+Checked on 2026-12-21 with Claude Code 2.1.353 on macOS. Each section says how its facts were checked. "Docs" means the pages at `https://code.claude.com/docs/en/`. "Here" means that an agent saw it in a session of that version.
+
+`~/.claude` is the default home for everything below. When `CLAUDE_CONFIG_DIR` is set, use that folder instead.
+
+## Transcripts
+
+- A session's transcript is `~/.claude/projects/<project>/<session-id>.jsonl`, one JSON object per line.
+- `<project>` is the absolute path of the working folder, with every character that is not a letter or a digit changed to `-`. So `/home/you/my.app` is `-home-you-my-app`. A name over 200 characters is cut there and gets a hash at the end.
+- The current session's id is in `$CLAUDE_CODE_SESSION_ID` in every shell command you run. Find the file with:
+
+  ```sh
+  ls ~/.claude/projects/*/"$CLAUDE_CODE_SESSION_ID".jsonl
+  ```
+
+- Subagent transcripts are `<session-id>/subagents/agent-<id>.jsonl` in the same project folder. Large tool results are in `<session-id>/tool-results/`.
+- The newest `.jsonl` in the folder is the current session only when no other session runs in the same working folder. Use the id.
+- Read only the current project's folder. The others hold private chats from other projects.
+- The line format is internal and changes between versions. Files older than the `cleanupPeriodDays` setting are deleted, 30 days by default.
+
+Source: docs (`sessions`, `claude-directory`, `env-vars`). The paths, the id, and the `subagents` folder were also seen here. The 200-character cut was not tested.
+
+## Skill folders
+
+| Scope | Folder |
+| --- | --- |
+| User | `~/.claude/skills/<name>/SKILL.md` |
+| Project | `.claude/skills/<name>/SKILL.md`, in the working folder or a folder above it in the repository |
+| Plugin | `<plugin>/skills/<name>/SKILL.md` |
+
+- When the same name is in both the user and the project folder, the user copy runs. An organization's managed copy wins over both. A plugin skill never clashes, because its name starts with the plugin's name.
+- To read a sibling skill, use the folder of the copy that is running. When a skill starts, Claude Code prints it as `Base directory for this skill: <path>`.
+- A skill folder can be a symlink.
+- The docs name no `.agents/skills` folder. A skill that is only there does not load, as far as the docs say. This was not tested.
+
+Source: docs (`skills`). The base directory line was seen here.
+
+## Slash-only skills
+
+- `disable-model-invocation: true` in the frontmatter marks a skill as slash-only. You do not see such a skill in your skill list, and the `Skill` tool refuses it unless the user's message holds its slash command.
+- To follow one from another skill, read its `SKILL.md` as a file.
+
+Source: docs (`skills`). The missing list entry was seen here.
+
+## How the user types a skill's name
+
+- `/<name>` for a skill in a user or project folder, and `/<plugin>:<name>` for a plugin skill. Use that form when you tell the user what to type. Text after the name is the skill's input.
+- A skill that runs this way arrives without its frontmatter. You get the base directory line and the body only. Read the `SKILL.md` on disk when you need a frontmatter field.
+
+Source: docs (`skills`). The missing frontmatter was seen here, in the transcripts of four test skills.
+
+## App data
+
+- `~/.claude/projects/` is usually the largest folder. It holds the transcripts, and also the user's saved memory in `<project>/memory/`.
+- `~/.claude/file-history/`, `~/.claude/debug/`, and `~/.claude/paste-cache/` hold leftovers of past sessions. Claude Code deletes old files in all of these on its own, after `cleanupPeriodDays`.
+- Temporary files are in `/private/tmp/claude-<uid>/` on macOS and `/tmp/claude-<uid>/` on Linux.
+- To clear one project, show the user the plan first, then run the command without `--dry-run`:
+
+  ```sh
+  claude purge <project-path> --dry-run
+  ```
+
+  It deletes that project's transcripts and memory. Its past sessions can then no longer be resumed.
+
+Source: docs (`claude-directory`). `claude purge --help` ran here. No purge ran.
+
+## Subagents
+
+The tool is `Agent`. Agents run inside this session and share its permission rules.
+
+| To set | Field |
+| --- | --- |
+| The brief | `prompt`, with a short `description` |
+| An agent that can write | `subagent_type: "general-purpose"` |
+| A read-only agent | `subagent_type: "Explore"` |
+| The model | `model`, one of the names under Models. Leave it out for `session`. |
+| The effort | `effort`: `low`, `medium`, `high`, `xhigh`, or `max` |
+| Background | On by default. Pass `run_in_background: false` to wait for the result. |
+| Its own worktree | `isolation: "worktree"` |
+
+- **Effort.** The tool's description asks for a reason to set `effort`. The user's role table is that reason.
+- **Fast.** There is no field for it. `/fast` changes the user's own session.
+- **Read-only.** `Explore` has no `Edit`, `Write`, or `NotebookEdit`, and it cannot start agents. It keeps `Bash` and the MCP tools, so it can still change files. It does not get the user's `CLAUDE.md`. When this chat runs on Fable and you leave the model out, `Explore` can run on Opus. For a read-only agent on `session`, pass the model.
+- **Results.** A background agent's report arrives as a notification in a later turn. A foreground agent's report is the tool's result.
+- **No questions.** A subagent has no `AskUserQuestion`, so it cannot ask the user.
+- **Several at once.** Put the calls in one message. The limit is 64 running agents, or 32 on a machine with 4 GB of memory or less.
+- **Message or resume.** `SendMessage` with the agent's id. It also continues an agent that has finished, with its history. An `Explore` agent can end without an id to resume.
+- **Stop.** `TaskStop`. The user sees running agents with `/tasks`, with the model and effort of each.
+- **Agents that start agents.** A `general-purpose` agent can, up to three levels below this chat.
+- **Shell folder.** `cd` does not last between an agent's commands. Give absolute paths.
+- **Worktree start.** `isolation: "worktree"` starts from the remote's default branch, or from the local `HEAD` when there is no remote. It takes no branch name. To start elsewhere, make the first command of the brief `git switch -c <new-branch> <start-commit>`.
+- **Worktree place and cleanup.** The worktree is under `.claude/worktrees/` in the repository. Claude Code can remove one with no changes. One with changes or new commits stays. Remove it with `git worktree remove`. If git says that it is locked, run `git worktree unlock` first.
+
+Source: the `Agent` tool's own schema here for the fields and their values. Docs (`sub-agents`, `worktrees`, `tools-reference`) for the rest. No `isolation: "worktree"` agent was started to check it.
+
+## Models
+
+| `model` value | Vendor | Effort levels |
+| --- | --- | --- |
+| `opus` | anthropic | `low`, `medium`, `high`, `xhigh`, `max` |
+| `fable` | anthropic | `low`, `medium`, `high`, `xhigh`, `max` |
+| `sonnet` | anthropic | `low`, `medium`, `high`, `xhigh`, `max` |
+| `haiku` | anthropic | `low`, `medium`, `high`, `xhigh`, `max` |
+
+- The field takes only these four names. Each one means one version of that family, the newest one by default. On 2026-12-21 they were Opus 5.5, Fable 5.2, Sonnet 5.5, and Haiku 5.5.
+- When a row holds a full id, such as `claude-opus-5-5`, pass its family name, `opus`. When the id is an older version than the name stands for, the tool cannot run it.
+- The user's plan or organization can block a model or cap its effort.
+
+Source: the `Agent` tool's schema here, and docs (`model-config`). The version that `fable` stands for comes from the docs and was not checked in a run.
+
+## Suggested role table
+
+These are the defaults at the `large` budget.
+
+| role | model | effort | vendor | fast |
+| --- | --- | --- | --- | --- |
+| feature, refactoring | opus | xhigh | anthropic | no |
+| bug-fix | opus | xhigh | anthropic | no |
+| perf-issue | opus | xhigh | anthropic | no |
+| hillclimb | opus | xhigh | anthropic | no |
+| judgment and prose | opus | xhigh | anthropic | no |
+| arena runners | fable | high | anthropic | no |
+| arena runners | opus | high | anthropic | no |
+| arena runners | session | | | no |
+| arena cross-judge pool | opus | high | anthropic | no |
+| arena cross-judge pool | session | | | no |
+| swarm workers | opus | high | anthropic | no |
+| interrogate reviewers | fable | high | anthropic | no |
+| interrogate reviewers | opus | high | anthropic | no |
+| interrogate reviewers | session | | | no |
+| escalation | fable | high | anthropic | no |
+
+The `session` rows are the seats that upstream gives to another vendor's model. Claude Code's own subagents run only Anthropic models. When the user's `subagent.md` can start another vendor's model, suggest that model at `xhigh` for those seats. Without one, no judge in the pool comes from another vendor.
