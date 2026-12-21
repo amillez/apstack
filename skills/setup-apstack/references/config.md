@@ -18,6 +18,8 @@ apstack names no tool. The user's choice of tools, models, and paths lives in a 
 
 ## Before the first step
 
+`setup-apstack` writes these files, so it skips this check. It sets up `subagent.md` and `isolated-worker.md` first, then lists the models through them.
+
 1. Open the skill's own `SKILL.md` on disk and read `apstack-capabilities` in its frontmatter. That is the list of capabilities the skill uses. Your harness may have left the frontmatter out of the text it gave you.
 2. List both folders once. Check that each capability on the list has a file.
 3. Apply the next section to the files that are missing.

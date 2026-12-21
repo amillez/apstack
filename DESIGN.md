@@ -102,11 +102,11 @@ Core text says the same thing the same way in every skill:
 - [`config.md`](skills/setup-apstack/references/config.md) holds the rules that every skill run follows. This section states only what they must achieve.
 - `models.md` is the role table. Its columns are role, model, effort, vendor, and fast.
 - Each other value has its own file: `reviewer-bots.md`, `worktree-root.md`, and `cleanup-commands.md`. A user's facts sheets are in `sheets/<harness>.md`.
-- To build `models.md`, setup asks upstream's budget question. It lists the models through the worker adapter where the tool can, and asks the user otherwise. Then it proposes the table. Setup suggests fast off.
+- To build `models.md`, setup asks upstream's budget question. It sets up the two worker capabilities first, because it lists the models through their adapters. Where the tools cannot list them, it asks the user. Then it proposes the table. Setup suggests fast off.
 - Each capability has one file, copied from a shipped adapter or written by setup.
 - A missing file means ask the user, in one question for every missing file. An agent with nobody to ask treats it as "none" and reports that.
 - A file that says "none" means skip an optional step with one line. On a required step, it means stop and offer to configure the capability.
-- Each skill lists the capabilities it uses in the last two lines of its frontmatter, as `metadata:` and `  apstack-capabilities: forge subagent`. Before the skill starts, it checks them with one listing of the user and project folders. Some harnesses leave frontmatter out of what they show the agent, so the body of the `SKILL.md` links to `config.md`, which tells the agent to read the list from the file on disk.
+- Each skill lists the capabilities it uses in the last two lines of its frontmatter, as `metadata:` and `  apstack-capabilities: forge subagent`. Before the skill starts, it checks them with one listing of the user and project folders. `setup-apstack` writes these files, so it skips the check. Some harnesses leave frontmatter out of what they show the agent, so the body of the `SKILL.md` links to `config.md`, which tells the agent to read the list from the file on disk.
 - A skill that uses only a value file or a facts sheet has no declaration, and its `SKILL.md` links to `config.md` too. The link stands at the first capability the `SKILL.md` names. When it names none, the port chooses the place. Check B requires the link only of a skill with a declaration.
 
 ## Install
