@@ -43,7 +43,7 @@ If a start fails, do only what the receipt's `next` says. If it names a `failedS
 
 ## Get the result
 
-Every worker runs in the background. End your turn. Orca wakes this chat with the worker's `worker_done` message, which holds the outcome, a summary, and the report's path. Do not poll. To wait for a result, end your turn as well.
+Every worker runs in the background. End your turn, also when your next step needs the result. Orca wakes this chat when the worker reports. In a terminal, the wake is only a pointer: it names an `orca orchestration check` command. Run that command as it is given. It prints the `worker_done` message, which holds the outcome, a summary, and the report's path. In an Orca chat, the whole message arrives instead. Do not run `check` before the wake, because it takes the message that Orca would wake you for.
 
 ## Check on, message, and stop
 
@@ -72,4 +72,4 @@ orca orchestration worker-release --dispatch <dispatch_id>
 
 ## How these commands were checked
 
-Checked on 2026-12-21 with Orca 1.4.316. These ran: `status`, `agent installed`, `agent models`, `worker-list`, `worker-show`, `worker-read`, and `skills get`. These were matched against their help output: `worker-start`, `send`, `reply`, `worker-stop`, and `worker-release`. What a `send` receipt says comes from `orca skills get orchestration`.
+Checked on 2026-12-21 with Orca 1.4.316. These ran: `status`, `agent installed`, `agent models`, `check`, `worker-list`, `worker-show`, `worker-read`, `worker-release`, and `skills get`. `worker-start` ran with a new worktree, not with `--worktree current`. These were matched against their help output: `send`, `reply`, and `worker-stop`. What a `send` receipt says, and how a message arrives in an Orca chat, comes from `orca skills get orchestration`.
