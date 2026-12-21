@@ -40,7 +40,7 @@ orca agent models --agent <agent> --json
 ## Start a worker
 
 1. Make the start commit reachable. A worker on this machine can start from any local branch or commit. A worker on a server needs it pushed. Uncommitted changes never come along.
-2. Write the brief to a file. Its first line becomes the task's title. Tell the worker to commit, to push its branch if the repository has a remote, and to report the branch, the last commit, and what it ran. Orca tells the worker to report in three sentences, so ask for a file when you need more, and have the worker pass its path with `--report-path`.
+2. Write the brief to a file. Its first line becomes the task's title. Tell a worker that may write to commit, to push its branch if the repository has a remote, and to report the branch, the last commit, and what it ran. Tell a read-only worker to change no files, branches, or remotes. Orca tells the worker to report in three sentences, so ask for a file when you need more, and have the worker pass its path with `--report-path`.
 3. Start it. `--base-branch` takes the branch or ref to start from, such as `origin/<branch>`. Without it, Orca uses the repository's default base.
 
    On this machine:
@@ -59,7 +59,7 @@ The receipt holds `dispatchId`, `taskId`, `runId`, the `workspace` that Orca cre
 
 The project's Orca setup script runs in a new worktree unless the project turns it off. Pass `--setup skip` to leave it out.
 
-Orca has no read-only flag. For a read-only worker, write "do not edit files" in the brief, and check `git status` in its worktree when it ends. It keeps all its tools.
+Orca has no read-only flag, so a read-only worker keeps all its tools. When it ends, check in its worktree that `git status --short` prints nothing and that `git rev-parse HEAD` is still the start commit. For a server, have the worker report both.
 
 To start several workers, use up to about four at once, then more as those return. Each start waits until its agent is ready, so run them from one shell command, each with `&` and its own output file. `orca skills get orchestration --reference references/parallel-start.md` has the form.
 

@@ -24,14 +24,22 @@ Run the worker as a subagent of your own harness, in its own git worktree on thi
 3. Start a subagent with the brief as its prompt. Pass the model and the effort from the role's row in the fields that the sheet names. For `session`, pass what the sheet says, so that it runs on the model of this chat. If the sheet names no fast field, ignore `fast`, and say so once in your reply when the row says `yes`. Run it in the background when you have other work to do. When your next step needs its result, wait the way that the sheet says.
 4. The worker sees only the brief. Give the goal, the limits, the worktree's absolute path, and the branch. Tell it to do all of these:
    - Read, write, and run commands only in that folder. Its shell can start in another one, so each command starts with `cd <worktree>` or uses `git -C <worktree>`.
-   - Commit, and push the branch if the repository has a remote.
-   - Report the branch, the last commit, and what it ran.
+   - Report what it ran.
+   - If it may write, commit, push the branch if the repository has a remote, and report the branch and the last commit.
+   - If it is read-only, change no files, branches, or remotes.
 
-For a read-only worker, use the read-only form that the sheet names, write "do not edit files" in the brief, and check `git -C <worktree> status` when it ends. The sheet says which tools it loses.
+For a read-only worker, also use the read-only form that the sheet names. The sheet says which tools it loses. When it ends, check that `git -C <worktree> status --short` prints nothing and that `git -C <worktree> rev-parse HEAD` is still the start commit.
 
 To start several workers, give each one its own worktree and branch, and start them in one message. The sheet gives the limit. It also says whether a worker can start agents of its own.
 
-Your harness may block writes outside the project folder, and its sheet may name a worktree option of its own. Then use that option in place of step 2, and do what the sheet says to start from the right commit.
+## Use the harness's own worktree option
+
+Use it when your harness blocks writes outside the project folder and its sheet names such an option. The harness makes the worktree when the worker starts, so you do not know the folder or the branch in advance. Skip step 2, and leave both out of the brief. Tell the worker to do these instead:
+
+- Work in the folder it starts in. Move to the start commit first, the way that the sheet says, and check it with `git rev-parse HEAD`.
+- Report the folder from `git rev-parse --show-toplevel`, the branch, the last commit, and the output of `git status --short`.
+
+The harness may delete a worktree with no changes when the worker ends. Then the report is all you can check, there is nothing to clean up, and the next task needs a new worker.
 
 ## Models
 

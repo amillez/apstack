@@ -36,7 +36,7 @@ The receipt holds `dispatchId`, `taskId`, `runId`, and the `model` and `effort` 
 
 - **Brief.** It stands alone. Give absolute paths, the limits, and what to report. Orca tells the worker to report in three sentences, so ask for a file when you need more, and have the worker pass its path with `--report-path`.
 - **Folder.** `--worktree current` is this workspace. Agents that edit the same files need their own worktrees, which is the isolated worker's job.
-- **Read-only.** Orca has no such flag. Write "do not edit files" in the brief, and check `git status` when the agent ends. The agent keeps all its tools.
+- **Read-only.** Orca has no such flag. Write "change no files, branches, or remotes" in the brief, and check `git status` when the agent ends. The agent keeps all its tools.
 - **Several at once.** Start up to about four, then more as those return. Each start waits until its agent is ready, so run them from one shell command, each with `&` and its own output file. `orca skills get orchestration --reference references/parallel-start.md` has the form.
 
 If a start fails, do only what the receipt's `next` says. If it names a `failedStage`, read `orca skills get orchestration --reference references/recovery-and-cleanup.md`. Do not run the start again on your own.

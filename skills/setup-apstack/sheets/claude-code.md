@@ -92,8 +92,8 @@ The tool is `Agent`. Agents run inside this session and share its permission rul
 - **Stop.** `TaskStop`. The user sees running agents with `/tasks`, with the model and effort of each.
 - **Agents that start agents.** A `general-purpose` agent can, up to three levels below this chat.
 - **Shell folder.** `cd` does not last between an agent's commands. Give absolute paths.
-- **Worktree start.** `isolation: "worktree"` starts from the remote's default branch, or from the local `HEAD` when there is no remote. It takes no branch name. To start elsewhere, make the first command of the brief `git switch -c <new-branch> <start-commit>`.
-- **Worktree place and cleanup.** The worktree is under `.claude/worktrees/` in the repository. Claude Code can remove one with no changes. One with changes or new commits stays. Remove it with `git worktree remove`. If git says that it is locked, run `git worktree unlock` first.
+- **Worktree start.** `isolation: "worktree"` starts from the remote's default branch, or from the local `HEAD` when there is no remote. It takes no branch name. To start elsewhere, make the first command of the brief `git switch -c <new-branch> <start-commit>`, or `git switch --detach <start-commit>` for a read-only agent.
+- **Worktree place and cleanup.** The worktree is under `.claude/worktrees/` in the repository. Claude Code can remove one with no changes as soon as its agent ends. One with changes or new commits stays. Remove it with `git worktree remove`. If git says that it is locked, run `git worktree unlock` first.
 
 Source: the `Agent` tool's own schema here for the fields and their values. Docs (`sub-agents`, `worktrees`, `tools-reference`) for the rest. `claude --help` for `--resume`. No agent was resumed after a restart to check it. No `isolation: "worktree"` agent was started to check it.
 

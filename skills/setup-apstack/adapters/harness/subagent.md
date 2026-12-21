@@ -9,7 +9,7 @@ Start subagents with the tool that your harness gives you. There is nothing to i
 1. Write the brief as the prompt. The agent sees only the brief, so give the goal, absolute paths, the limits, and what to report.
 2. Pass the model and the effort from the role's row in the fields that the sheet names. For `session`, pass what the sheet says, so that it runs on the model of this chat.
 3. If the sheet names no fast field, ignore `fast`. When the row says `yes`, say so once in your reply.
-4. For a read-only agent, use the read-only form that the sheet names. Also write "do not edit files" in the brief, and check `git status` when the agent ends. The sheet says which tools the agent loses.
+4. For a read-only agent, use the read-only form that the sheet names. Also write "change no files, branches, or remotes" in the brief, and check `git status` when the agent ends. The sheet says which tools the agent loses.
 5. Name the folder to work in as an absolute path in the brief. The agent starts in the folder of this chat.
 6. Run it in the background when you have other work to do. When your next step needs its result, wait the way that the sheet says.
 
