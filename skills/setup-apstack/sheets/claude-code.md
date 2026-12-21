@@ -30,8 +30,13 @@ Source: docs (`sessions`, `claude-directory`, `env-vars`). The paths, the id, an
 | User | `~/.claude/skills/<name>/SKILL.md` |
 | Project | `.claude/skills/<name>/SKILL.md`, in the working folder or a folder above it in the repository |
 | Plugin | `<plugin>/skills/<name>/SKILL.md` |
+| Organization | `.claude/skills/<name>/SKILL.md` in the managed settings folder |
+| Subfolder | `<subfolder>/.claude/skills/<name>/SKILL.md`. It loads once you work on files there. |
+| Added folder | `.claude/skills/<name>/SKILL.md` in a folder given with `--add-dir`. It loads only in that session. |
+| claude.ai account | `~/.claude/skills/synced/`. A later sync can overwrite it. |
 
 - When the same name is in both the user and the project folder, the user copy runs. An organization's managed copy wins over both. A plugin skill never clashes, because its name starts with the plugin's name.
+- Your skill list shows what this session loaded, except slash-only skills. In a file that later sessions read, name a skill by its absolute path, and prefer one from a user or project folder.
 - To read a sibling skill, use the folder of the copy that is running. When a skill starts, Claude Code prints it as `Base directory for this skill: <path>`.
 - A skill folder can be a symlink.
 - The docs name no `.agents/skills` folder. A skill that is only there does not load, as far as the docs say. This was not tested.
