@@ -26,7 +26,7 @@ orca agent models --agent <agent> --json
 
 ## Start an agent
 
-Write the brief to a file. Its first line becomes the task's title.
+Write the brief to a file. Give the task a title with `--task-title`, or the brief's first line becomes it.
 
 ```sh
 orca orchestration worker-start --environment local --spec-file <brief.md> --worktree current --agent <agent> --model <id> --effort <level> --json
