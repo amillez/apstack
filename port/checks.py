@@ -76,7 +76,7 @@ MODE_NAMES = {"120000": "symlink", "160000": "submodule"}
 SKILL_FILE = re.compile(r"skills/[^/]+/SKILL\.md")
 CAPABILITY_SECTION = re.compile(r"^## `([a-z-]+)`$", re.M)
 # Any text between the backticks is a name, except the placeholder `<name>`, so a misspelled name fails as unknown.
-CAPABILITY_USE = re.compile(r"`(?!<name>`)([^`\n]+)`\s+capability\b")
+CAPABILITY_USE = re.compile(r"`+(?!<name>`)([^`\n]+)`+\s+capability\b")
 DECLARATION_KEY = "apstack-capabilities:"
 RULES_LINK = "[config.md](../setup-apstack/references/config.md)"
 RULES_TARGET = re.compile(r"\]\(\.\./setup-apstack/references/config\.md(?:#[^)\s]*)?\)")
