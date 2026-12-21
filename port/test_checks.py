@@ -306,6 +306,15 @@ class ProductionTableTest(CheckTest):
         "Post the summary to Slack.",
         "Run the **demo** skill.",
         "Run `/demo now`.",
+        "Arm `/loop 1h` until the queue is empty.",
+        "Spawn it with `subagent_type`.",
+        "Follow the create-skill rules.",
+        "Set `alwaysApply: true`.",
+        "is_background: true",
+        "Send the brief to a Project worker.",
+        "if command -v origin >/dev/null; then",
+        "Give it the brief at `agents/poteto-agent.md`.",
+        "Start the comment-sicko agent.",
     ]
     NEUTRAL_LINES = [
         "Start a subagent.",
@@ -317,6 +326,11 @@ class ProductionTableTest(CheckTest):
         "Install apstack with the skills installer.",
         "Read the sibling demo/SKILL.md and follow it.",
         "Light the thigh-high lamp.",
+        "Run the script with Node, Bun or Deno.",
+        "Install the packages with `bun install`, then run `node run.ts` or `deno run run.ts`.",
+        "Give the subagent the brief at `../poteto-mode/poteto-agent.md`.",
+        "Give the subagent the brief at `comment-sicko.md`.",
+        "Read create-verification-skill/SKILL.md, then src/loop.ts.",
     ]
 
     def setUp(self):
