@@ -38,12 +38,12 @@ To start several workers, give each one its own worktree and branch, and start t
 
 ## Use the harness's own worktree option
 
-Use it when your harness blocks writes outside the project folder and its sheet names such an option. The harness makes the worktree when the worker starts, so you do not know the folder or the branch in advance. Skip step 2, and leave both out of the brief. Tell the worker to do these instead:
+Use it when your harness blocks writes outside the project folder and its sheet names such an option. The harness makes the worktree when the worker starts, so skip step 2 and leave the folder and the branch out of the brief. Tell the worker to do these instead:
 
 - Work in the folder it starts in. Move to the start commit first, the way that the sheet says, and check it with `git rev-parse HEAD`.
 - Report the folder from `git rev-parse --show-toplevel`, the branch, the last commit, and the output of `git status --short`.
 
-The harness may delete a worktree with no changes when the worker ends. Then the report is all you can check, there is nothing to clean up, and the next task needs a new worker.
+The harness may delete a worktree with no changes when the worker ends. Then you have only the report to check, and the next task needs a new worker.
 
 ## Models
 
