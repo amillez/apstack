@@ -4,6 +4,8 @@ A capability is something a skill needs from a tool that the user chooses. This 
 
 Setup reads this file before it wraps one of the user's own skills. It compares that skill with the contract, then writes an adapter that covers each point under "The adapter says". When the tool cannot meet a point, the adapter says so on that point, so the caller does not assume it.
 
+An adapter starts with what must be true for it to work in this session, and how to check that. Setup makes that check before it suggests the adapter.
+
 An adapter carries the line `Status: unproven.` near its top until it has run a real task.
 
 ## `subagent`
@@ -24,7 +26,8 @@ Start an agent that works for this one and reports back.
 - How to pass each field above, and which fields the tool lacks.
 - How to start several agents at once, and the limit.
 - What read-only blocks, and which tools the agent loses with it.
-- How to list the available models, and the effort levels of each.
+- How to list the available models and the effort levels of each, and how to check which model an agent ran on.
+- How to wait for a result when the tool runs agents only in the background.
 - How to check on, message, and stop a running agent.
 - How to resume an agent that has ended, or that the tool cannot.
 - Whether an agent can start agents of its own.
