@@ -87,7 +87,7 @@ orca orchestration worker-stop --dispatch <dispatch_id>
 
 - `worker-show` prints the model and effort the worker runs on, and `waitingOnHuman` when it can tell.
 - `--type handoff` asks the worker to act. `send` reaches a busy worker when its turn ends. Add `--interrupt` to stop that turn first.
-- `send` can also give new work to a worker that has finished or closed. The receipt says what happened: `follow_up` and `reopened` keep its conversation, and `started_fresh` is a new agent with the earlier context. If `send` refuses, no agent has the work. Start a new worker with `--worktree id:<workspace>` and no `--name`, `--repo`, or `--base-branch` (on a server, add `--on <server>`). Give it the first brief, everything you added later, and the earlier report.
+- `send` can also give new work to a worker that has finished or closed. The receipt says what happened: `follow_up` and `reopened` keep its conversation, and `started_fresh` is a new agent with the earlier context. If `send` refuses, do what the refusal says next. Start a new worker only when `worker-show` prints `"liveness": "exited"` and `orca worktree show --worktree id:<workspace>` still finds the workspace. Otherwise the first agent may still be running, or its files are gone, so stop and report it. Start the new one with `--worktree id:<workspace>` and no `--name`, `--repo`, or `--base-branch` (on a server, add `--on <server>`). Give it the first brief, everything you added later, and the earlier report.
 - `reply` answers a question that a worker sent you.
 - `worker-stop` exits 1 with `stop_unknown` when it could not prove that the agent stopped. Read `worker-show` before you try again. It never deletes the worktree.
 
