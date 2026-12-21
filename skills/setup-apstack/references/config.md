@@ -5,7 +5,7 @@ apstack names no tool. The user's choice of tools, models, and paths lives in a 
 ## Folders
 
 - The user folder is `~/.config/apstack/`.
-- The project folder is `.apstack/` at the project root. A project file replaces the whole user file of the same name.
+- The project folder is `<project root>/.apstack/`, inside the project you work in. `~/.apstack/` is not a configuration folder. A project file replaces the whole user file of the same name.
 
 | File | Content |
 | --- | --- |
@@ -33,7 +33,7 @@ Ask the user one question that covers every missing file. Ask even when you expe
 - Set it up now. Read the sibling `setup-apstack/SKILL.md` and follow it for that file.
 - Skip it from now on. Write the file in the user folder with the single line `none`.
 
-If you have nobody to ask, as in a subagent or an isolated worker, treat the file as `none`. Do not write it. Say so in your report.
+If you have nobody to ask, as in a subagent or an isolated worker, treat the file as `none` and do not write it. Put this line in your report, even when no step needed the file: ``Missing: the `<name>` capability has no file.``
 
 ## A file says `none`
 
