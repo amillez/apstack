@@ -94,7 +94,7 @@ skills/poteto-mode/playbooks/trace-forensics.md	unported
 skills/poteto-mode/playbooks/visual-parity.md	unported	
 skills/poteto-mode/playbooks/worktree-cleanup.md	unported	
 skills/poteto-mode/poteto-agent.md	ported	
-skills/poteto-mode/references/bugbot-triage.md	unported	
+skills/poteto-mode/references/reviewer-bot-triage.md	ported	
 skills/poteto-mode/scripts/bootstrap.ts	verbatim	
 skills/poteto-mode/scripts/bun.lock	ported	
 skills/poteto-mode/scripts/package.json	ported	
