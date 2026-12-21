@@ -46,6 +46,8 @@ Start an agent on its own machine or in its own checkout, so it can run the app 
 - Where the worker runs, and whether it keeps running when the user's computer is off.
 - What must be pushed first, and how to name the starting branch.
 - Which credentials, services, and local files the worker can reach.
+- How a worker on another machine gets a file that exists only here, such as the rules file that its brief names.
+- How the worker learns the location of the `store`, and whether it can reach it.
 - What is lost when its machine dies.
 - How to use a local git worktree when no other host is available.
 - How to clean up after it.
@@ -100,10 +102,13 @@ Work with pull requests on the service that hosts the repository.
 - Read whether it conflicts with its base, whether it is behind its base, and whether a required approval is still missing. Each answer is yes, no, or unknown. The caller never reads unknown as no.
 - List the user's own pull requests in every state, with one command that prints a JSON array such as `[{"number": 1, "state": "open", "head": "<branch>"}]`. `state` is exactly `open`, `draft`, `closed`, or `merged`, in lowercase, and an open draft is `draft`. The adapter turns the values of its service into these.
 - Edit its title, body, or base branch.
-- Read review threads and comments, and reply in a thread from a file.
-- Read the checks once, and watch them until they finish.
+- Read review threads and comments, reply in a thread from a file, and resolve a thread.
+- Post a comment on the pull request itself, from a file.
+- Read the checks once, watch them until they finish, and run a failed check again.
 - Watch one pull request, or a stack while it lands.
 - Merge one pull request, and turn on merge when ready.
+
+When the service cannot do one of these, the adapter says `unsupported` for it.
 
 It also says whether a merge takes other pull requests with it, whether a merge queue can delay it, and which approvals the service enforces.
 
