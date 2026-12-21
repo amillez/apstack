@@ -315,6 +315,17 @@ class ProductionTableTest(CheckTest):
         "if command -v origin >/dev/null; then",
         "Give it the brief at `agents/poteto-agent.md`.",
         "Start the comment-sicko agent.",
+        # First review of the brief paths: the allow rules let these other files through.
+        "Use legacy-poteto-agent.md.bak.",
+        "Use legacy-comment-sicko.md.bak.",
+        "Read `poteto-agent.md.bak` first.",
+        "Read `my.comment-sicko.md` first.",
+        "Read `poteto-agent.md/notes` first.",
+        "Read `../unrelated/poteto-agent.md` first.",
+        "Read `../poteto-mode/comment-sicko.md` first.",
+        "Read `other/no-comments/comment-sicko.md` first.",
+        "Read `<path>/agents/poteto-agent.md` first.",
+        "Read [the brief](../../agents/comment-sicko.md) first.",
     ]
     NEUTRAL_LINES = [
         "Start a subagent.",
@@ -330,6 +341,9 @@ class ProductionTableTest(CheckTest):
         "Install the packages with `bun install`, then run `node run.ts` or `deno run run.ts`.",
         "Give the subagent the brief at `../poteto-mode/poteto-agent.md`.",
         "Give the subagent the brief at `comment-sicko.md`.",
+        "Read poteto-agent.md.",
+        "Read `<path>/poteto-agent.md`, then `<path>/comment-sicko.md`.",
+        "Read [the brief](../../skills/no-comments/comment-sicko.md) or [the other](./skills/poteto-mode/poteto-agent.md#rules).",
         "Read create-verification-skill/SKILL.md, then src/loop.ts.",
     ]
 
