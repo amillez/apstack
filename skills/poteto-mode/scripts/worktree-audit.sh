@@ -4,18 +4,25 @@
 # operated in it. Emits a table sorted by size with a suggested bucket. Never
 # deletes anything; deletion stays a human-gated step in the playbook.
 #
-# Usage: worktree-audit.sh [-b|--base <ref>] [repo-path]
+# Usage: worktree-audit.sh [-b|--base <ref>] [-p|--prs <command>]
+#                          [-t|--transcripts <folder>] [repo-path]
 #   repo-path defaults to the current repo.
 #   -b sets the ref the MERGED column checks against (e.g. origin/integration).
 #   Without it the base is origin/HEAD, then origin/main, then origin/master.
 #   origin/HEAD is the remote's default branch, not necessarily the branch PRs
 #   merge into; pass -b when they differ.
+#   -p sets the shell command that lists your PRs in every state, run in the
+#   repo. It prints JSON, [{"number": 1, "state": "open", "head": "<branch>"}].
+#   -t sets the folder that holds this repo's chat transcripts.
+#   Without -p the PR column is empty. Without -t the LAST_CHAT column is empty.
 set -u
 
-base=""
+base="" pr_command="" transcripts=""
 while [ $# -gt 0 ]; do
 	case "$1" in
 	-b|--base) [ $# -ge 2 ] || { echo "error: $1 needs a ref" >&2; exit 2; }; base="$2"; shift 2 ;;
+	-p|--prs) [ $# -ge 2 ] || { echo "error: $1 needs a command" >&2; exit 2; }; pr_command="$2"; shift 2 ;;
+	-t|--transcripts) [ $# -ge 2 ] || { echo "error: $1 needs a folder" >&2; exit 2; }; transcripts="$2"; shift 2 ;;
 	-h|--help) sed -n '2,/^set -u/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
 	-*) echo "error: unknown option: $1" >&2; exit 2 ;;
 	*) break ;;
@@ -56,22 +63,17 @@ else
 fi
 
 # PR state by branch, fetched once as [{number, state, head}] with a lowercase
-# state. Origin when its CLI can read this repo's PRs, otherwise gh. Empty when
-# neither can.
+# state, from the command that the caller passes. Empty when there is no command
+# or it fails.
 prs=$(mktemp)
-if command -v origin >/dev/null 2>&1 \
-	&& raw=$(origin pr list --author "@me" --state all --limit 1000 \
-		--json number,status,headRef 2>/dev/null); then
-	printf '%s' "$raw" | jq '[.[] | {number, state: .status, head: .headRef}]' > "$prs" 2>/dev/null
-elif raw=$(gh pr list --author "@me" --state all --limit 1000 \
-	--json number,state,headRefName 2>/dev/null); then
-	printf '%s' "$raw" | jq '[.[] | {number, state: (.state | ascii_downcase), head: .headRefName}]' > "$prs" 2>/dev/null
+if [ -n "$pr_command" ]; then
+	raw=$(bash -c "$pr_command") && printf '%s' "$raw" \
+		| jq -e '[.[] | {number, state: (.state | ascii_downcase), head}]' > "$prs" 2>/dev/null \
+		|| { echo "warn: could not list PRs; PR column is empty" >&2; : > "$prs"; }
 fi
 [ -s "$prs" ] || echo "[]" > "$prs"
 
-# Transcripts dir: ~/.cursor/projects/<slugified-repo-path>/agent-transcripts.
-slug=$(printf '%s' "$main_wt" | sed 's#^/##; s#/#-#g')
-transcripts="$HOME/.cursor/projects/$slug/agent-transcripts"
+[ -z "$transcripts" ] || [ -d "$transcripts" ] || echo "warn: no transcript folder at $transcripts; LAST_CHAT column is empty" >&2
 now=$(date +%s)
 
 echo "# base: $base"

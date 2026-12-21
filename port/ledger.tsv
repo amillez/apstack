@@ -110,7 +110,7 @@ skills/poteto-mode/scripts/watch-pr/tsconfig.json	unported
 skills/poteto-mode/scripts/watch-pr/types.compile.ts	unported	
 skills/poteto-mode/scripts/watch-pr/types.ts	unported	
 skills/poteto-mode/scripts/watch-pr/watch-pr	unported	
-skills/poteto-mode/scripts/worktree-audit.sh	unported	
+skills/poteto-mode/scripts/worktree-audit.sh	ported	
 skills/poteto-mode/worker.md	unported	
 skills/principle-attack-the-premise/SKILL.md	unported	
 skills/principle-boundary-discipline/SKILL.md	unported	
