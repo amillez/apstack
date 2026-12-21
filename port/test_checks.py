@@ -625,6 +625,9 @@ class DeclarationTest(CheckTest):
             with self.subTest(name=name):
                 self.port("", f"Start a worker with the `{name}` capability.")
                 self.assertFails("b", f"{self.PATH}: `{name}` is not a known capability")
+        # Second review of the declaration: the same name in double backticks passed.
+        self.port("", "Start a worker with the ``sub_agent`` capability.")
+        self.assertFails("b", f"{self.PATH}: `sub_agent` is not a known capability")
         self.port("metadata:\n  apstack-capabilities: sub_agent\n", "Start a worker with the `sub_agent` capability.")
         self.assertFails("b", f"{self.PATH}: `sub_agent` is not a known capability")
 
