@@ -542,6 +542,7 @@ class DeclarationTest(CheckTest):
 
     PATH = "skills/demo/SKILL.md"
     HUNK = f"{PATH}: hunk at vendor lines"
+    LINK = " Follow [config.md](../setup-apstack/references/config.md)."
 
     def setUp(self):
         super().setUp()
@@ -551,10 +552,10 @@ class DeclarationTest(CheckTest):
         self.repo.mark("skills/setup-apstack/references/capabilities.md", "added", "contracts")
         self.repo.mark(self.PATH, "ported")
 
-    def port(self, frontmatter, body="Start a worker with the `subagent` capability.", vendor=SKILL):
-        """Port the demo skill with `frontmatter` before the closing line and `body` in place of the tool line."""
+    def port(self, frontmatter, body="Start a worker with the `subagent` capability.", vendor=SKILL, link=LINK):
+        """Port the demo skill with `frontmatter` before the closing line, and `body` and `link` in place of the tool line."""
         self.repo.write(self.PATH, vendor.replace("\n---\n", f"\n{frontmatter}---\n", 1).replace(
-            "Start a worker with the `Task` tool.", body))
+            "Start a worker with the `Task` tool.", body + link))
 
     def update_vendor(self, text):
         self.repo.commit("ledger")
@@ -643,6 +644,31 @@ class DeclarationTest(CheckTest):
         self.repo.mark(adapter, "added", "adapter")
         self.assertFails("b", "skills/setup-apstack/SKILL.md: the skill names the `forge` capability")
         self.repo.declare((adapter, "adapter"))
+        self.assertPasses("b")
+
+    def test_declaring_skill_must_link_the_rules_in_its_body(self):
+        # First review of the declaration: some harnesses hide the frontmatter, so the link is the agent's only pointer.
+        declaration = "metadata:\n  apstack-capabilities: subagent\n"
+        cases = {
+            "no link": "",
+            "path without a link": " Follow `../setup-apstack/references/config.md`.",
+            "another file": " Follow [config.md](../setup-apstack/references/capabilities.md).",
+            "path that does not resolve": " Follow [config.md](setup-apstack/references/config.md).",
+        }
+        for case, link in cases.items():
+            with self.subTest(case=case):
+                self.port(declaration, link=link)
+                self.assertFails("b", f"{self.PATH}: declares capabilities, but its body does not link to the rules. "
+                                      "Write `(rules in [config.md](../setup-apstack/references/config.md))`")
+        self.port(f"description: Read [config.md](../setup-apstack/references/config.md).\n{declaration}", link="")
+        self.assertFails("b", f"{self.PATH}: declares capabilities, but its body does not link to the rules")
+
+    def test_link_in_a_supporting_file_does_not_count(self):
+        self.repo.write("skills/demo/playbooks/ship.md", f"Open the PR with the `forge` capability.{self.LINK}\n")
+        self.repo.mark("skills/demo/playbooks/ship.md", "added", "playbook")
+        self.port("metadata:\n  apstack-capabilities: forge\n", "Read the playbook.", link="")
+        self.assertFails("b", f"{self.PATH}: declares capabilities, but its body does not link to the rules")
+        self.port("metadata:\n  apstack-capabilities: forge\n", "Read the playbook.")
         self.assertPasses("b")
 
     def test_new_skill_must_declare_too(self):
