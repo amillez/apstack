@@ -74,9 +74,10 @@ MODE_NAMES = {"120000": "symlink", "160000": "submodule"}
 
 SKILL_FILE = re.compile(r"skills/[^/]+/SKILL\.md")
 CAPABILITY_SECTION = re.compile(r"^## `([a-z-]+)`$", re.M)
-CAPABILITY_USE = re.compile(r"`([a-z-]+)`\s+capability\b")
+# Any text between the backticks is a name, except the placeholder `<name>`, so a misspelled name fails as unknown.
+CAPABILITY_USE = re.compile(r"`(?!<name>`)([^`\n]+)`\s+capability\b")
 DECLARATION_KEY = "apstack-capabilities:"
-DECLARATION = re.compile(rf"  {DECLARATION_KEY} ([a-z-]+(?: [a-z-]+)*)")
+DECLARATION = re.compile(rf"  {DECLARATION_KEY} ([\w-]+(?: [\w-]+)*)")
 
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@")
 VENDOR_LINES = re.compile(r"^\d+,\d+$")
