@@ -7,3 +7,4 @@ skills/poteto-mode/scripts/worktree-audit.sh	18,0	85163314a46b	Parse -p and -t t
 skills/poteto-mode/scripts/worktree-audit.sh	59,2	a3dcb7114483	Finish the comment that named two forge CLIs. Its second line named none, but the sentence spans both.
 skills/poteto-mode/scripts/worktree-audit.sh	62,7	f47cf9a95b64	Replace the calls to two forge CLIs with the command from -p. The four lines without a banned name are the rest of those same calls.
 skills/poteto-mode/scripts/worktree-audit.sh	72,3	ab5c2e1c01b6	Drop the transcript folder of one product, now passed with -t. The middle line only built that folder's name.
+skills/poteto-mode/scripts/worktree-audit.sh	108,1	32d2fa091e56	Let an open or draft PR of a branch win over a closed or merged one. Upstream takes the first row, because its forge CLIs list the newest first, and -p promises no order.

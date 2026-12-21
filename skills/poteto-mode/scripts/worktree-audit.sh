@@ -107,7 +107,8 @@ git worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt;
 	else remote=no-remote; fi
 
 	pr=$([ -n "$branch" ] && jq -r --arg b "$branch" \
-		'.[] | select(.head==$b) | "#\(.number)/\(.state)"' "$prs" 2>/dev/null | head -1)
+		'map(select(.head==$b)) | (map(select(.state | IN("open", "draft"))) + .)[0] // empty
+		| "#\(.number)/\(.state)"' "$prs" 2>/dev/null)
 	[ -z "$pr" ] && pr="-"
 
 	# Most recent chat whose transcript operated in this worktree. Match path
