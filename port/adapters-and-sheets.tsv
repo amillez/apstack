@@ -1,8 +1,5 @@
 path	kind	reason
-skills/setup-apstack/adapters/github/bootstrap.ts	adapter	Part of the GitHub `forge` adapter. Installs the watch-pr script's packages into its own folder on first run. It names no tool, and it moves with the script, which imports it.
-skills/setup-apstack/adapters/github/bun.lock	adapter	Part of the GitHub `forge` adapter. Pins the watch-pr script's packages. It moves with bootstrap.ts, which installs from it.
 skills/setup-apstack/adapters/github/forge.md	adapter	Instructions for one capability, `forge`, with GitHub commands.
-skills/setup-apstack/adapters/github/package.json	adapter	Part of the GitHub `forge` adapter. Lists the watch-pr script's packages and its test and typecheck scripts. It moves with bootstrap.ts, which installs from it.
 skills/setup-apstack/adapters/github/watch-pr/cli.test.ts	adapter	Part of the GitHub `forge` adapter. Tests the watch-pr command line. Its fixtures name GitHub's pull request fields.
 skills/setup-apstack/adapters/github/watch-pr/cli.ts	adapter	Part of the GitHub `forge` adapter. The watch-pr command line. It describes its options as GitHub owner and repository.
 skills/setup-apstack/adapters/github/watch-pr/fakes.test-helper.ts	adapter	Part of the GitHub `forge` adapter. A fake GitHub reader for the watch-pr tests.
@@ -11,10 +8,8 @@ skills/setup-apstack/adapters/github/watch-pr/github.ts	adapter	Part of the GitH
 skills/setup-apstack/adapters/github/watch-pr/policy.test.ts	adapter	Part of the GitHub `forge` adapter. Tests how watch-pr turns GitHub merge states into a verdict.
 skills/setup-apstack/adapters/github/watch-pr/policy.ts	adapter	Part of the GitHub `forge` adapter. Turns GitHub merge states and checks into a watch-pr verdict. It lists upstream's review bot among review automation.
 skills/setup-apstack/adapters/github/watch-pr/render.ts	adapter	Part of the GitHub `forge` adapter. Prints watch-pr verdicts, with a field for upstream's review bot.
-skills/setup-apstack/adapters/github/watch-pr/tsconfig.json	adapter	Part of the GitHub `forge` adapter. The TypeScript settings that the typecheck script in package.json uses for watch-pr.
 skills/setup-apstack/adapters/github/watch-pr/types.compile.ts	adapter	Part of the GitHub `forge` adapter. Compile-time checks of the watch-pr types.
 skills/setup-apstack/adapters/github/watch-pr/types.ts	adapter	Part of the GitHub `forge` adapter. The watch-pr types, which model GitHub pull requests, checks, and upstream's review bot.
-skills/setup-apstack/adapters/github/watch-pr/watch-pr	adapter	Part of the GitHub `forge` adapter. The watch-pr entry point. It runs bootstrap.ts from the folder above, then the command line.
 skills/setup-apstack/adapters/harness/isolated-worker.md	adapter	Instructions for one capability, `isolated-worker`. It is the local git worktree fallback.
 skills/setup-apstack/adapters/harness/subagent.md	adapter	Instructions for one capability, `subagent`. It points to the facts sheet for every harness detail.
 skills/setup-apstack/adapters/orca/isolated-worker.md	adapter	Instructions for one capability, `isolated-worker`, with Orca commands.

@@ -58,9 +58,12 @@ apstack ships adapters for Orca, T3 Code, Grok Build, a harness's own subagents,
 The GitHub forge adapter, `skills/setup-apstack/adapters/github/`, makes these detail choices:
 
 - `watch-pr/`, `bootstrap.ts`, `package.json`, and `bun.lock` move together, because the script imports `bootstrap.ts` from the folder above and `bootstrap.ts` installs from the two files next to it. Each moved file keeps its ledger status at its new path. The `watch-pr` files are `verbatim`, so the script still recognizes only upstream's review bot.
-- Every file in the folder is declared an `adapter` in `port/adapters-and-sheets.tsv`, including the three that name no tool, so no core text lives in an adapter folder.
+- `port/adapters-and-sheets.tsv` declares only the files in the folder that the banned-name check rejects. The other five are `bootstrap.ts`, `package.json`, `bun.lock`, `watch-pr/tsconfig.json`, and `watch-pr/watch-pr`. They stay undeclared, so the check still catches a tool name that a later change adds to them.
 - Setup copies `forge.md` into the configuration folder and leaves the script where it is. The copy finds the script in the `setup-apstack` skill folder that the facts sheet names.
-- An agent merges only on the user's word in that session for that pull request, and never while it proves the adapter. The adapter reads the allowed merge methods and uses a merge commit wherever ancestry matters.
+- An agent merges only on the user's word in that session for that pull request, and never while it proves the adapter. The adapter reads the allowed merge methods and uses a merge commit wherever ancestry matters. Merge when ready is `unsupported` in a repository that has auto-merge off and no merge queue.
+- Every command names the repository, and the watcher gets `--owner` and `--repo`. Without them, the watcher uses the `origin` remote, while `gh` can use another repository. The watcher is `unsupported` on hosts other than github.com.
+- `READY` from the watcher means only that it found no blocker. The adapter calls a pull request ready to merge after its own conflict, behind, and approval reads, because the watcher's code stays as upstream wrote it.
+- The list of the user's own pull requests reads every pull request of the repository and keeps the user's. GitHub's search returns 1,000 results at most. The full read takes one request for each 100 pull requests.
 - "Behind its base" comes from the compare API, because GitHub reports `BEHIND` as a merge state only when the base requires an up-to-date branch.
 - Thread replies and resolves go through GraphQL with the thread's node id, the id that the thread read returns.
 
@@ -130,6 +133,7 @@ Core text says the same thing the same way in every skill:
 
 ## Upkeep
 
+- Only the owner merges pull requests of `amillez/apstack`. This is the owner's rule, from the brief of build step 3. So the GitHub forge adapter's rule under **Who may merge** applies here, and an agent never merges one or turns on merge when ready.
 - Upstream sits on the `vendor` branch. Each sync is a merge into `main` that lands as a merge commit, never a squash or a rebase, so the next sync keeps the ancestry. The repository allows only merge commits.
 - A version is upstream's version plus a counter, such as `0.15.51-a1`.
 - Each adapter and sheet carries the line `Status: unproven.` near its top until it has run a real task.
