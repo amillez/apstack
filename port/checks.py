@@ -11,7 +11,9 @@ A  banned names: a core file whose status is ported, verbatim or added is UTF-8 
    names no banned tool, product or bot. A match of a ban does not count when a rule in
    port/allowed-names.tsv for that ban matches a span of the line that covers it.
    Each row of port/name-exceptions.tsv lets one line hold the one name the row allows. A file
-   is core unless port/adapters-and-sheets.tsv declares it or it is repo metadata.
+   is core unless port/adapters-and-sheets.tsv declares it or it is repo metadata. The golden
+   test files of statechart, the .out files under skills/statechart/scripts/test/, may hold
+   the name pstack while their status is verbatim, because check B then holds them equal to vendor.
 B  1:1 diff: a file that came from vendor keeps its vendor mode. Its vendor source is its
    own path, or the source of an approved move in port/moves.tsv. An unported or verbatim
    file equals its vendor source. A ported file differs from it in text hunks. In each hunk,
@@ -77,6 +79,10 @@ META = ["CREDITS.md", "DESIGN.md", "port/", ".github/"]
 DEFERRABLE = ["skills/make-bot-ui/", "automations/benny/"]
 REGULAR_MODES = {"100644", "100755"}
 MODE_NAMES = {"120000": "symlink", "160000": "submodule"}
+
+# The saved TLC output of the statechart tests holds upstream's own paths. DESIGN.md exempts it from this one ban.
+GOLDEN_FILE = re.compile(r"skills/statechart/scripts/test/.+\.out")
+GOLDEN_BAN = "pstack"
 
 SKILL_FILE = re.compile(r"skills/[^/]+/SKILL\.md")
 CAPABILITY_SECTION = re.compile(r"^## `([a-z-]+)`$", re.M)
@@ -414,8 +420,11 @@ def check_a(repo):
             continue
         if not repo.is_text(entry.blob):
             problems.append(f"{row.path}: not UTF-8 text. Core files hold text only.")
+        golden = row.status == "verbatim" and GOLDEN_FILE.fullmatch(row.path)
         for number, line in enumerate(lines_of(repo.text(entry.blob)), start=1):
             for name in repo.names_in(line):
+                if golden and name == GOLDEN_BAN:
+                    continue
                 key = (row.path, name, digest(line))
                 if unused.get(key):
                     unused[key].pop(0)
