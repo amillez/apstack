@@ -155,7 +155,7 @@ Some upstream lines start an agent or use a pull request without naming a tool. 
 - The installer copies only skill folders. So shared files, shipped adapters, facts sheets, and the agent briefs live inside skill folders. Adapters are at `skills/setup-apstack/adapters/<tool>/<capability>.md`, and sheets at `skills/setup-apstack/sheets/<harness>.md`.
 - A slash-only skill carries the `disable-model-invocation` frontmatter key. It also carries a Codex `agents/openai.yaml` file with `allow_implicit_invocation: false`.
 - apstack writes the skills it generates in a project to `.agents/skills/`, with a relative symlink from `.claude/skills/`. Where it cannot make a symlink, it writes a copy.
-- Core text cannot name the symlink's folder, so `automate-me` and `create-verification-skill` say the project skill folder that the harness's facts sheet names. Both make the copy from the finished skill, so that no later step leaves it behind. `reflect` generates no skill. It edits a copy of one, so it writes to the project or user skill folder that the facts sheet names.
+- Core text cannot name the symlink's folder, so `automate-me` and `create-verification-skill` say the project skill folder that the harness's facts sheet names. Both make the copy from the finished skill, so the copy holds every file. `reflect` generates no skill. It edits a copy of one, so it writes to the project or user skill folder that the facts sheet names.
 
 ## Upkeep
 
