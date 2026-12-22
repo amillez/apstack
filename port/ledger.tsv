@@ -79,7 +79,8 @@ skills/make-bot-ui/SKILL.md	deferred	Deferred by DESIGN.md. Removed from main un
 skills/no-comments/SKILL.md	ported	
 skills/no-comments/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/no-comments/comment-sicko.md	ported	
-skills/no-prose/SKILL.md	unported	
+skills/no-prose/SKILL.md	ported	
+skills/no-prose/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/poteto-help/SKILL.md	unported	
 skills/poteto-help/references/prompting.md	unported	
 skills/poteto-help/references/recipes.md	unported	
