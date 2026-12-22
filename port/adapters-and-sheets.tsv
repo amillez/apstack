@@ -1,1 +1,6 @@
 path	kind	reason
+skills/setup-apstack/adapters/harness/isolated-worker.md	adapter	Instructions for one capability, `isolated-worker`. It is the local git worktree fallback.
+skills/setup-apstack/adapters/harness/subagent.md	adapter	Instructions for one capability, `subagent`. It points to the facts sheet for every harness detail.
+skills/setup-apstack/adapters/orca/isolated-worker.md	adapter	Instructions for one capability, `isolated-worker`, with Orca commands.
+skills/setup-apstack/adapters/orca/subagent.md	adapter	Instructions for one capability, `subagent`, with Orca commands.
+skills/setup-apstack/sheets/claude-code.md	sheet	Facts about one harness, Claude Code, that an agent cannot guess.

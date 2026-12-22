@@ -7,6 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import checks
+
 HERE = Path(__file__).resolve().parent
 CHECKS = HERE / "checks.py"
 SYNC = HERE / "sync-vendor.sh"
@@ -35,6 +37,8 @@ Cursor\t(?i)\\bcursor\\b\ttest
 skill by slash command\t`/{skill}`\ttest
 GitHub\t(?i)\\bgithub\ttest
 """
+
+START = checks.START_CHECK
 
 ALLOW_RELEASE = "name\tban\tpattern\tsource\nTLA+ release\tGitHub\thttps://github\\.com/tlaplus/tlaplus/releases/\\S+\ttest\n"
 
@@ -156,6 +160,15 @@ class CheckTest(unittest.TestCase):
         code, out = self.repo.run(check)
         self.assertEqual(code, 0, out)
         self.assertNotIn("FAIL", out)
+
+    def vendor_skill(self, text, path="skills/demo/SKILL.md"):
+        self.repo.commit("ledger")
+        self.repo.git("checkout", "-q", "vendor")
+        self.repo.write(path, text)
+        self.repo.commit("vendor: newer upstream")
+        self.repo.git("checkout", "-q", "main")
+        self.repo.git("merge", "-q", "--no-ff", "--no-edit", "vendor")
+        self.repo.write("port/vendor-snapshot", self.repo.git("rev-parse", "vendor"))
 
 
 class CheckATest(CheckTest):
@@ -429,6 +442,34 @@ class CheckBTest(CheckTest):
         self.port(task=task)
         self.assertFails("b", "port/hunk-exceptions.tsv:2: no hunk of ported file skills/demo/SKILL.md at vendor lines 9,1")
 
+    def test_deleted_tool_line_fails_until_an_exception_records_it(self):
+        # Owner decision 4: a port deletes an upstream line only with a recorded reason.
+        self.port(task=("Start a worker with the `Task` tool.\n\n", ""))
+        self.assertFails("b", "skills/demo/SKILL.md: hunk at vendor lines 7,2",
+                         "deletes 1 nonblank vendor line(s) with no replacement")
+        self.repo.exception("skills/demo/SKILL.md", "7,2", "Upstream's tool step has no counterpart here.")
+        self.assertPasses("b")
+
+    def test_blank_line_does_not_replace_a_deleted_tool_line(self):
+        self.port(task=("Start a worker with the `Task` tool.", ""))
+        self.assertFails("b", "skills/demo/SKILL.md: hunk at vendor lines 7,1",
+                         "deletes 1 nonblank vendor line(s) with no replacement")
+
+    def test_filler_does_not_replace_a_deleted_tool_line(self):
+        # Third review, finding 1: a comment or a lone period counted as the replacement of a deleted instruction.
+        for filler in [".", "- - -", "<!-- placeholder -->", "<!--", "Start a worker. <!--"]:
+            with self.subTest(filler=filler):
+                self.port(task=("Start a worker with the `Task` tool.", filler))
+                self.assertFails("b", "skills/demo/SKILL.md: hunk at vendor lines 7,1")
+
+    def test_comment_does_not_pad_a_merged_line(self):
+        two = "Start a worker with the `Task` tool.\nUse the `Task` tool to run the test."
+        self.vendor_skill(SKILL.replace("Start a worker with the `Task` tool.", two))
+        self.port(task=("Start a worker with the `Task` tool.", "Start a worker. Run the test.\n<!-- placeholder -->"))
+        self.assertFails("b", "skills/demo/SKILL.md: hunk at vendor lines 7,2")
+        self.port(task=("Start a worker with the `Task` tool.", "Start a worker.\nRun the test."))
+        self.assertPasses("b")
+
     def test_rewrite_of_an_adjacent_clean_line_fails(self):
         # Review finding 2: the clean line joins the tool line's hunk once the blank line between them goes.
         self.port(both=("Start a worker with the `Task` tool.\n\nWrite the failing test first.",
@@ -564,7 +605,6 @@ class DeclarationTest(CheckTest):
 
     PATH = "skills/demo/SKILL.md"
     HUNK = f"{PATH}: hunk at vendor lines"
-    LINK = " Follow [config.md](../setup-apstack/references/config.md)."
 
     def setUp(self):
         super().setUp()
@@ -574,19 +614,11 @@ class DeclarationTest(CheckTest):
         self.repo.mark("skills/setup-apstack/references/capabilities.md", "added", "contracts")
         self.repo.mark(self.PATH, "ported")
 
-    def port(self, frontmatter, body="Start a worker with the `subagent` capability.", vendor=SKILL, link=LINK):
-        """Port the demo skill with `frontmatter` before the closing line, and `body` and `link` in place of the tool line."""
+    def port(self, frontmatter, body="Start a worker with the `subagent` capability.", vendor=SKILL, start=START):
+        """Port the demo skill with `frontmatter` before the closing line, `start` under the title, and `body` in place of the tool line."""
         self.repo.write(self.PATH, vendor.replace("\n---\n", f"\n{frontmatter}---\n", 1).replace(
-            "Start a worker with the `Task` tool.", body + link))
-
-    def update_vendor(self, text):
-        self.repo.commit("ledger")
-        self.repo.git("checkout", "-q", "vendor")
-        self.repo.write(self.PATH, text)
-        self.repo.commit("vendor: newer upstream")
-        self.repo.git("checkout", "-q", "main")
-        self.repo.git("merge", "-q", "--no-ff", "--no-edit", "vendor")
-        self.repo.write("port/vendor-snapshot", self.repo.git("rev-parse", "vendor"))
+            "# Demo\n\n", f"# Demo\n\n{start}\n\n" if start else "# Demo\n\n").replace(
+            "Start a worker with the `Task` tool.", body))
 
     def test_two_line_declaration_passes(self):
         self.port("metadata:\n  apstack-capabilities: subagent\n")
@@ -597,14 +629,14 @@ class DeclarationTest(CheckTest):
 
     def test_declaration_beside_an_edited_frontmatter_line_passes(self):
         vendor = SKILL.replace("name: demo\n", "name: demo\ndescription: Start a Cursor worker.\n")
-        self.update_vendor(vendor)
+        self.vendor_skill(vendor)
         self.port("metadata:\n  apstack-capabilities: subagent\n",
                   vendor=vendor.replace("Start a Cursor worker.", "Start a worker."))
         self.assertPasses("b")
 
     def test_vendor_metadata_takes_one_line_under_it(self):
         vendor = SKILL.replace("name: demo\n", "name: demo\nmetadata:\n  version: one\n")
-        self.update_vendor(vendor)
+        self.vendor_skill(vendor)
         ported = vendor.replace("metadata:\n", "metadata:\n  apstack-capabilities: subagent\n")
         self.port("", vendor=ported)
         self.assertPasses("b")
@@ -625,8 +657,18 @@ class DeclarationTest(CheckTest):
             with self.subTest(name=name):
                 self.port("", f"Start a worker with the `{name}` capability.")
                 self.assertFails("b", f"{self.PATH}: `{name}` is not a known capability")
+        # Second review of the declaration: the same name in double backticks passed.
+        self.port("", "Start a worker with the ``sub_agent`` capability.")
+        self.assertFails("b", f"{self.PATH}: `sub_agent` is not a known capability")
         self.port("metadata:\n  apstack-capabilities: sub_agent\n", "Start a worker with the `sub_agent` capability.")
         self.assertFails("b", f"{self.PATH}: `sub_agent` is not a known capability")
+
+    def test_name_inside_a_longer_code_span_is_the_whole_span(self):
+        # Third review, finding 4: the pattern read a known name from inside a span that holds more.
+        self.port("metadata:\n  apstack-capabilities: subagent\n", "Start a worker with the ``sub`subagent`` capability.")
+        self.assertFails("b", f"{self.PATH}: `sub`subagent` is not a known capability")
+        self.port("metadata:\n  apstack-capabilities: subagent\n", "Use `git` and the `subagent` capability.")
+        self.assertPasses("b")
 
     def test_name_placeholder_is_not_a_reference(self):
         self.port("metadata:\n  apstack-capabilities: subagent\n",
@@ -668,29 +710,67 @@ class DeclarationTest(CheckTest):
         self.repo.declare((adapter, "adapter"))
         self.assertPasses("b")
 
-    def test_declaring_skill_must_link_the_rules_in_its_body(self):
-        # First review of the declaration: some harnesses hide the frontmatter, so the link is the agent's only pointer.
+    def test_declaring_skill_must_open_its_body_with_the_start_check(self):
+        # Owner decision 2: with only a link to config.md, agents started work before the check.
         declaration = "metadata:\n  apstack-capabilities: subagent\n"
         cases = {
-            "no link": "",
-            "path without a link": " Follow `../setup-apstack/references/config.md`.",
-            "another file": " Follow [config.md](../setup-apstack/references/capabilities.md).",
-            "path that does not resolve": " Follow [config.md](setup-apstack/references/config.md).",
+            "no start check": (declaration, "", "Start a worker with the `subagent` capability."),
+            "one word changed": (declaration, START.replace("anything below", "the steps"),
+                                 "Start a worker with the `subagent` capability."),
+            "after the first paragraph": (declaration, "", f"Start a worker with the `subagent` capability.\n\n{START}"),
+            "under a second heading": (declaration, f"## Steps\n\n{START}", "Start a worker with the `subagent` capability."),
+            "in the frontmatter": (f"description: {START}\n{declaration}", "", "Start a worker with the `subagent` capability."),
         }
-        for case, link in cases.items():
+        for case, (frontmatter, start, body) in cases.items():
             with self.subTest(case=case):
-                self.port(declaration, link=link)
-                self.assertFails("b", f"{self.PATH}: declares capabilities, but its body does not link to the rules. "
-                                      "Write `(rules in [config.md](../setup-apstack/references/config.md))`")
-        self.port(f"description: Read [config.md](../setup-apstack/references/config.md).\n{declaration}", link="")
-        self.assertFails("b", f"{self.PATH}: declares capabilities, but its body does not link to the rules")
+                self.port(frontmatter, body, start=start)
+                self.assertFails("b", f"{self.PATH}: declares capabilities, so its body must open with the start check")
+        self.port(declaration)
+        self.assertPasses("b")
 
-    def test_link_in_a_supporting_file_does_not_count(self):
-        self.repo.write("skills/demo/playbooks/ship.md", f"Open the PR with the `forge` capability.{self.LINK}\n")
-        self.repo.mark("skills/demo/playbooks/ship.md", "added", "playbook")
-        self.port("metadata:\n  apstack-capabilities: forge\n", "Read the playbook.", link="")
-        self.assertFails("b", f"{self.PATH}: declares capabilities, but its body does not link to the rules")
-        self.port("metadata:\n  apstack-capabilities: forge\n", "Read the playbook.")
+    def test_start_check_command_prints_the_declaration(self):
+        # Third review, finding 2: the command printed a description that held the key before the declaration.
+        self.port('description: "See apstack-capabilities: forge."\nmetadata:\n  apstack-capabilities: subagent\n')
+        command = re.search(r"Your first command is `([^`;]+);", START)[1].replace("<this file>", self.PATH)
+        out = subprocess.run(command, shell=True, cwd=self.repo.dir, capture_output=True, text=True).stdout
+        self.assertEqual(out, "  apstack-capabilities: subagent\n")
+
+    def test_readme_shows_the_start_check_that_the_checks_require(self):
+        self.assertIn(START, (HERE / "README.md").read_text())
+
+    def test_start_check_needs_a_blank_line_after_it(self):
+        # Third review, finding 3.
+        self.port("metadata:\n  apstack-capabilities: subagent\n")
+        text = (self.repo.dir / self.PATH).read_text()
+        self.repo.write(self.PATH, text.replace(START + "\n\n", START + "\n"))
+        self.assertFails("b", f"{self.PATH}: declares capabilities, so its body must open with the start check")
+
+    def test_start_check_goes_under_a_setext_title(self):
+        vendor = SKILL.replace("# Demo\n", "Demo\n====\n")
+        self.vendor_skill(vendor)
+        self.port("metadata:\n  apstack-capabilities: subagent\n", vendor=vendor.replace("Demo\n====\n\n", f"Demo\n====\n\n{START}\n\n"),
+                  start="")
+        self.assertPasses("b")
+
+    def test_start_check_anywhere_but_the_opening_of_a_declaring_skill_fails(self):
+        # Third review, finding 3: a copy that replaced a tool line one for one passed the hunk count.
+        tool = "Start a worker with the `Task` tool."
+        self.vendor_skill(SKILL.replace(tool, f"{tool}\n\n{tool}"))
+        self.port("metadata:\n  apstack-capabilities: subagent\n",
+                  f"Start a worker with the `subagent` capability.\n\n{START}")
+        self.assertFails("b", f"{self.PATH}: holds the start check 2 times")
+        self.port("", f"{START}\n\nStart a subagent.", start="")
+        self.assertFails("b", f"{self.PATH}: holds the start check 1 time")
+        self.repo.write("skills/demo/notes.md", f"{START}\n")
+        self.repo.mark("skills/demo/notes.md", "added", "notes")
+        self.assertFails("b", "skills/demo/notes.md: holds the start check 1 time")
+
+    def test_start_check_needs_no_exception_once_and_only_with_a_declaration(self):
+        self.port("metadata:\n  apstack-capabilities: subagent\n", f"Start a worker with the `subagent` capability.\n\n{START}")
+        self.assertFails("b", f"{self.HUNK} 7,1", "adds 2 nonblank line(s) for 1 removed")
+        self.port("", "Start a subagent.")
+        self.assertFails("b", f"{self.HUNK} 7,1", "adds 2 nonblank line(s) for 1 removed")
+        self.port("", "Start a subagent.", start="")
         self.assertPasses("b")
 
     def test_new_skill_must_declare_too(self):
@@ -728,7 +808,7 @@ class DeclarationTest(CheckTest):
         self.assertFails("b", "README.md: hunk at vendor lines 0,0")
 
     def test_hunk_exception_does_not_excuse_a_wrong_declaration(self):
-        self.port("metadata:\n  apstack-capabilities: subagent\n  owner: me\n")
+        self.port("metadata:\n  apstack-capabilities: subagent\n  owner: me\n", start="")
         self.repo.exception(self.PATH, "2,0", "Keep the owner.")
         code, out = self.repo.run("b")
         self.assertEqual(code, 1, out)
@@ -866,6 +946,43 @@ class PolicyReportTest(CheckTest):
         self.assertIn("  + skills/make-bot-ui/SKILL.md\tdeferred\tLater step.\n", out)
         self.assertIn("  - GitHub\t(?i)\\bgithub\ttest\n", out)
         self.assertNotIn("README.md", out)
+
+    def test_report_lists_files_back_to_unported_and_added_bans(self):
+        # First review of the setup port: a ported skill went back to its upstream text and the report stayed empty.
+        path = "skills/demo/SKILL.md"
+        added = "Codex\t(?i)\\bcodex\\b\tupstream TERMS\n"
+        for status in ["ported", "verbatim", "added"]:
+            with self.subTest(status=status):
+                self.repo.mark(path, status)
+                self.repo.commit(f"{status} on main")
+                self.repo.mark(path, "unported")
+                self.repo.write("port/banned-names.tsv", BANNED + added)
+                code, out = self.repo.run("report")
+                self.assertEqual(code, 0, out)
+                self.assertIn(f"  + {path}\tunported\t\n", out)
+                self.assertIn("  + " + added, out)
+                self.assertNotIn("README.md", out)
+                self.repo.write("port/banned-names.tsv", BANNED)
+
+    def test_report_goes_on_after_a_short_or_blank_ledger_row(self):
+        # Second review of the setup port: a blank ledger line stopped the report before it printed the bans.
+        added = "Codex\t(?i)\\bcodex\\b\tupstream TERMS\n"
+        ledger = self.repo.dir / "port/ledger.tsv"
+        for where in ["base", "current tree"]:
+            for row in ["\n", "skills/demo/SKILL.md\n"]:
+                with self.subTest(where=where, row=row):
+                    clean = ledger.read_text()
+                    self.repo.write("port/ledger.tsv", clean + row)
+                    if where == "base":
+                        self.repo.commit("bad ledger row on main")
+                        self.repo.write("port/ledger.tsv", clean)
+                    self.repo.write("port/banned-names.tsv", BANNED + added)
+                    code, out = self.repo.run("report")
+                    self.assertEqual(code, 0, out)
+                    self.assertIn("  + " + added, out)
+                    self.repo.write("port/ledger.tsv", clean)
+                    self.repo.write("port/banned-names.tsv", BANNED)
+                    self.repo.commit("clean tables on main")
 
     def test_report_is_empty_when_nothing_changed(self):
         code, out = self.repo.run("report")

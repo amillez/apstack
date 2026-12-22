@@ -3,7 +3,7 @@
 
   python3 port/checks.py          runs checks A, B and C
   python3 port/checks.py a c      runs only the named checks
-  python3 port/checks.py report   prints the policy rows this branch adds or changes. Never fails.
+  python3 port/checks.py report   prints the policy rows this branch adds, changes or drops. Never fails.
 
 The checks read the Git index, so stage your changes before you run them.
 
@@ -15,13 +15,18 @@ A  banned names: a core file whose status is ported, verbatim or added is UTF-8 
 B  1:1 diff: a file that came from vendor keeps its vendor mode. Its vendor source is its
    own path, or the source of an approved move in port/moves.tsv. An unported or verbatim
    file equals its vendor source. A ported file differs from it in text hunks. In each hunk,
-   every removed nonblank vendor line holds a banned name, and the hunk adds no more nonblank
-   lines than it removes, unless port/hunk-exceptions.tsv records that exact hunk. The
-   comparison leaves out a SKILL.md's capabilities declaration, the last two lines of its
-   frontmatter: `metadata:` and `  apstack-capabilities: <names>`. The declared names are
-   sorted and equal the ones that the skill's core files name as "the `<name>` capability".
-   Each has a section in skills/setup-apstack/references/capabilities.md. The body of a
-   SKILL.md that declares names links to ../setup-apstack/references/config.md.
+   every removed nonblank vendor line holds a banned name, and the hunk adds as many nonblank
+   lines as it removes, unless port/hunk-exceptions.tsv records that exact hunk. A replacement
+   line holds a letter or a digit, and a hunk opens no more HTML comments than it removes, so
+   filler does not stand in for a deleted line. A deleted line needs a row with its reason.
+   Check B proves that only lines with a banned name changed and that none vanished. It cannot
+   prove that a replacement keeps the instruction. Review of the word diff covers that.
+   The comparison leaves out a SKILL.md's capabilities declaration, `  apstack-capabilities:
+   <names>` under `metadata:` in the frontmatter, and the start check, the START_CHECK line that
+   opens the body of a SKILL.md with a declaration, right under its title, with a blank line
+   after it. No other line of a core file is START_CHECK. The declared names are sorted and
+   equal the ones that the skill's core files name as "the `<name>` capability". Each has a
+   section in skills/setup-apstack/references/capabilities.md.
 C  ledger completeness: every file on main and every vendor file is accounted for exactly
    once, every file on main is a regular file, a vendor file that an approved move covers is
    not removed, every declared adapter or sheet is on main, and only the areas DESIGN.md
@@ -75,13 +80,20 @@ MODE_NAMES = {"120000": "symlink", "160000": "submodule"}
 
 SKILL_FILE = re.compile(r"skills/[^/]+/SKILL\.md")
 CAPABILITY_SECTION = re.compile(r"^## `([a-z-]+)`$", re.M)
-# Any text between the backticks is a name, except the placeholder `<name>`, so a misspelled name fails as unknown.
-CAPABILITY_USE = re.compile(r"`(?!<name>`)([^`\n]+)`\s+capability\b")
+# A code span opens and closes with backtick runs of one length. All the text of the span before the word
+# capability is a name, except the placeholder `<name>`, so a misspelled name fails as unknown.
+CAPABILITY_USE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)(\s+capability\b)?")
 DECLARATION_KEY = "apstack-capabilities:"
-RULES_LINK = "[config.md](../setup-apstack/references/config.md)"
-RULES_TARGET = re.compile(r"\]\(\.\./setup-apstack/references/config\.md(?:#[^)\s]*)?\)")
+# The start check's grep matches only the declaration line, the one line that read_declaration accepts.
+START_CHECK = ("Run the start check before anything below, and before you open a playbook or read the project. "
+               f"Your first command is `grep -m1 '^  {DECLARATION_KEY}' <this file>; ls ~/.config/apstack .apstack`, "
+               "run on its own from the project root. A capability on that list with no file in either folder is missing. "
+               "The user chooses the tool behind each capability (rules in [config.md](../setup-apstack/references/config.md)). "
+               "Read those rules next, and ask the user about every missing file before any other work.")
 DECLARATION = re.compile(rf"  {DECLARATION_KEY} ([\w-]+(?: [\w-]+)*)")
+SETEXT_H1 = re.compile(r" {0,3}=+[ \t]*")
 
+WORD = re.compile(r"[^\W_]")
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@")
 VENDOR_LINES = re.compile(r"^\d+,\d+$")
 DIGEST = re.compile(r"^[0-9a-f]{12}$")
@@ -116,13 +128,19 @@ def frontmatter(text):
     return lines[1:lines.index("---", 1)] if lines[0] == "---" and "---" in lines[1:] else []
 
 
-def body(text):
-    front = frontmatter(text)
-    return "\n".join(text.split("\n")[len(front) + 2:]) if front else text
+def opening(lines):
+    """The index of the body's first nonblank line after its title, or None."""
+    start = lines.index("---", 1) + 1 if lines[:1] == ["---"] and "---" in lines[1:] else 0
+    filled = [i for i in range(start, len(lines)) if lines[i].strip()]
+    if filled and lines[filled[0]].startswith("# "):
+        filled = filled[1:]
+    elif len(filled) > 1 and filled[1] == filled[0] + 1 and SETEXT_H1.fullmatch(lines[filled[1]]):
+        filled = filled[2:]
+    return filled[0] if filled else None
 
 
 def read_declaration(text, vendor_text):
-    """Split the capabilities declaration from the text of a SKILL.md. A malformed one stays in `rest`."""
+    """Split the capabilities declaration and the start check from the text of a SKILL.md. A malformed one stays in `rest`."""
     lines = text.split("\n")
     marked = [i for i, line in enumerate(lines) if line.strip().startswith(DECLARATION_KEY)]
     if not marked:
@@ -134,7 +152,13 @@ def read_declaration(text, vendor_text):
             and [line for line in front if line.startswith("metadata:")] == ["metadata:"]
             and (vendor_has_metadata or at == len(front))):
         start = at if vendor_has_metadata else at - 1
-        return Declaration(names[1].split(" "), "\n".join(lines[:start] + lines[at + 1:]), None)
+        rest = lines[:start] + lines[at + 1:]
+        first = opening(rest)
+        if first is None or rest[first] != START_CHECK or first + 1 == len(rest) or rest[first + 1].strip():
+            return Declaration(names[1].split(" "), "\n".join(rest),
+                               f"declares capabilities, so its body must open with the start check, right under its title, "
+                               f"followed by a blank line. Write this line there: {START_CHECK}")
+        return Declaration(names[1].split(" "), "\n".join(rest[:first] + rest[first + 2:]), None)
     form = (f"one line, `  {DECLARATION_KEY} <names>`, directly under the `metadata:` line that vendor has" if vendor_has_metadata
             else f"the last two lines of the frontmatter, `metadata:` and `  {DECLARATION_KEY} <names>`, with nothing between or after them")
     return Declaration([], text, f"write the declaration as {form}. Separate the names with one space.")
@@ -363,7 +387,7 @@ class Repo:
                 continue
             if entry and entry.mode in REGULAR_MODES:
                 names = used.setdefault(f"skills/{parts[1]}/SKILL.md", set())
-                names.update(CAPABILITY_USE.findall(self.text(entry.blob)))
+                names.update(span[1] for span in CAPABILITY_USE.findall(self.text(entry.blob)) if span[2] and span[1] != "<name>")
         return used
 
     def hunks(self, old_blob, new_blob):
@@ -405,15 +429,20 @@ def check_a(repo):
 
 def check_declarations(repo):
     problems = []
+    for row in repo.ledger:
+        entry = repo.main.get(row.path)
+        if row.status not in SCANNED or repo.kind(row.path) != "core" or entry is None or entry.mode not in REGULAR_MODES:
+            continue
+        count = lines_of(repo.text(entry.blob)).count(START_CHECK)
+        if count > (1 if repo.declaration(row.path).names else 0):
+            problems.append(f"{row.path}: holds the start check {count} time{'s' if count > 1 else ''}. Only a SKILL.md with a "
+                            f"capabilities declaration holds it, once, as the first line of its body.")
     known = set(CAPABILITY_SECTION.findall(repo.text(repo.main[CAPABILITIES].blob))) if CAPABILITIES in repo.main else set()
     for path, used in sorted(repo.capabilities_in_use().items()):
-        names, rest, problem = repo.declaration(path)
+        names, _, problem = repo.declaration(path)
         if problem:
             problems.append(f"{path}: {problem}")
             continue
-        if names and not RULES_TARGET.search(body(rest)):
-            problems.append(f"{path}: declares capabilities, but its body does not link to the rules. "
-                            f"Write `(rules in {RULES_LINK})` at the first capability the body names, or where it fits if it names none.")
         for name in sorted((used | set(names)) - known):
             problems.append(f"{path}: `{name}` is not a known capability. Use a name that has a `##` section in {CAPABILITIES}.")
         if names != sorted(set(names)):
@@ -463,12 +492,17 @@ def check_b(repo):
                 continue
             removed = [line for line in hunk.removed if line.strip()]
             added = [line for line in hunk.added if line.strip()]
+            worded = [line for line in added if WORD.search(line)]
             clean = [line for line in removed if not repo.names_in(line)]
             reasons = []
             if clean:
                 reasons.append(f"removes {len(clean)} nonblank vendor line(s) with no banned name, first {clean[0][:60]!r}")
             if len(added) > len(removed):
                 reasons.append(f"adds {len(added)} nonblank line(s) for {len(removed)} removed")
+            if len(worded) < len(removed):
+                reasons.append(f"deletes {len(removed) - len(worded)} nonblank vendor line(s) with no replacement that holds a letter or digit")
+            if sum(line.count("<!--") for line in added) > sum(line.count("<!--") for line in removed):
+                reasons.append("opens an HTML comment, which hides text from the rendered page")
             if reasons:
                 problems.append(f"{row.path}: hunk at vendor lines {hunk.lines} (digest {hunk.digest}) {' and '.join(reasons)}. "
                                 f"Undo it, or record it in {HUNK_EXCEPTIONS} with a reason.")
@@ -534,14 +568,15 @@ CHECKS = {"a": ("banned names", check_a), "b": ("1:1 diff", check_b), "c": ("led
 
 # The report lists rows with sign + that are new or changed since main, since each grants an exemption,
 # and rows with sign - that are gone or changed since main, since losing one loosens check A.
+# A new ban counts too, because check B accepts the removal of any vendor line that a ban matches.
 POLICY = [
     (MOVES, "approved moves", "+"),
     (DECLARED, "adapter and sheet files that check A skips", "+"),
     (ALLOWED, "allow rules", "+"),
     (NAME_EXCEPTIONS, "name exceptions", "+"),
     (HUNK_EXCEPTIONS, "hunk exceptions", "+"),
-    (LEDGER, "deferred and removed files", "+"),
-    (BANNED, "bans", "-"),
+    (LEDGER, "files deferred, removed or back to unported", "+"),
+    (BANNED, "bans", "+-"),
 ]
 
 
@@ -556,13 +591,19 @@ def report(repo, base=None):
         print(f"policy report: no merge base with {base or ' or '.join(MAIN_REFS)}, so nothing to compare.")
         return 0
     print(f"Policy rows that this change adds, changes or drops, compared with {base} at {fork[:12]}.")
-    for path, grants, sign in POLICY:
+    for path, grants, signs in POLICY:
         now = table_rows(repo.text(repo.main[path].blob)) if path in repo.main else Counter()
         then = table_rows(git("show", f"{fork}:{path}", ok_codes=(0, 128)).stdout)
-        rows = sorted((now - then) if sign == "+" else (then - now))
-        rows = [row for row in rows if path != LEDGER or row[1:2] in (("deferred",), ("removed",))]
-        print(f"{path}, {grants}: {len(rows)} {'new or changed' if sign == '+' else 'dropped or changed'}")
-        for row in rows:
+        changed = {"+": now - then, "-": then - now}
+        rows = [(sign, row) for sign in signs for row in sorted(changed[sign])]
+        if path == LEDGER:
+            # A row with no status is malformed. The checks reject it, and the report goes on without it.
+            scanned = {row[0] for row in then if len(row) > 1 and row[1] in SCANNED}
+            rows = [(sign, row) for sign, row in rows if len(row) > 1]
+            rows = [(sign, row) for sign, row in rows
+                    if row[1] in NEEDS_NOTE or (row[1] == "unported" and row[0] in scanned)]
+        print(f"{path}, {grants}: {len(rows)} {'new or changed' if signs == '+' else 'new, dropped or changed'}")
+        for sign, row in rows:
             print(f"  {sign} {chr(9).join(row)}")
     return 0
 
