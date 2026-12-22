@@ -43,9 +43,11 @@ Push the branch first. Write the body to a file. Leave out `--draft`, so the pul
 gh pr create --repo <owner>/<repo> --base <base> --head <branch> --title '<title>' --body-file <body.md>
 ```
 
-It prints the pull request's link. Read the state back with the next command before you report it.
+It prints the pull request's link. Then [read the state back](#read-state-head-base-author-and-merge-time).
 
 ## Read state, head, base, author, and merge time
+
+Run this after each write in this file, also after a comment, a reply, or a resolve. Report the pull request's `url` and `state` from this read, not from the output of the write.
 
 ```sh
 gh pr view <n> --repo <owner>/<repo> --json number,url,state,isDraft,headRefName,headRefOid,baseRefName,author,mergedAt --jq '{number, url, state: (if .state == "OPEN" and .isDraft then "draft" else (.state | ascii_downcase) end), head: .headRefName, headSha: .headRefOid, base: .baseRefName, author: .author.login, mergedAt}'
@@ -110,7 +112,12 @@ gh pr edit <n> --repo <owner>/<repo> --body-file <body.md>
 gh pr edit <n> --repo <owner>/<repo> --base <base>
 ```
 
-Read the state back afterward. Retarget the base only when the task asks for it.
+Retarget the base only when the task asks for it. After an edit, read the state back. It holds the base, but not the title or the body, so compare those with what you sent. No output from `diff` means that the body is the same:
+
+```sh
+gh pr view <n> --repo <owner>/<repo> --json title --jq .title
+gh pr view <n> --repo <owner>/<repo> --json body --template '{{.body}}' | diff <body.md> -
+```
 
 ## Review threads and comments
 
@@ -146,13 +153,15 @@ Resolve a thread:
 gh api graphql -f thread=<thread-id> -f query='mutation($thread: ID!) { resolveReviewThread(input: {threadId: $thread}) { thread { isResolved } } }'
 ```
 
+After a reply or a resolve, read the thread again with the command above that takes `<thread-id>`. It shows your reply and `isResolved`. Then read the state back.
+
 ## Comment on the pull request
 
 ```sh
 gh pr comment <n> --repo <owner>/<repo> --body-file <comment.md>
 ```
 
-It prints the comment's link.
+It prints the comment's link. Read the comments again to see yours, then read the state back.
 
 ## Checks
 
@@ -178,7 +187,7 @@ Run a failed check again. Take `<run-id>` from the check's `link`, which has the
 gh run rerun <run-id> --repo <owner>/<repo> --failed
 ```
 
-This works only for GitHub Actions. A check from another service runs again only through that service, and is `unsupported` here.
+Then read the checks and the state back. This works only for GitHub Actions. A check from another service runs again only through that service, and is `unsupported` here.
 
 ## Watch one pull request or a stack
 
@@ -249,7 +258,7 @@ Turn on merge when ready. When GitHub already allows the merge, this command mer
 gh pr merge <n> --repo <owner>/<repo> --auto --merge
 ```
 
-Read the state back afterward. `autoMergeRequest` in `gh pr view <n> --repo <owner>/<repo> --json autoMergeRequest` is not `null` while merge when ready is on.
+After either command, read the state back. After a merge, `state` is `merged` and `mergedAt` has a time, unless a merge queue still holds the pull request. `autoMergeRequest` in `gh pr view <n> --repo <owner>/<repo> --json autoMergeRequest` is not `null` while merge when ready is on.
 
 ## What a merge can take with it
 
