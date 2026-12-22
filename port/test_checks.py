@@ -334,6 +334,10 @@ class ProductionTableTest(CheckTest):
         "Delete the XCTestDevices clones.",
         "benny triages issue reports.",
         "Copy automations/benny/ to the repository.",
+        "Draw the numbers with a `/visualize` chart.",
+        "Spawn one investigator per source, in agent mode.",
+        "Ask one question with `allow_multiple: true`.",
+        "Make the picture with the image-generation tool.",
         # First review of the brief paths: the allow rules let these other files through.
         "Use legacy-poteto-agent.md.bak.",
         "Use legacy-comment-sicko.md.bak.",
@@ -375,6 +379,8 @@ class ProductionTableTest(CheckTest):
         # These are the upstream lines. In the last one, the port changed only the words about the forge.
         "- Check the load average with `uptime` and the core count with `nproc`. If the machine is busy, find out what is running. If you cannot stop it, interleave the sides so both see the same noise, and say so in the report.",
         "1. **Why not double?** Name the limiter. Profile in a run you do not report, because profilers and tracers slow the work down. Use CPU per process (`top`, `pidstat`), a runtime profiler (`node --cpu-prof`, `py-spy`, `perf`), I/O wait, and syscall counts (`strace -c` on Linux), then map the hot spot to source. Watch the load generator too: if it saturates first, you measured the load generator. If a change did not move the number, the limiter explains why, so find it before you call the change useless.",
+        "Listing the callers is not the job. The agent can grep those in a second. The job is the breakage grep won't show you.",
+        "- **Drive:** how can an agent interact with it programmatically? Existing harnesses first — Playwright/Cypress specs, expect scripts, PTY helpers, curl-able endpoints, a debug port. Only then pick a generic recipe: browser/CDP for web and Electron, a tmux/PTY harness for CLI/TUI, plain HTTP for services.",
         "Use the helper `scripts/log.sh <logfile> <phase> <decision> <why> <evidence> <result>`. It stamps `ts`, writes the header on first use, strips stray tabs/newlines, and prefixes any cell starting with `=`, `+`, `-`, or `@` with a single quote. A bare `printf` appending a row works too, but mind those same bytes if cells come from generated or user-supplied text.",
         "Read top to bottom, follow the evidence pointers, spot-check. Your forge may render a committed TSV as a table. `column -s$'\\t' -t decisions.tsv` renders it in a terminal.",
     ]
