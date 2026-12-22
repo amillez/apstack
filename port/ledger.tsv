@@ -188,7 +188,8 @@ skills/show-me-your-work/SKILL.md	ported
 skills/show-me-your-work/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/show-me-your-work/references/decision-log-template.tsv	verbatim	
 skills/show-me-your-work/scripts/log.sh	verbatim	
-skills/statechart/SKILL.md	unported	
+skills/statechart/SKILL.md	ported	
+skills/statechart/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/statechart/scripts/backends/cfg.ts	verbatim	
 skills/statechart/scripts/backends/mermaid.ts	verbatim	
 skills/statechart/scripts/backends/plain-text.ts	verbatim	

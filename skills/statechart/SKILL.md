@@ -2,9 +2,13 @@
 name: statechart
 description: "Check a TLA+ model with TLC or a Lean 4 proof and draw it as Mermaid. Report shortest bug paths for TLA+, and plain-English lemma graphs, proof trees, gaps, failing steps, native code, and custom axioms for Lean 4. Use for /statechart."
 disable-model-invocation: true
+metadata:
+  apstack-capabilities: render-visual
 ---
 
 # Statechart
+
+Run the start check before anything below, and before you open a playbook or read the project. Your first command is `grep -m1 '^  apstack-capabilities:' <this file>; ls ~/.config/apstack .apstack`, run on its own from the project root. A capability on that list with no file in either folder is missing. The user chooses the tool behind each capability (rules in [config.md](../setup-apstack/references/config.md)). Read those rules next, and ask the user about every missing file before any other work.
 
 Draw how a TLA+ system moves between states or how a Lean 4 proof works, in the operator's words.
 
@@ -126,7 +130,7 @@ Show `chart.mmd` for TLA+, or `lemmas.mmd` first with `proof.mmd` as an optional
 
 For TLA+, the chart budget is 500 states counted by TLC on the config as written. Above 500 states, the command draws only bug paths and writes no `chart.mmd` when no rule breaks. It still checks each rule, and `report.md` gives the state count and each bug path. Shrink the model to draw the whole graph.
 
-Render charts with Pele per `references/render.md` when the operator asks for an image or a chart is too large to read as text. Do not use another renderer unless the operator asks for it.
+Render charts with the `render-visual` capability when the operator asks for an image or a chart is too large to read as text. Do not use another renderer unless the operator asks for it. When the capability is `none`, show the Mermaid text only.
 
 ## Hand off
 
