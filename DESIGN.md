@@ -55,6 +55,15 @@ Configuration also holds these values:
 
 apstack ships adapters for Orca, T3 Code, Grok Build, a harness's own subagents, and GitHub as the forge. Upstream's `watch-pr` script moves into the GitHub forge adapter.
 
+The GitHub forge adapter, `skills/setup-apstack/adapters/github/`, makes these detail choices:
+
+- `watch-pr/`, `bootstrap.ts`, `package.json`, and `bun.lock` move together, because the script imports `bootstrap.ts` from the folder above and `bootstrap.ts` installs from the two files next to it. Each moved file keeps its ledger status at its new path. The `watch-pr` files are `verbatim`, so the script still recognizes only upstream's review bot.
+- Every file in the folder is declared an `adapter` in `port/adapters-and-sheets.tsv`, including the three that name no tool, so no core text lives in an adapter folder.
+- Setup copies `forge.md` into the configuration folder and leaves the script where it is. The copy finds the script in the `setup-apstack` skill folder that the facts sheet names.
+- An agent merges only on the user's word in that session for that pull request, and never while it proves the adapter. The adapter reads the allowed merge methods and uses a merge commit wherever ancestry matters.
+- "Behind its base" comes from the compare API, because GitHub reports `BEHIND` as a merge state only when the base requires an up-to-date branch.
+- Thread replies and resolves go through GraphQL with the thread's node id, the id that the thread read returns.
+
 Setup can also wrap one of the user's own skills as an adapter. It reads the skill and checks it against the capability's contract. Then it writes an adapter that says what to pass, what comes back, and any gaps.
 
 ### Names that stay in core
