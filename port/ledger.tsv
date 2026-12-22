@@ -654,7 +654,8 @@ skills/statechart/scripts/test/tlc-out.test.ts	unported
 skills/statechart/scripts/test/tlc.ts	unported	
 skills/statechart/scripts/tsconfig.json	unported	
 skills/statechart/scripts/worker.ts	unported	
-skills/swarm/SKILL.md	unported	
+skills/swarm/SKILL.md	ported	
+skills/swarm/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/tdd/SKILL.md	unported	
 skills/teach/SKILL.md	unported	
 skills/technical-writing/SKILL.md	unported	
