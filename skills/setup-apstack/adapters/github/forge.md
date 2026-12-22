@@ -193,10 +193,13 @@ gh api graphql --hostname <host> --paginate -f owner=<owner> -f repo=<repo> -F p
 
 It prints one JSON object for each page of 100 threads. `gh` follows the first `pageInfo` in the response, so keep the `pageInfo` of the threads before their `nodes`.
 
-Each thread comes with its first 100 comments. When `hasNextPage` is `true` in the `comments` of a thread, read all the comments of that thread. `<thread-id>` is the thread's `id`:
+Each thread comes with its first 100 comments. When `hasNextPage` is `true` in the `comments` of a thread, read all the comments of that thread.
+
+`<thread-id>` is the `id` of a thread from the read above, for this pull request. The id alone can name a thread of any repository on the host. So each command that takes one first reads the link of the thread's own pull request, and goes on only when that is the pull request you name. When it is another one, or that read fails, the command exits 1 and sends nothing. Write the owner and the repository with the same capitals as in the pull request's `url`.
+
 
 ```sh
-gh api graphql --hostname <host> --paginate -f thread=<thread-id> -f query='query($thread: ID!, $endCursor: String) { node(id: $thread) { ... on PullRequestReviewThread { isResolved comments(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { databaseId author { login } body url } } } } }'
+[ "$(gh api graphql --hostname <host> -f thread=<thread-id> -f query='query($thread: ID!) { node(id: $thread) { ... on PullRequestReviewThread { pullRequest { url } } } }' --jq .data.node.pullRequest.url)" = 'https://<host>/<owner>/<repo>/pull/<n>' ] && gh api graphql --hostname <host> --paginate -f thread=<thread-id> -f query='query($thread: ID!, $endCursor: String) { node(id: $thread) { ... on PullRequestReviewThread { isResolved comments(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { databaseId author { login } body url } } } } }'
 ```
 
 Read the comments on the pull request itself and the review summaries:
@@ -205,19 +208,19 @@ Read the comments on the pull request itself and the review summaries:
 gh pr view <n> --repo <host>/<owner>/<repo> --json comments,reviews
 ```
 
-Reply in a thread from a file. `<thread-id>` is the thread's `id`.
+Reply in a thread from a file:
 
 ```sh
-gh api graphql --hostname <host> -f thread=<thread-id> -F body=@<reply.md> -f query='mutation($thread: ID!, $body: String!) { addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $thread, body: $body}) { comment { url } } }'
+[ "$(gh api graphql --hostname <host> -f thread=<thread-id> -f query='query($thread: ID!) { node(id: $thread) { ... on PullRequestReviewThread { pullRequest { url } } } }' --jq .data.node.pullRequest.url)" = 'https://<host>/<owner>/<repo>/pull/<n>' ] && gh api graphql --hostname <host> -f thread=<thread-id> -F body=@<reply.md> -f query='mutation($thread: ID!, $body: String!) { addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $thread, body: $body}) { comment { url } } }'
 ```
 
 Resolve a thread:
 
 ```sh
-gh api graphql --hostname <host> -f thread=<thread-id> -f query='mutation($thread: ID!) { resolveReviewThread(input: {threadId: $thread}) { thread { isResolved } } }'
+[ "$(gh api graphql --hostname <host> -f thread=<thread-id> -f query='query($thread: ID!) { node(id: $thread) { ... on PullRequestReviewThread { pullRequest { url } } } }' --jq .data.node.pullRequest.url)" = 'https://<host>/<owner>/<repo>/pull/<n>' ] && gh api graphql --hostname <host> -f thread=<thread-id> -f query='mutation($thread: ID!) { resolveReviewThread(input: {threadId: $thread}) { thread { isResolved } } }'
 ```
 
-After a reply or a resolve, read the thread again with the command above that takes `<thread-id>`. It shows your reply and `isResolved`. Then read the state back.
+After a reply or a resolve, read the comments of that thread again with the command above. It shows your reply and `isResolved`. Then read the state back.
 
 ## Comment on the pull request
 
