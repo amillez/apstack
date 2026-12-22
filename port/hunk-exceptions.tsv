@@ -37,3 +37,7 @@ docs/guide/09-make-it-yours.md	5,1	9300f3b6df77	"This whole plugin" becomes "thi
 docs/guide/09-make-it-yours.md	104,4	36808c2972d0	Drops the section on `make-bot-ui`, a skill that DESIGN.md defers.
 docs/guide/10-recipes-and-pitfalls.md	5,2	5f803469a8a8	Drops the recipe box image and its blank line. DESIGN.md keeps the guide images out of the repo, so the link would be broken.
 docs/guide/README.md	13,1	bd3d23d72fbe	"Projects" is a feature of one product that no ban matches. Page 7 now describes coordinators, so its entry does too.
+skills/poteto-help/SKILL.md	31,1	8ae8b7e24d1c	apstack has no model rule. The state to check is `models.md`, and setup also asks for a tool per capability.
+skills/poteto-help/SKILL.md	57,2	5a2b3e779073	Upstream's first line gives the key combination that keeps a skill on in one product. The two lines now cover any harness: use its own way to keep a skill on, else start each task with `/poteto-mode`.
+skills/poteto-help/SKILL.md	102,2	1615ba6fc3a5	Drops the table row of `make-bot-ui`. DESIGN.md defers that skill, so its link would be broken. The next row changes the product name in the same hunk.
+skills/poteto-help/SKILL.md	143,1	4f18f4f173d1	The fix told the user to start a Custom Mode, a feature of one product that no ban matches. It now covers any harness.
