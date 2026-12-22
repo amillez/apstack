@@ -3,7 +3,7 @@ name: figure-it-out
 description: "Design an auditable playbook when no narrower one fits: a large migration, an ambitious multi-part change, or work a human reviews after stepping away. Scales rigor to the task, runs a hypothesis loop, and logs decisions. Use for /figure-it-out or 'figure it out'."
 disable-model-invocation: true
 metadata:
-  apstack-capabilities: subagent
+  apstack-capabilities: isolated-worker subagent
 ---
 
 # Figure it out
@@ -32,7 +32,7 @@ Decompose into atomic, independently-landable units. Sequence riskiest-unknown-f
 
 - Build the verification harness before the work, with the baseline captured from the pre-change state, so the check reads as "old value vs new value".
 - For one-way-door design decisions, read the sibling `architect/SKILL.md` and follow it (it runs **arena**). Skip it for mechanical work whose shape is already concrete. A second arena over a settled design is over-engineering (the **laziness-protocol** principle skill).
-- Decide what fans out, and start each worker with the `subagent` capability. If the capability is `none`, do each unit yourself, one after another. Parallelize only across seams, and give each worker its own worktree or branch (the **separate-before-serializing-shared-state** principle skill). Don't over-fan. Pick each subagent's reasoning level for the job, per the Subagents section of the sibling `poteto-mode/SKILL.md`.
+- Decide what fans out through the `isolated-worker` capability. If the capability is `none`, plan to do the units yourself, one after another. Parallelize only across seams, and give each worker its own worktree or branch (the **separate-before-serializing-shared-state** principle skill). Don't over-fan. Pick each subagent's reasoning level for the job, per the Subagents section of the sibling `poteto-mode/SKILL.md`.
 - Write the designed phase list down. That list is what the human reviews.
 
 Then execute the design. Add its steps to your task list as concrete items between the Phase C and Phase D entries. Run each under the Phase C loop discipline, and weave the Phase D log through them, a row as each step lands, rather than saving the whole trail for the end.
