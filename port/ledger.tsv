@@ -72,7 +72,8 @@ skills/in-your-own-words/agents/openai.yaml	added	Marks the skill slash-only for
 skills/interrogate/SKILL.md	unported	
 skills/ketchup-video/SKILL.md	unported	
 skills/ketchup/SKILL.md	unported	
-skills/maintain-formal-verification-skill/SKILL.md	unported	
+skills/maintain-formal-verification-skill/SKILL.md	ported	
+skills/maintain-formal-verification-skill/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/maintain-verification-skill/SKILL.md	ported	
 skills/maintain-verification-skill/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/make-bot-ui/SKILL.md	deferred	Deferred by DESIGN.md. Removed from main until a later step ports it.
