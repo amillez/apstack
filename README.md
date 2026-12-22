@@ -35,7 +35,7 @@ two steps:
 
 new here? the [apstack guide](./docs/guide/README.md) walks you through a first real task, from setup and prompting through verification and overnight runs. stuck, or unsure which skill fits? ask [`/poteto-help`](./skills/poteto-help/SKILL.md).
 
-that's it. the other skills are situational, and the mode skill uses them for you as needed. setup suggests a model for each role from your harness's facts sheet. code delegates (feature, refactoring, bug fix, perf, hillclimb), prose, and judgment go to your main coding model at xhigh, and no role runs above xhigh. outside a review panel, the `escalation` role runs only when you name it or after two runs of the same brief on the role's own model fail. the default panel mixes model families, with a seat for another vendor. [`/setup-apstack`](./skills/setup-apstack/SKILL.md) changes any of it.
+that's it. the other skills are situational, and the mode skill uses them for you as needed. setup suggests a model for each role from your harness's facts sheet. code delegates (feature, refactoring, bug fix, perf, hillclimb), prose, and judgment go to your main coding model at xhigh, and no role runs above xhigh. outside a review panel, the `escalation` role runs only when you name it or after two runs of the same brief on the role's own model fail. the default panel mixes models, with a seat for another vendor when the tool you picked can start one. [`/setup-apstack`](./skills/setup-apstack/SKILL.md) changes any of it.
 
 ## usage
 
