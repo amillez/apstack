@@ -14,4 +14,4 @@ Keep a finding only if it will still hold in six months, would change what a fut
 
 Present Accepted (problem, proposal, skill), Rejected (reason) and Backlog, and wait for approval before editing any skill.
 
-Never edit a skill under `plugins/cache/`. Before approval, show its destination, `<skill>/` in the project or the user skill folder that your harness's facts sheet names ([config.md](../setup-apstack/references/config.md) says how to find the sheet). After approval, copy the skill folder there and edit the copy. Never open a PR or push.
+Never edit a skill under `plugins/cache/`. Before approval, show its destination, `<skill>/` in the project skill folder or the user skill folder that your harness's facts sheet names ([config.md](../setup-apstack/references/config.md) says how to find the sheet). After approval, copy the skill folder there and edit the copy. Never open a PR or push.
