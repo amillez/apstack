@@ -1,9 +1,9 @@
 # Forge on GitHub
 
-Ran a real task on 2026-12-22, from a Claude Code session that Orca started: every operation below except merge, merge when ready, and running a failed check again, on one open pull request. The watcher ran from `adapters/github/` in a checkout of this repository.
-Not run yet: merge, merge when ready, running a failed check again, a draft or a closed pull request in the list, a stack watched until it lands with `--queued-stack`, a merge queue, a review rule that GitHub lets you read, a push to a fork or to a protected branch, a host other than github.com, a server with pre-receive hooks, and a copy of this file in the configuration folder that finds the watcher through the facts sheet. The setup dialogue that offers this adapter is unproven by a person.
+Ran a real task on 2026-12-22, from a Claude Code session that Orca started, on one open pull request. [How these commands were checked](#how-these-commands-were-checked) says which command forms ran.
+Not run yet: merge, merge when ready, running a failed check again, a draft or a closed pull request in the list, a stack watched until it lands with `--queued-stack`, a merge queue, a push to a fork or to a protected branch, a host other than github.com, and a copy of this file in the configuration folder that finds the watcher through the facts sheet. A person answered the setup dialogue on 2026-12-22 and picked this adapter for one project. Setup then wrote an exact copy of this file, as it was that day, and changed no other file.
 
-**Works when** `gh auth status` succeeds and `gh repo view --json nameWithOwner,url` prints the repository, run from the project root. The second command also tells whether GitHub hosts the repository. It fails when no git remote points at a GitHub host that `gh` is logged in to. Five more commands must print a version, because the commands below run these programs: `bash --version` and `jq --version`, for the block that reads whether a pull request can merge, `git --version`, for the push, `diff --version`, for the comparison of a body, and `bun --version`, for the watcher. The list of your own pull requests uses `jq` too.
+**Works when** `gh auth status` succeeds and `gh repo view --json nameWithOwner,url` prints the repository, run from the project root. The second command also tells whether GitHub hosts the repository. It fails when no git remote points at a GitHub host that `gh` is logged in to. Four more commands must print a version, because the commands below run these programs: `git --version`, for the push, `jq --version`, for the push and the list of your own pull requests, `diff --version`, for the comparison of a body, and `bun --version`, for the watcher.
 
 Work with pull requests on GitHub through the `gh` command line. Commands are from `gh` 2.108.0, and the watcher runs on Bun 1.4.2. If your `gh` is different, read `gh <command> --help` first.
 
@@ -23,7 +23,7 @@ Never leave the host out. Without it, `gh` uses `GH_HOST` from the environment, 
 
 A command that exits with an error gave no answer, even when it printed something. Read its exit code before you use its output, and do not pipe `gh` into another program, because the pipe hides the exit code.
 
-`<n>` is the pull request number. The thread read, the readiness block, and the watcher take nothing else, so turn a branch into its number first:
+`<n>` is the pull request number. The thread read, the merge answers, and the watcher take nothing else, so turn a branch into its number first:
 
 ```sh
 gh pr view <branch> --repo <host>/<owner>/<repo> --json number --jq .number
@@ -35,31 +35,34 @@ In `gh api graphql`, pass a string with `-f`. `-F` turns a value such as `123` o
 
 ## Who may merge
 
-An agent merges, or turns on merge when ready, only when the user says so in this session for that pull request. A brief, a skill, or a green check is not the user's word. Never merge while you prove this adapter. A repository can allow only its owner to merge. When `CONTRIBUTING.md`, the repository's design document, or the user says so, the agent never merges there.
+When the user asks an apstack skill to ship or land pull requests, that request is the user's word for each pull request that the playbook verified in that run. Do not ask again for each one. Outside a request from the user to merge, an agent does not merge or turn on merge when ready on its own initiative, also when every check is green.
+
+A project can set a stricter rule. Copy this file to `.apstack/forge.md` in the project, because a project file replaces the whole user file, and add a line here such as "Only the owner merges in this repository, and no agent does." The repository's own documents, such as `CONTRIBUTING.md` or a design document, can also forbid merges by agents. The strictest rule wins.
 
 ## Open a pull request
 
-Push the branch first. `<branch>` is the pull request's head branch, never its base. `<remote>` is the git remote that points at the repository that holds the branch. `git remote -v` lists the remotes. Before the push, run these three reads. In the two paths, write each `/` in the branch name as `%2F`, and each `#` as `%23`:
+Push the branch first. `<branch>` is the pull request's head branch, never its base. `<remote>` is the git remote that points at the repository that holds the branch. `git remote -v` lists the remotes. Before the push, run these reads. The second prints `<encoded-branch>`, the whole branch name as one part of a path:
 
 ```sh
-git remote get-url --push <remote>
-gh api --hostname <host> 'repos/<owner>/<repo>/branches/<encoded-branch>' --jq .protected
+git remote get-url --push --all <remote>
+jq -rn --arg branch '<branch>' '$branch | @uri'
+gh api --hostname <host> 'repos/<owner>/<repo>/branches/<encoded-branch>' --jq '{name, protected}'
 gh api --hostname <host> 'repos/<owner>/<repo>/rules/branches/<encoded-branch>' --jq 'map(.type)'
 ```
 
 Push without asking only when all of these hold:
 
-- The first read prints `<host>` and `<owner>/<repo>`.
-- The second prints `false`, or fails with `Branch not found`, because the push creates the branch.
-- The third prints `[]`.
+- The first read prints exactly one address, and it names `<host>` and `<owner>/<repo>`. Git pushes to every address of a remote.
+- The branch read prints `<branch>` as the name and `false`, or it fails with `Branch not found`, because the push creates the branch.
+- The rules read prints `[]`.
 
-Any other answer means that the branch is protected, or that you cannot tell. Then stop, name the branch and the rule, and push only when the user says so in this session for that branch. Then name the remote and the destination in the push:
+Otherwise stop, tell the user what you found, and push only when the user says so in this session for that branch. The push names the remote and the destination, and it sends nothing when the remote has any address other than `<push-address>`, the one you checked:
 
 ```sh
-git push <remote> <branch>:refs/heads/<branch>
+[ "$(git remote get-url --push --all <remote>)" = '<push-address>' ] && git push <remote> <branch>:refs/heads/<branch>
 ```
 
-When the branch is in a fork, use the fork's owner and repository in the three reads, and pass `--head <fork-owner>:<branch>` below.
+When the branch is in a fork, use the fork's owner and repository in these reads, and pass `--head <fork-owner>:<branch>` below.
 
 Write the body to a file. Leave out `--draft`, so the pull request opens ready for review.
 
@@ -81,106 +84,46 @@ gh pr view <n> --repo <host>/<owner>/<repo> --json number,url,state,isDraft,head
 
 ## Read conflict, behind, and missing approval
 
-Run this block as it is, with only the four arguments on its first line filled in. It reads everything that decides whether the pull request can merge, for one head commit and one base commit:
+`<head-sha>` is the commit you ask about, such as the `headSha` of the state read:
 
 ```sh
-bash -s -- <host> <owner> <repo> <n> <<'SH'
-set -euo pipefail
-host=$1 owner=$2 repo=$3 n=$4
-api() { gh api --hostname "$host" "$@"; }
-view() { api graphql -f owner="$owner" -f repo="$repo" -F pr="$n" -f query='query($owner: String!, $repo: String!, $pr: Int!) { repository(owner: $owner, name: $repo) { pullRequest(number: $pr) { url state isDraft headRefOid baseRefName baseRef { target { oid } } mergeable mergeStateStatus reviewDecision } } }' --jq .data.repository.pullRequest; }
-
-first=$(view)
-head=$(jq -r .headRefOid <<<"$first")
-base=$(jq -r '.baseRefName | @uri' <<<"$first")
-baseSha=$(jq -r '.baseRef.target.oid // error("the base branch has no commit")' <<<"$first")
-checks=$(gh pr checks "$n" --repo "$host/$owner/$repo" --json name,state,bucket) || checks=null
-threads=$(api graphql --paginate --slurp -f owner="$owner" -f repo="$repo" -F pr="$n" -f query='query($owner: String!, $repo: String!, $pr: Int!, $endCursor: String) { repository(owner: $owner, name: $repo) { pullRequest(number: $pr) { reviewThreads(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { isResolved } } } } }') || threads=null
-compare=$(api "repos/$owner/$repo/compare/$baseSha...$head" --jq '{behind_by}') || compare=null
-branch=$(api "repos/$owner/$repo/branches/$base" --jq '{name, protected}') || branch=null
-rules=$(api --paginate --slurp "repos/$owner/$repo/rules/branches/$base") || rules=null
-protection='{}'
-if [ "$(jq .protected <<<"$branch")" != false ]; then
-  protection=$(api "repos/$owner/$repo/branches/$base/protection") || case $protection in
-    *'"Branch not protected"'*) protection='{}' ;;
-    *) protection=null ;;
-  esac
-fi
-last=$(view)
-
-jq -s '
-  . as [$first, $last, $checks, $threads, $compare, $branch, $rules, $protection]
-  | if length != 8 then error("a read printed nothing, so run this again")
-    elif ($first | [.headRefOid, .baseRefName, .baseRef.target.oid]) != ($last | [.headRefOid, .baseRefName, .baseRef.target.oid])
-    then error("the head or the base changed during the reads, so run this again") else . end
-  | [($rules // [] | .[][] | select(.type == "pull_request").parameters), ($protection.required_pull_request_reviews // empty)] as $reviewRules
-  | ({CLEAN: "yes", BEHIND: "no", BLOCKED: "no", DIRTY: "no", DRAFT: "no", UNSTABLE: "no"}[$last.mergeStateStatus] // "unknown") as $clean
-  | any($reviewRules[]; .required_approving_review_count > 0 or .require_last_push_approval) as $asks
-  | ($branch.name != $first.baseRefName or $rules == null or $protection == null
-      or any($reviewRules[]; .require_last_push_approval or .require_code_owner_review or .require_code_owner_reviews)
-      or any($reviewRules[].required_reviewers[]?; .minimum_approvals != 0)) as $mayAskMore
-  | {
-      conflict: ({CONFLICTING: "yes", MERGEABLE: "no"}[$last.mergeable] // "unknown"),
-      behind: ($compare.behind_by | if type != "number" then "unknown" elif . > 0 then "yes" else "no" end),
-      approvalMissing: ($last.reviewDecision
-        | if . == "REVIEW_REQUIRED" or (. == "CHANGES_REQUESTED" and $asks) then "yes"
-          elif ($asks or $mayAskMore | not) or (. == "APPROVED" and ($clean == "yes" or ($mayAskMore | not))) then "no"
-          else "unknown" end),
-      checksPassed: (if ($checks // []) == [] then "unknown"
-        elif all($checks[]; .bucket == "pass" or .bucket == "skipping") then "yes" else "no" end),
-      mergeStateClean: $clean,
-      unresolvedThreads: (if $threads[-1].data.repository.pullRequest.reviewThreads.pageInfo.hasNextPage != false then "unknown"
-        else [$threads[].data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved != true)] | length end),
-      state: $last.state, isDraft: $last.isDraft, reviewDecision: $last.reviewDecision, mergeStateStatus: $last.mergeStateStatus,
-      headSha: $last.headRefOid, baseSha: $last.baseRef.target.oid, url: $last.url, reviewRules: $reviewRules
-    }
-  | .ready = ([.conflict, .behind, .approvalMissing] == ["no", "no", "no"]
-      and [.checksPassed, .mergeStateClean] == ["yes", "yes"] and .unresolvedThreads == 0
-      and .state == "OPEN" and .isDraft == false and (.reviewDecision // "" | . == "" or . == "APPROVED"))
-' <<<"$first $last $checks $threads $compare $branch $rules $protection"
-SH
+gh api graphql --hostname <host> -f owner=<owner> -f repo=<repo> -F pr=<n> -f head=<head-sha> -f query='query($owner: String!, $repo: String!, $pr: Int!, $head: String!) { repository(owner: $owner, name: $repo) { pullRequest(number: $pr) { headRefOid mergeable mergeStateStatus reviewDecision baseRef { compare(headRef: $head) { behindBy } } } } }' --jq '.data.repository.pullRequest | (.headRefOid == "<head-sha>") as $same | {
+  conflict: (if $same then {CONFLICTING: "yes", MERGEABLE: "no"}[.mergeable // ""] // "unknown" else "unknown" end),
+  behind: (.baseRef.compare.behindBy | if $same and type == "number" then (if . > 0 then "yes" else "no" end) else "unknown" end),
+  approvalMissing: (if $same and .reviewDecision == "REVIEW_REQUIRED" then "yes"
+    elif $same and any(.mergeStateStatus == ("CLEAN", "UNSTABLE", "HAS_HOOKS"); .) and any(.reviewDecision == (null, "APPROVED", "CHANGES_REQUESTED"); .) then "no"
+    else "unknown" end),
+  mergeState: .mergeStateStatus, reviewDecision, headSha: .headRefOid}'
 ```
 
-It prints one JSON object. It exits with an error and prints no object when the first or the last read fails, or when the head commit, the base branch, or the commit at its tip changed between those two. Then nothing is decided, so run it again. When another read fails, the answer that needs it is `unknown`, and standard error says why. There is one exception. When a rule read fails, `approvalMissing` is still `no` if `reviewDecision` is `APPROVED` and `mergeStateStatus` is `CLEAN`, because GitHub applies the rules itself before it reports `CLEAN`.
+It prints one JSON object. Each of the first three answers is `yes`, `no`, or `unknown`, and stands on its own. Never read `unknown` as `no`. When the command exits with an error, every answer is `unknown`.
 
-| Question | Yes | No | Unknown |
-| --- | --- | --- | --- |
-| Conflicts with its base, `conflict` | `mergeable` is `CONFLICTING` | `mergeable` is `MERGEABLE` | Anything else, or the read fails. GitHub computes the value in the background, so run the block again after a few seconds. |
-| Behind its base, `behind` | `baseSha`, the commit at the tip of the base branch, has commits that the head lacks | It has none | The compare read fails |
-| A required approval is missing, `approvalMissing` | `reviewDecision` is `REVIEW_REQUIRED`, or it is `CHANGES_REQUESTED` and a rule asks for an approval | Every rule read succeeded and no rule asks for an approval, or `reviewDecision` is `APPROVED` and covers the rules | Anything else, such as rules that you could not read |
-
-A rule asks for an approval when `required_approving_review_count` is above 0 or `require_last_push_approval` is `true`. Two rules depend on the files that the pull request changes: a review by code owners, and an entry in `required_reviewers` whose `minimum_approvals` is above 0. The block does not match files, so for these two it answers `unknown` where it would otherwise answer no. An entry with 0 asks for a review but does not require it.
-
-`APPROVED` means only that an approving review exists. It covers a last-push, code owner, or `required_reviewers` rule, or rules that you could not read, only when `mergeStateStatus` is `CLEAN`. `reviewRules` in the output has the rules, so name the one that made the answer `unknown`. Only an admin of the repository can read the rules of branch protection. For anyone else, `gh` prints `Not Found`.
-
-`reviewDecision` is the status of the reviews. It does not prove that GitHub enforces one. A reviewer can request changes where no rule asks for an approval. Then no required approval is missing, and you still report the requested changes.
-
-Do not use `mergeStateStatus` for "behind". GitHub reports `BEHIND` only when the base requires an up-to-date branch. Do not use `baseRefOid` either. It can name an older commit of the base branch, and then a branch that is behind looks up to date. The block reads the tip from `baseRef`.
-
-`mergeStateClean` turns each value of `mergeStateStatus` into an answer. A value that is not in this table is `unknown`:
-
-| `mergeStateStatus` | `mergeStateClean` | Why |
+| Answer | Yes | No |
 | --- | --- | --- |
-| `CLEAN` | `yes` | GitHub can merge, and the checks passed. |
-| `BEHIND` | `no` | The base requires an up-to-date branch, and this one is not. |
-| `BLOCKED` | `no` | GitHub refuses the merge, also when every other answer is good. |
-| `DIRTY` | `no` | The branch conflicts with its base. |
-| `DRAFT` | `no` | The pull request is a draft. |
-| `UNSTABLE` | `no` | GitHub can merge, but a check has not passed. |
-| `HAS_HOOKS` | `unknown` | A GitHub Enterprise Server has pre-receive hooks, which run at the merge and can still refuse it. No read gives their verdict. |
-| `UNKNOWN` | `unknown` | GitHub has not computed the state yet. Run the block again after a few seconds. |
+| `conflict` | `mergeable` is `CONFLICTING` | `mergeable` is `MERGEABLE` |
+| `behind` | The base branch has commits that `<head-sha>` lacks | It has none |
+| `approvalMissing` | `reviewDecision` is `REVIEW_REQUIRED` | GitHub reports `CLEAN`, `UNSTABLE`, or `HAS_HOOKS`, which allow the merge, and `reviewDecision` is `null`, `APPROVED`, or `CHANGES_REQUESTED` |
 
-### Ready to merge
+Anything else is `unknown`. When `headSha` is not `<head-sha>`, the head has moved, so all three are. `reviewDecision` is `CHANGES_REQUESTED` also where no rule asks for a review. Report the requested changes in any case.
 
-Call a pull request ready to merge only when the block prints `"ready": true`, and only for the `headSha` and the `baseSha` in the same output. A push to either branch after that needs a new run. `ready` is `true` when all of these hold:
+`mergeState` is what GitHub reports, unchanged. Treat a value that is not in this table as `unknown`:
 
-- The answer to each of the three questions is `no`. `unknown` is not `no`.
-- `checksPassed` is `yes`. At least one check exists, and every check has finished with the bucket `pass` or `skipping`. A review gate counts like any other check. A check that failed, was cancelled, or is still pending gives `no`, also when no rule requires it. With no checks, or with a failed read, the answer is `unknown`.
-- `unresolvedThreads` is 0. When the read fails or misses its last page, the answer is `unknown`.
-- The pull request is open, is not a draft, and has no requested changes.
-- `mergeStateClean` is `yes`.
+| `mergeState` | Meaning |
+| --- | --- |
+| `CLEAN` | GitHub can merge, and the checks passed or there are none. |
+| `UNSTABLE` | GitHub can merge, but a check has not passed. |
+| `HAS_HOOKS` | GitHub can merge, but the server's pre-receive hooks can still refuse it. |
+| `BEHIND` | The base requires an up-to-date branch, and this one is not. |
+| `BLOCKED` | A rule refuses the merge, such as a missing approval, a check, or an open thread. |
+| `DIRTY` | The branch conflicts with its base. |
+| `DRAFT` | The pull request is a draft. |
+| `UNKNOWN` | GitHub has not computed the state yet. Read again after a few seconds. |
 
-`false` means that the block did not prove it, not that GitHub would refuse the merge. So report each answer that is missing or `unknown`. In a repository that has no checks at all, say so, and let the user decide.
+Do not use `mergeState` for "behind", because `BEHIND` appears only when the base requires an up-to-date branch. Do not use `baseRefOid` either, because it can name an older commit of the base.
+
+### What these reads do not promise
+
+Each read describes one moment. [Checks](#checks) are those of the pull request's head at that moment. A push, a thread, or a review can arrive after any read. So report the answers, the checks, and the open threads one by one, with the head commit, and give no combined verdict. GitHub's own rules decide at the merge. An open thread or a failed check that no rule covers does not stop it.
 
 ## List your own pull requests
 
@@ -311,7 +254,7 @@ It prints one JSON object per line while it polls, and the last line is the verd
 | 7 | The status query failed too many times in a row |
 | 64 | Wrong arguments |
 
-`READY` does not prove that the pull request can merge. The watcher also prints it when the conflict state is unknown, when a required approval is missing, when the branch is behind its base, and while a check named like a review gate is pending. It does not say which head it read. So after `READY`, run the command in [Read conflict, behind, and missing approval](#read-conflict-behind-and-missing-approval) for each open pull request in the verdict, and apply [Ready to merge](#ready-to-merge). Until then, say only that the watcher found no blocker.
+`READY` means only that the watcher found no blocker at that moment. It can come with an unknown conflict state, a missing required approval, a branch behind its base, or a pending check named like a review gate, and it does not name the head it read. For those, use [the merge answers](#read-conflict-behind-and-missing-approval).
 
 The watcher counts review passes for upstream's review bot only. It does not read `reviewer-bots.md`, so read the threads of those accounts with the command in **Review threads and comments**.
 
@@ -323,28 +266,26 @@ Read [Who may merge](#who-may-merge) first. Then read what the repository allows
 gh api graphql --hostname <host> -f owner=<owner> -f repo=<repo> -f base=<base> -f query='query($owner: String!, $repo: String!, $base: String!) { repository(owner: $owner, name: $repo) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge mergeQueue(branch: $base) { id } } }'
 ```
 
-The first three values are the merge methods:
+The first three values are the merge methods. Use a squash merge where the repository allows one, as the shipping playbook says. Without it, use `--merge`, or `--rebase` when that is the only one allowed. When the user, the project, or the repository's documents name a method, use that one.
 
-| Allowed | Flag | Use it when |
+| Allowed | Flag | What it does to the commits and to a stack |
 | --- | --- | --- |
-| `mergeCommitAllowed` | `--merge` | The branch's commits must stay ancestors of the base, as in a sync from an upstream branch or a stack whose children hold the parent's commits. It is the only safe method for those. |
-| `squashMergeAllowed` | `--squash` | The user or the repository asks for one commit per pull request. Write a short summary with `--subject` and `--body-file`, not the pull request body. The children of a squashed stack need a rebase. |
-| `rebaseMergeAllowed` | `--rebase` | The user or the repository asks for a linear history. Each commit gets a new hash. |
+| `squashMergeAllowed` | `--squash` | The base gets one new commit, and the branch's commits do not become its ancestors. So the next pull request of a stack still carries them, until you move its patch onto the merge result. Write a short summary with `--subject` and `--body-file`, not the pull request body. |
+| `mergeCommitAllowed` | `--merge` | The branch's commits become ancestors of the base, so the next pull request of a stack needs only its new base. It is the only method that keeps the ancestry, which a sync from an upstream branch needs. |
+| `rebaseMergeAllowed` | `--rebase` | Each commit gets a new hash on the base. The next pull request of a stack still carries the old ones, as after a squash. |
 
-When only one is `true`, use it. When several are `true` and nothing above decides, ask the user.
-
-Merge only a pull request that is [ready to merge](#ready-to-merge). `<head-sha>` is the `headSha` that came with `"ready": true`, never one from a later read. GitHub refuses the merge when the head has changed since. It has no such guard for the base, so run the block again right before the merge, and stop when `baseSha` is not the one you reported:
+Before a merge, read [the merge answers](#read-conflict-behind-and-missing-approval), [the checks](#checks), and [the threads](#review-threads-and-comments), and report what is open or `unknown`. `<head-sha>` is the head commit that you checked. GitHub refuses the merge when the head has changed since. `<flag>` is the merge method from the table:
 
 ```sh
-gh pr merge <n> --repo <host>/<owner>/<repo> --merge --match-head-commit <head-sha>
+gh pr merge <n> --repo <host>/<owner>/<repo> <flag> --match-head-commit <head-sha>
 ```
 
 Merge when ready needs `autoMergeAllowed` to be `true` or `mergeQueue` to be other than `null`. When `autoMergeAllowed` is `false` and `mergeQueue` is `null`, merge when ready is `unsupported` in this repository. Say so, and do not run the command.
 
-Turn on merge when ready. When GitHub already allows the merge, this command merges at once instead of waiting. So `<head-sha>` is the head that the user's word covers. The guard holds only while you turn it on:
+Turn on merge when ready. When GitHub already allows the merge, this command merges at once instead of waiting. Turn it on only for a head that you checked, because it later lands whatever head is ready. The guard holds only while you turn it on:
 
 ```sh
-gh pr merge <n> --repo <host>/<owner>/<repo> --auto --merge --match-head-commit <head-sha>
+gh pr merge <n> --repo <host>/<owner>/<repo> --auto <flag> --match-head-commit <head-sha>
 ```
 
 After either command, read the state back. After a merge, `state` is `merged` and `mergedAt` has a time, unless a merge queue still holds the pull request. `autoMergeRequest` in `gh pr view <n> --repo <host>/<owner>/<repo> --json autoMergeRequest` is not `null` while merge when ready is on.
@@ -353,22 +294,18 @@ After either command, read the state back. After a merge, `state` is `merged` an
 
 - **Other pull requests.** A merge lands only this pull request's head into its base. Another open pull request into the same base whose commits are now all in that base shows as merged too. That can happen after a merge commit. When the head branch is deleted at merge, GitHub moves each open pull request based on that branch to this pull request's base. `deleteBranchOnMerge` in the read above says whether GitHub deletes it. Pass `--delete-branch` to `gh pr merge` only when the task asks for it.
 - **Merge queue.** When the base has a merge queue, `gh pr merge` adds the pull request to the queue, or turns on merge when ready if required checks have not passed. The queue can delay the merge and can land it in a group with other pull requests. The base has a queue when `mergeQueue` in the read above is not `null`.
-- **Enforced approvals.** Branch protection and rulesets set the approvals that GitHub enforces. [Read conflict, behind, and missing approval](#read-conflict-behind-and-missing-approval) reads both and says whether one is still missing. `--admin` on `gh pr merge` bypasses the rules. Never pass it.
+- **Enforced approvals.** Branch protection and rulesets set the approvals that GitHub enforces. `approvalMissing` in [the merge answers](#read-conflict-behind-and-missing-approval) says whether one is still missing. `gh api --hostname <host> 'repos/<owner>/<repo>/rules/branches/<encoded-base>'` prints the ruleset rules of the base, encoded as for a push. Only an admin can read branch protection. `--admin` on `gh pr merge` bypasses the rules. Never pass it.
 
 ## How these commands were checked
 
-Checked on 2026-12-22 with `gh` 2.108.0 and Bun 1.4.2 on macOS. The pull request had one GitHub Actions check and one other pull request stacked on it. Its base had no branch protection, no ruleset, and no merge queue. The repository allowed merge commits only, with auto-merge off, so merge when ready is `unsupported` there.
+Checked on 2026-12-22 with `gh` 2.108.0 and Bun 1.4.2 on macOS, on one pull request with one GitHub Actions check and one pull request stacked on it. Its base had no branch protection, no ruleset, and no merge queue. The repository allowed merge commits only, with auto-merge off, so merge when ready is `unsupported` there.
 
-These ran on that pull request. Each read ran with the host and the repository in the command. The push, the body edit, the comment, the thread reply, and the resolve ran with them too. The edits of the title and the base ran before the commands had the host:
+- **Ran there in the form shown.** Every read in this file, the push, the body edit, the comment, the reply in a thread, and its resolve. The reads before a push also ran for a protected branch of a public repository. The merge answers also ran on public pull requests, and gave `yes` for each question. With the head commit of another pull request, all three were `unknown`.
+- **Ran there in another form.** `gh pr create` opened the pull request without `--repo`. With `--repo`, it only answered that the pull request already exists. The edits of the title and the base ran without the host in `--repo`, and set the current values.
+- **Watcher.** It ran with `--pr`, `--status-only`, and `--stack`, and with `--queued-stack` for one status pass. It exited 3 while a thread was open, and 0 once it was resolved. The cases that `READY` leaves out ran with the watcher's own code and a fake GitHub reader.
+- **Ran against a fake GitHub server only.** Partial reads, and values that GitHub does not list. The push with two addresses ran on local repositories, and sent nothing.
+- **Did not run.** Merge, merge when ready, and a rerun. Their options were matched against the help output. That `--auto` merges at once when GitHub already allows the merge comes from the source of `gh` 2.108.0. What a merge takes with it, how a queue delays it, and what each merge state means come from GitHub's documentation and its GraphQL schema.
 
-- **Reads.** The **Works when** commands, the branch turned into its number, the state, the block that reads conflict, behind, approval, checks, and threads, the list of your own pull requests, the threads, the comments of one thread, the comments of the pull request, one read of the checks, a watch of the checks to the end, and what the repository allows. The block answered no, no, and no, and printed `"ready": true` for the head. While the pull request stacked on it was behind its base, the watcher still printed `READY` for both. The list showed the `open` and `merged` states. The list, the threads, and the comments of one thread also ran with pages smaller than 100, and `gh` read every page. On a repository that does not exist, the list printed no array and exited 5. The block also read four pull requests of a public repository without admin access, where the protection read printed `Not Found`. It answered yes for a conflict, for a branch behind its base, and for a missing approval. For an approving review, it answered no on a `CLEAN` pull request and `unknown` on an `UNSTABLE` one. It printed `"ready": false` for all four. Later the block read the tip of the base from `baseRef`, and ran again on both pull requests of the stack and on one public pull request whose `baseRefOid` was out of date. It answered yes for behind there. The three reads before a push ran for this branch, for a branch that does not exist, and for a protected branch of a public repository.
-- **Writes.** A push of the branch, open, edits of the title and the base to their current values, a body edit, a comment, a reply in a thread, and its resolve. The reply and the resolve sent nothing when the command named another pull request than the thread's own. After each one, the state was read back. The thread, the comment, the title, and the body were read back too. Open ran without `--repo`. With `--repo`, it ran once more and answered that the pull request already exists.
-- **Watcher.** It ran with `--pr`, `--status-only`, and `--stack`, and with `--queued-stack` for one status pass over two pull requests. It exited 3 while a thread was unresolved, and 0 once it was resolved. It reported on the right pull request from a checkout whose `origin` was another repository, and while `GH_HOST` in the environment named another host. The package's `test` and `typecheck` scripts passed in `adapters/github/`.
+`approvalMissing` trusts the merge state, because `reviewDecision` can be `null` where a rule asks for an approval. On 2026-12-22, 156 of 813 open pull requests read in 43 public repositories were in a state that allows the merge. None of the 156 had `REVIEW_REQUIRED`. Of those with no approval, only the ones in one repository had a ruleset that asks for a review, from code owners. There, each pull request that changed an owned file was `BLOCKED` or `DIRTY`. An account that can bypass the rules was not tested.
 
 `gh` also prints a hint on standard error after some commands. The JSON stays on standard output.
-
-What `READY` leaves out was checked with the watcher's own code and a fake GitHub reader. It printed `READY` for an unknown conflict state, for a missing required approval, for a branch behind its base, and while a check named like a review gate was pending.
-
-The rest ran with a stand-in for `gh` that returns fixed answers. The block did not print `"ready": true` for a check that was pending or cancelled, for no checks, for an open thread, or for a failed read. It printed no object when the head, the base branch, or the tip of the base changed during the reads. It gave the answer in the table above for each value of `mergeStateStatus`, and `unknown` for a value that does not exist. It told apart each approval rule above, and it encoded a base branch with `#` and `/` in its name. The list and the body check failed when the read failed. The commands that take a `<thread-id>` sent nothing for a thread of another repository or when the read of its pull request failed. The block, the list, and the body check ran with only the programs that **Works when** lists. The push reached the named remote and branch when the local branch tracked another one. With `GH_HOST` set to another host and a proxy that refuses connections, the reads, the reply, and the resolve in this file all tried github.com only.
-
-These were matched against their help output only: `gh run rerun --failed`, and `gh pr merge` with `--merge`, `--squash`, `--rebase`, `--auto`, `--match-head-commit`, `--delete-branch`, and `--admin`. No check of that pull request failed, so nothing ran again. Merge and merge when ready did not run, by the rule in [Who may merge](#who-may-merge). That `--auto` merges at once when GitHub already allows the merge, and that it sends the head from `--match-head-commit`, comes from the source of `gh` 2.108.0. What each approval rule means comes from GitHub's REST API description, and what each `mergeStateStatus` means comes from its GraphQL schema. That a pre-receive hook can refuse a merge comes from GitHub's documentation. What a merge takes with it, and how a merge queue delays it, comes from GitHub's documentation and the help of `gh pr merge`. None of it ran here.
