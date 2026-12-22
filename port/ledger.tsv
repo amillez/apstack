@@ -178,6 +178,7 @@ skills/setup-apstack/adapters/harness/isolated-worker.md	added	Adapter for a wor
 skills/setup-apstack/adapters/harness/subagent.md	added	Adapter for a harness's own subagents.
 skills/setup-apstack/adapters/orca/isolated-worker.md	added	Adapter for isolated workers through Orca.
 skills/setup-apstack/adapters/orca/subagent.md	added	Adapter for subagents through Orca.
+skills/setup-apstack/adapters/pele/render-visual.md	added	The Pele adapter for the render-visual capability. DESIGN.md lists it as a shipped adapter.
 skills/setup-apstack/adapters/pele/render.md	verbatim	
 skills/setup-apstack/references/capabilities.md	added	One contract per capability. Check B reads the known capability names from its sections.
 skills/setup-apstack/references/config.md	added	The configuration rules that every skill run reads.
