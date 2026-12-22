@@ -35,7 +35,9 @@ In `gh api graphql`, pass a string with `-f`. `-F` turns a value such as `123` o
 
 ## Who may merge
 
-An agent merges, or turns on merge when ready, only when the user says so in this session for that pull request. A brief, a skill, or a green check is not the user's word. Never merge while you prove this adapter. A repository can allow only its owner to merge. When `CONTRIBUTING.md`, the repository's design document, or the user says so, the agent never merges there.
+When the user asks an apstack skill to ship or land pull requests, that request is the user's word for each pull request that the playbook verified in that run. Do not ask again for each one. Outside a request from the user to merge, an agent does not merge or turn on merge when ready on its own initiative, also when every check is green.
+
+A project can set a stricter rule. Copy this file to `.apstack/forge.md` in the project, because a project file replaces the whole user file, and add a line here such as "Only the owner merges in this repository, and no agent does." The repository's own documents, such as `CONTRIBUTING.md` or a design document, can also forbid merges by agents. The strictest rule wins.
 
 ## Open a pull request
 
@@ -324,28 +326,26 @@ Read [Who may merge](#who-may-merge) first. Then read what the repository allows
 gh api graphql --hostname <host> -f owner=<owner> -f repo=<repo> -f base=<base> -f query='query($owner: String!, $repo: String!, $base: String!) { repository(owner: $owner, name: $repo) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge mergeQueue(branch: $base) { id } } }'
 ```
 
-The first three values are the merge methods:
+The first three values are the merge methods. Use a squash merge where the repository allows one, as the shipping playbook says. Without it, use `--merge`, or `--rebase` when that is the only one allowed. When the user, the project, or the repository's documents name a method, use that one.
 
-| Allowed | Flag | Use it when |
+| Allowed | Flag | What it does to the commits and to a stack |
 | --- | --- | --- |
-| `mergeCommitAllowed` | `--merge` | The branch's commits must stay ancestors of the base, as in a sync from an upstream branch or a stack whose children hold the parent's commits. It is the only safe method for those. |
-| `squashMergeAllowed` | `--squash` | The user or the repository asks for one commit per pull request. Write a short summary with `--subject` and `--body-file`, not the pull request body. The children of a squashed stack need a rebase. |
-| `rebaseMergeAllowed` | `--rebase` | The user or the repository asks for a linear history. Each commit gets a new hash. |
+| `squashMergeAllowed` | `--squash` | The base gets one new commit, and the branch's commits do not become its ancestors. So the next pull request of a stack still carries them, until you move its patch onto the merge result. Write a short summary with `--subject` and `--body-file`, not the pull request body. |
+| `mergeCommitAllowed` | `--merge` | The branch's commits become ancestors of the base, so the next pull request of a stack needs only its new base. It is the only method that keeps the ancestry, which a sync from an upstream branch needs. |
+| `rebaseMergeAllowed` | `--rebase` | Each commit gets a new hash on the base. The next pull request of a stack still carries the old ones, as after a squash. |
 
-When only one is `true`, use it. When several are `true` and nothing above decides, ask the user.
-
-Merge only a pull request that is [ready to merge](#ready-to-merge). `<head-sha>` is the `headSha` that came with `"ready": true`, never one from a later read. GitHub refuses the merge when the head has changed since. It has no such guard for the base, so run the block again right before the merge, and stop when `baseSha` is not the one you reported:
+Before a merge, read [the merge answers](#read-conflict-behind-and-missing-approval), [the checks](#checks), and [the threads](#review-threads-and-comments), and report what is open or `unknown`. `<head-sha>` is the head commit that you checked. GitHub refuses the merge when the head has changed since. `<flag>` is the merge method from the table:
 
 ```sh
-gh pr merge <n> --repo <host>/<owner>/<repo> --merge --match-head-commit <head-sha>
+gh pr merge <n> --repo <host>/<owner>/<repo> <flag> --match-head-commit <head-sha>
 ```
 
 Merge when ready needs `autoMergeAllowed` to be `true` or `mergeQueue` to be other than `null`. When `autoMergeAllowed` is `false` and `mergeQueue` is `null`, merge when ready is `unsupported` in this repository. Say so, and do not run the command.
 
-Turn on merge when ready. When GitHub already allows the merge, this command merges at once instead of waiting. So `<head-sha>` is the head that the user's word covers. The guard holds only while you turn it on:
+Turn on merge when ready. When GitHub already allows the merge, this command merges at once instead of waiting. Turn it on only for a head that you checked, because it later lands whatever head is ready. The guard holds only while you turn it on:
 
 ```sh
-gh pr merge <n> --repo <host>/<owner>/<repo> --auto --merge --match-head-commit <head-sha>
+gh pr merge <n> --repo <host>/<owner>/<repo> --auto <flag> --match-head-commit <head-sha>
 ```
 
 After either command, read the state back. After a merge, `state` is `merged` and `mergedAt` has a time, unless a merge queue still holds the pull request. `autoMergeRequest` in `gh pr view <n> --repo <host>/<owner>/<repo> --json autoMergeRequest` is not `null` while merge when ready is on.
