@@ -153,9 +153,10 @@ skills/setup-apstack/references/capabilities.md	added	One contract per capabilit
 skills/setup-apstack/references/config.md	added	The configuration rules that every skill run reads.
 skills/setup-apstack/sheets/claude-code.md	added	Facts sheet for Claude Code.
 skills/sharpen/SKILL.md	unported	
-skills/show-me-your-work/SKILL.md	unported	
-skills/show-me-your-work/references/decision-log-template.tsv	unported	
-skills/show-me-your-work/scripts/log.sh	unported	
+skills/show-me-your-work/SKILL.md	ported	
+skills/show-me-your-work/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
+skills/show-me-your-work/references/decision-log-template.tsv	verbatim	
+skills/show-me-your-work/scripts/log.sh	verbatim	
 skills/statechart/SKILL.md	unported	
 skills/statechart/references/render.md	unported	
 skills/statechart/scripts/backends/cfg.ts	unported	
