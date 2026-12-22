@@ -157,7 +157,8 @@ skills/principle-subtract-before-you-add/agents/openai.yaml	added	Marks the skil
 skills/principle-test-behavior-not-implementation/SKILL.md	verbatim	
 skills/principle-test-behavior-not-implementation/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/principle-type-system-discipline/SKILL.md	unported	
-skills/recall/SKILL.md	unported	
+skills/recall/SKILL.md	ported	
+skills/recall/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/reflect/SKILL.md	unported	
 skills/reframe/SKILL.md	verbatim	
 skills/reframe/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.

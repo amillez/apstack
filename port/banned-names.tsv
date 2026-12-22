@@ -57,3 +57,4 @@ Xcode	(?i)\bxcode	upstream text: app-data cleanup
 XCTestDevices	XCTestDevices	upstream text: app-data cleanup
 Benny	(?i)\bbenny\b	upstream text: the deferred automation pack
 visualize command	(?<![\w/.-])/visualize\b	upstream text: renders a visual
+agent mode	\bin agent mode\b	upstream text: starts a subagent that can write
