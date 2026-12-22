@@ -49,7 +49,8 @@ skills/architect/agents/openai.yaml	added	Marks the skill slash-only for a harne
 skills/arena/SKILL.md	ported	
 skills/arena/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/automate-me/SKILL.md	unported	
-skills/benchmark-checklist/SKILL.md	unported	
+skills/benchmark-checklist/SKILL.md	verbatim	
+skills/benchmark-checklist/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/blast-radius/SKILL.md	unported	
 skills/bro/SKILL.md	unported	
 skills/correct/SKILL.md	unported	
@@ -112,7 +113,8 @@ skills/principle-experience-first/SKILL.md	unported
 skills/principle-explain-the-number/SKILL.md	unported	
 skills/principle-fix-root-causes/SKILL.md	unported	
 skills/principle-foundational-thinking/SKILL.md	unported	
-skills/principle-guard-the-context-window/SKILL.md	unported	
+skills/principle-guard-the-context-window/SKILL.md	verbatim	
+skills/principle-guard-the-context-window/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/principle-laziness-protocol/SKILL.md	unported	
 skills/principle-make-operations-idempotent/SKILL.md	unported	
 skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md	unported	
@@ -665,4 +667,5 @@ skills/technical-writing/SKILL.md	unported
 skills/typescript-best-practices/SKILL.md	unported	
 skills/typescript-best-practices/references/patterns.md	unported	
 skills/unslop/SKILL.md	unported	
-skills/why/SKILL.md	unported	
+skills/why/SKILL.md	verbatim	
+skills/why/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
