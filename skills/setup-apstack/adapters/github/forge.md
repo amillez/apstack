@@ -39,27 +39,28 @@ An agent merges, or turns on merge when ready, only when the user says so in thi
 
 ## Open a pull request
 
-Push the branch first. `<branch>` is the pull request's head branch, never its base. `<remote>` is the git remote that points at the repository that holds the branch. `git remote -v` lists the remotes. Before the push, run these three reads. In the two paths, write each `/` in the branch name as `%2F`, and each `#` as `%23`:
+Push the branch first. `<branch>` is the pull request's head branch, never its base. `<remote>` is the git remote that points at the repository that holds the branch. `git remote -v` lists the remotes. Before the push, run these reads. The second prints `<encoded-branch>`, the whole branch name as one part of a path:
 
 ```sh
-git remote get-url --push <remote>
-gh api --hostname <host> 'repos/<owner>/<repo>/branches/<encoded-branch>' --jq .protected
+git remote get-url --push --all <remote>
+jq -rn --arg branch '<branch>' '$branch | @uri'
+gh api --hostname <host> 'repos/<owner>/<repo>/branches/<encoded-branch>' --jq '{name, protected}'
 gh api --hostname <host> 'repos/<owner>/<repo>/rules/branches/<encoded-branch>' --jq 'map(.type)'
 ```
 
 Push without asking only when all of these hold:
 
-- The first read prints `<host>` and `<owner>/<repo>`.
-- The second prints `false`, or fails with `Branch not found`, because the push creates the branch.
-- The third prints `[]`.
+- The first read prints exactly one address, and it names `<host>` and `<owner>/<repo>`. Git pushes to every address of a remote.
+- The branch read prints `<branch>` as the name and `false`, or it fails with `Branch not found`, because the push creates the branch.
+- The rules read prints `[]`.
 
-Any other answer means that the branch is protected, or that you cannot tell. Then stop, name the branch and the rule, and push only when the user says so in this session for that branch. Then name the remote and the destination in the push:
+Otherwise stop, tell the user what you found, and push only when the user says so in this session for that branch. The push names the remote and the destination, and it sends nothing when the remote has any address other than `<push-address>`, the one you checked:
 
 ```sh
-git push <remote> <branch>:refs/heads/<branch>
+[ "$(git remote get-url --push --all <remote>)" = '<push-address>' ] && git push <remote> <branch>:refs/heads/<branch>
 ```
 
-When the branch is in a fork, use the fork's owner and repository in the three reads, and pass `--head <fork-owner>:<branch>` below.
+When the branch is in a fork, use the fork's owner and repository in these reads, and pass `--head <fork-owner>:<branch>` below.
 
 Write the body to a file. Leave out `--draft`, so the pull request opens ready for review.
 
