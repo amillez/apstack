@@ -55,6 +55,23 @@ Configuration also holds these values:
 
 apstack ships adapters for Orca, T3 Code, Grok Build, a harness's own subagents, and GitHub as the forge. Upstream's `watch-pr` script moves into the GitHub forge adapter.
 
+The GitHub forge adapter, `skills/setup-apstack/adapters/github/`, makes these detail choices:
+
+- `watch-pr/`, `bootstrap.ts`, `package.json`, and `bun.lock` move together, because the script imports `bootstrap.ts` from the folder above and `bootstrap.ts` installs from the two files next to it. No move changes a file's content. `bootstrap.ts`, `package.json`, and `bun.lock` keep their ledger status. The 12 `watch-pr` files go from `unported` to `verbatim`, because their port is done and they stay equal to upstream. So the script still recognizes only upstream's review bot.
+- `port/adapters-and-sheets.tsv` declares only the files in the folder that the banned-name check rejects. The other five are `bootstrap.ts`, `package.json`, `bun.lock`, `watch-pr/tsconfig.json`, and `watch-pr/watch-pr`. They stay undeclared, so the check still catches a tool name that a later change adds to them.
+- Setup copies `forge.md` into the configuration folder and leaves the script where it is. The copy finds the script in the `setup-apstack` skill folder that the facts sheet names.
+- The adapter merges the way upstream's shipping playbook says, by the owner's decision of 2026-12-22 to follow upstream. A request to ship or land is the user's word for each pull request that the playbook verified in that run. Outside a request from the user, no agent merges on its own initiative. The method is a squash merge where the repository allows one. A project that wants more control sets it in its own `.apstack/forge.md`. Merge when ready is `unsupported` in a repository that has auto-merge off and no merge queue.
+- Every command names the host and the repository. Without them, `gh` can take the host from the environment, and the watcher takes the repository from the `origin` remote. The watcher gets `--owner`, `--repo`, and `GH_HOST=github.com`, and it is `unsupported` on other hosts.
+- The adapter gives plain reads and no verdict of its own on whether a pull request can merge. The owner decided this on 2026-12-22, after four reviews in a row found a new race in the block that computed one combined answer. The adapter answers each question of the contract on its own, for a commit that the caller names, and passes on the merge state that GitHub reports. The checks and the threads are separate reads. GitHub's own rules decide at the merge, the merge command takes the head commit that the caller checked, and the caller then reads the pull request back.
+- `READY` from the watcher means only that it found no blocker at that moment, because the watcher's code stays as upstream wrote it.
+- One GraphQL request reads all the answers. Its comparison takes the live tip of the base branch, not `baseRefOid`. On 2026-12-22, `baseRefOid` named an older commit on all 50 pull requests that were read in two public repositories. The request compares commits because GitHub reports `BEHIND` as a merge state only when the base requires an up-to-date branch.
+- A value that the adapter does not list is `unknown`, and so is every answer after a failed read or when the head is not the commit that the caller named.
+- The adapter does not work out the review rules itself. An approval is missing when GitHub's review decision says so. None is missing when GitHub reports a merge state that allows the merge, because GitHub applies the rules before it reports one. Otherwise the answer is `unknown`, also for a pull request that has an approval and is blocked.
+- The list of the user's own pull requests uses `jq`, which is already a script dependency, because `gh` cannot check all pages of a list before it prints them. The push uses it to encode the branch name. The adapter's setup check asks for each program that its commands run.
+- The list of the user's own pull requests reads every pull request of the repository and keeps the user's. GitHub's search returns 1,000 results at most. The full read takes one request for each 100 pull requests.
+- Thread replies and resolves go through GraphQL with the thread's node id, the id that the thread read returns. That id can name a thread of any repository on the host. So each command that takes one first checks that the thread is on the named pull request.
+- The adapter names the remote and the destination of the push that comes before a new pull request. The remote must have exactly one push address, the one the agent checked, because Git pushes to every address of a remote. The agent asks the user before any other push, and before a push to a branch that is protected, that any ruleset rule covers, or whose rules it cannot read. The address check covers only that remote. Git still follows the user's own push configuration, such as submodule recursion, which can send commits to other repositories.
+
 Setup can also wrap one of the user's own skills as an adapter. It reads the skill and checks it against the capability's contract. Then it writes an adapter that says what to pass, what comes back, and any gaps.
 
 ### Names that stay in core
@@ -121,6 +138,7 @@ Core text says the same thing the same way in every skill:
 
 ## Upkeep
 
+- Only the owner merges pull requests of `amillez/apstack`. This is the owner's rule, from the brief of build step 3. The GitHub forge adapter lets a repository's documents forbid merges by agents, and this line does. No agent merges a pull request here or turns on merge when ready.
 - Upstream sits on the `vendor` branch. Each sync is a merge into `main` that lands as a merge commit, never a squash or a rebase, so the next sync keeps the ancestry. The repository allows only merge commits.
 - A version is upstream's version plus a counter, such as `0.15.51-a1`.
 - Each adapter and sheet carries the line `Status: unproven.` near its top until it has run a real task.

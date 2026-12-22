@@ -2,5 +2,8 @@ source	destination	reason
 agents/comment-sicko.md	skills/no-comments/comment-sicko.md	DESIGN.md: the agent briefs live inside skill folders. no-comments starts this agent.
 agents/poteto-agent.md	skills/poteto-mode/poteto-agent.md	DESIGN.md: the agent briefs live inside skill folders. poteto-mode starts this agent.
 skills/poteto-mode/references/bugbot-triage.md	skills/poteto-mode/references/reviewer-bot-triage.md	The file name holds one review bot's name. DESIGN.md: core text says a reviewer bot.
+skills/poteto-mode/scripts/bootstrap.ts	skills/setup-apstack/adapters/github/bootstrap.ts	DESIGN.md: the watch-pr script moves into the GitHub forge adapter. watch-pr/watch-pr imports it from the folder above. It installs the packages that package.json and bun.lock in its own folder list.
+skills/poteto-mode/scripts/bun.lock	skills/setup-apstack/adapters/github/bun.lock	DESIGN.md: the watch-pr script moves into the GitHub forge adapter. bootstrap.ts installs from it in its own folder, so it moves with bootstrap.ts.
+skills/poteto-mode/scripts/package.json	skills/setup-apstack/adapters/github/package.json	DESIGN.md: the watch-pr script moves into the GitHub forge adapter. bootstrap.ts installs from it in its own folder, and its test and typecheck scripts run watch-pr from there.
 skills/poteto-mode/scripts/watch-pr/	skills/setup-apstack/adapters/github/watch-pr/	DESIGN.md: the watch-pr script moves into the GitHub forge adapter.
 skills/setup-pstack/	skills/setup-apstack/	DESIGN.md: setup-pstack becomes setup-apstack.
