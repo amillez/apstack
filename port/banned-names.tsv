@@ -59,3 +59,4 @@ Benny	(?i)\bbenny\b	upstream text: the deferred automation pack
 visualize command	(?<![\w/.-])/visualize\b	upstream text: renders a visual
 agent mode	\bin agent mode\b	upstream text: starts a subagent that can write
 allow_multiple	allow_multiple	upstream text: question tool field
+image-generation tool	(?i)\bimage-generation tool	upstream text: generates an image
