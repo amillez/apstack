@@ -98,21 +98,6 @@ skills/poteto-mode/playbooks/visual-parity.md	ported
 skills/poteto-mode/playbooks/worktree-cleanup.md	ported	
 skills/poteto-mode/poteto-agent.md	ported	
 skills/poteto-mode/references/reviewer-bot-triage.md	ported	
-skills/poteto-mode/scripts/bootstrap.ts	verbatim	
-skills/poteto-mode/scripts/bun.lock	ported	
-skills/poteto-mode/scripts/package.json	ported	
-skills/poteto-mode/scripts/watch-pr/cli.test.ts	unported	
-skills/poteto-mode/scripts/watch-pr/cli.ts	unported	
-skills/poteto-mode/scripts/watch-pr/fakes.test-helper.ts	unported	
-skills/poteto-mode/scripts/watch-pr/github.test.ts	unported	
-skills/poteto-mode/scripts/watch-pr/github.ts	unported	
-skills/poteto-mode/scripts/watch-pr/policy.test.ts	unported	
-skills/poteto-mode/scripts/watch-pr/policy.ts	unported	
-skills/poteto-mode/scripts/watch-pr/render.ts	unported	
-skills/poteto-mode/scripts/watch-pr/tsconfig.json	unported	
-skills/poteto-mode/scripts/watch-pr/types.compile.ts	unported	
-skills/poteto-mode/scripts/watch-pr/types.ts	unported	
-skills/poteto-mode/scripts/watch-pr/watch-pr	unported	
 skills/poteto-mode/scripts/worktree-audit.sh	ported	
 skills/poteto-mode/worker.md	verbatim	
 skills/principle-attack-the-premise/SKILL.md	unported	
@@ -143,6 +128,21 @@ skills/recall/SKILL.md	unported
 skills/reflect/SKILL.md	unported	
 skills/reframe/SKILL.md	unported	
 skills/setup-apstack/SKILL.md	ported	Moved from skills/setup-pstack/. Writes the configuration folder instead of one rule file.
+skills/setup-apstack/adapters/github/bootstrap.ts	verbatim	
+skills/setup-apstack/adapters/github/bun.lock	ported	
+skills/setup-apstack/adapters/github/package.json	ported	
+skills/setup-apstack/adapters/github/watch-pr/cli.test.ts	verbatim	
+skills/setup-apstack/adapters/github/watch-pr/cli.ts	verbatim	
+skills/setup-apstack/adapters/github/watch-pr/fakes.test-helper.ts	verbatim	
+skills/setup-apstack/adapters/github/watch-pr/github.test.ts	verbatim	
+skills/setup-apstack/adapters/github/watch-pr/github.ts	verbatim	
+skills/setup-apstack/adapters/github/watch-pr/policy.test.ts	verbatim	
+skills/setup-apstack/adapters/github/watch-pr/policy.ts	verbatim	
+skills/setup-apstack/adapters/github/watch-pr/render.ts	verbatim	
+skills/setup-apstack/adapters/github/watch-pr/tsconfig.json	verbatim	
+skills/setup-apstack/adapters/github/watch-pr/types.compile.ts	verbatim	
+skills/setup-apstack/adapters/github/watch-pr/types.ts	verbatim	
+skills/setup-apstack/adapters/github/watch-pr/watch-pr	verbatim	
 skills/setup-apstack/adapters/harness/isolated-worker.md	added	Adapter for a worker in a local git worktree.
 skills/setup-apstack/adapters/harness/subagent.md	added	Adapter for a harness's own subagents.
 skills/setup-apstack/adapters/orca/isolated-worker.md	added	Adapter for isolated workers through Orca.
