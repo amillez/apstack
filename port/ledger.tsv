@@ -62,7 +62,8 @@ skills/create-verification-skill/references/feature-map-example/create-note.md	v
 skills/create-verification-skill/references/feature-map-example/search.md	verbatim	
 skills/figure-it-out/SKILL.md	ported	
 skills/figure-it-out/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
-skills/how/SKILL.md	unported	
+skills/how/SKILL.md	ported	
+skills/how/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/in-your-own-words/SKILL.md	verbatim	
 skills/in-your-own-words/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/interrogate/SKILL.md	unported	
