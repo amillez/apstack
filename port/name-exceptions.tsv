@@ -1,4 +1,6 @@
 path	name	digest	reason
+skills/ketchup/SKILL.md	skill by slash command	791b44ee6782	Speaks of the command that the user typed, so the form stays as the user types it.
+skills/ketchup-video/SKILL.md	skill by slash command	245c4ba54fdd	Speaks of the commands `/ketchup-video` and `/ketchup` that the user typed, so both forms stay as the user types them.
 skills/statechart/scripts/test/lean-render.test.ts	Pele	f62e34330d7a	A test title. The test renders each Lean chart with the pinned Pele package, so the title names the renderer that ran.
 skills/statechart/scripts/test/lean-render.test.ts	Pele	1d1e89e6eb8b	A test title. The fuzz test sends hostile flowchart labels through the mermaid parser and through the pinned Pele package, and the title names both.
 skills/statechart/scripts/test/render.test.ts	Pele	2f7bf5c87ce4	A test title. The test renders each TLA+ chart with the pinned Pele package, so the title names the renderer that ran.
