@@ -371,6 +371,12 @@ class ProductionTableTest(CheckTest):
         "2. Transform the raw artifact into a form you can query. Dump the trace or heap snapshot into sqlite, one row per sample, frame, or node. Reach the queryable shape before you read.",
         "4. Parse and compare the artifacts (JSON to sqlite, diff). \"Inconclusive\" or wrong-surface is not a pass. Flag it.",
         "# GNU coreutils (Linux, Homebrew gnubin) reads `stat -f` as file system status",
+        # Owner decision of 2026-12-22: a command that the agent runs itself, and that no capability covers, stays.
+        # These are the upstream lines. In the last one, the port changed only the words about the forge.
+        "- Check the load average with `uptime` and the core count with `nproc`. If the machine is busy, find out what is running. If you cannot stop it, interleave the sides so both see the same noise, and say so in the report.",
+        "1. **Why not double?** Name the limiter. Profile in a run you do not report, because profilers and tracers slow the work down. Use CPU per process (`top`, `pidstat`), a runtime profiler (`node --cpu-prof`, `py-spy`, `perf`), I/O wait, and syscall counts (`strace -c` on Linux), then map the hot spot to source. Watch the load generator too: if it saturates first, you measured the load generator. If a change did not move the number, the limiter explains why, so find it before you call the change useless.",
+        "Use the helper `scripts/log.sh <logfile> <phase> <decision> <why> <evidence> <result>`. It stamps `ts`, writes the header on first use, strips stray tabs/newlines, and prefixes any cell starting with `=`, `+`, `-`, or `@` with a single quote. A bare `printf` appending a row works too, but mind those same bytes if cells come from generated or user-supplied text.",
+        "Read top to bottom, follow the evidence pointers, spot-check. Your forge may render a committed TSV as a table. `column -s$'\\t' -t decisions.tsv` renders it in a terminal.",
     ]
 
     def setUp(self):

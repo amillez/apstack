@@ -84,6 +84,9 @@ These names stay in the core text:
 - The TLA+ and Lean toolchain of the `statechart` skill and the formal verification skills.
 - `jq` and `rg` as script dependencies.
 - SQLite and Homebrew, which the agent itself uses. Two playbooks have the agent load profiling data into SQLite, and a script comment names Homebrew as a source of GNU coreutils. The owner decided on 2026-12-22 that both stay as upstream wrote them.
+- Any other command-line tool that the agent runs itself and that no capability covers. The owner made this a standing rule on 2026-12-22. One question decides: could the user's configuration replace this tool with another one? If yes, the name stays banned and the line goes through a capability. If no, the line stays as upstream wrote it, and the port adds the name here. The names so far:
+  - `uptime`, `nproc`, `top`, `pidstat`, `node --cpu-prof`, `py-spy`, `perf`, and `strace` in `benchmark-checklist`.
+  - `column` and `printf` in `show-me-your-work`.
 - Names from the user's own project: the languages, frameworks, file formats, and code markers that the agent meets in the user's code, such as DevTools, React, Prettier, ESLint, and TypeScript.
 
 No banned-name pattern matches these names, and a test of the shipped tables checks that each one passes the banned-name check. `port/allowed-names.tsv` holds a narrower kind of rule. Each row lets one ban through where its pattern covers the match, such as the path of an agent brief.

@@ -2,7 +2,7 @@
 
 The checks in `port/checks.py` hold each port to the rules in [`DESIGN.md`](../DESIGN.md#upkeep). Follow these steps to port one file and record any change the checks do not accept on their own.
 
-1. Edit the file. Change only the lines that name a tool, product, or bot, and the lines that [delegate in plain words](../DESIGN.md#lines-that-delegate-in-plain-words). A line that you delete with no replacement needs a row with the reason, as in step 5. A comment, or a line with no letter or digit, is not a replacement.
+1. Edit the file. Change only the lines that name a tool, product, or bot, and the lines that [delegate in plain words](../DESIGN.md#lines-that-delegate-in-plain-words). A command that the agent runs itself, and that no capability covers, stays as upstream wrote it. Add its name to the list in [`DESIGN.md`](../DESIGN.md#names-that-stay-in-core). A line that you delete with no replacement needs a row with the reason, as in step 5. A comment, or a line with no letter or digit, is not a replacement.
 2. Set the file's row in `port/ledger.tsv` to `ported`.
 3. Stage your changes. The checks read the Git index.
 4. Run `python3 -B port/checks.py`.
