@@ -366,7 +366,11 @@ class ProductionTableTest(CheckTest):
         "Read `<path>/poteto-agent.md`, then `<path>/comment-sicko.md`.",
         "Read [the brief](../../skills/no-comments/comment-sicko.md) or [the other](./skills/poteto-mode/poteto-agent.md#rules).",
         "Read create-verification-skill/SKILL.md, then src/loop.ts.",
-        "Profile the React app in DevTools, then run Prettier, ESLint and TypeScript on its SQLite layer.",
+        "Profile the React app in DevTools, then run Prettier, ESLint and TypeScript on it.",
+        # Owner decision of 2026-12-22: SQLite and Homebrew stay as tools the agent itself uses. These are the upstream lines.
+        "2. Transform the raw artifact into a form you can query. Dump the trace or heap snapshot into sqlite, one row per sample, frame, or node. Reach the queryable shape before you read.",
+        "4. Parse and compare the artifacts (JSON to sqlite, diff). \"Inconclusive\" or wrong-surface is not a pass. Flag it.",
+        "# GNU coreutils (Linux, Homebrew gnubin) reads `stat -f` as file system status",
     ]
 
     def setUp(self):
