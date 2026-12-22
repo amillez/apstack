@@ -68,7 +68,7 @@ Correct the log, not the story. The audit never edits or removes a row, even an 
 
 ## Cross-model review of the trail
 
-Before handing back, use the `subagent` capability to spawn a subagent on another vendor's model than the one that did the work. Self-review is not a substitute. The subagent reads the audit trail and the run's transcript, then flags what the user should pay attention to. Not a redo of the work, a scan for what's suboptimal or risky. Pick each subagent's reasoning level for the job, per the Subagents section of the sibling `poteto-mode/SKILL.md`.
+Before handing back, use the `subagent` capability to spawn a subagent on another vendor's model than the one that did the work. Use the `arena cross-judge pool` role: take the first row of `models.md` in the configuration folder whose `vendor` is another one. A `session` row never reviews. If that model is rejected, use the closest available model of the same vendor, then the next such row. If no row can run the review, or the capability is `none`, skip the review, and in the Attention section write `not reviewed` and the reason in place of the reviewer's model. Self-review is not a substitute. The subagent reads the audit trail and the run's transcript, then flags what the user should pay attention to. Not a redo of the work, a scan for what's suboptimal or risky. Pick each subagent's reasoning level for the job, per the Subagents section of the sibling `poteto-mode/SKILL.md`.
 
 - Decisions logged with weak or absent evidence.
 - Verification steps skipped or claimed without proof in the transcript.
