@@ -95,6 +95,7 @@ A rule written for one model becomes a rule for a role. Role labels are upstream
 Three skills need a rule of their own:
 
 - **The trail review of `show-me-your-work`** runs on the `arena cross-judge pool` role, because both need a judge from another vendor. The review is optional in the sense of `config.md`: the work and its trail hold without it. With no row that can run it, the skill skips it and the reply says `not reviewed` with the reason. It never names a reviewer that did not run.
+- **Model families in `arena`.** Upstream groups models by name prefix and splits one line of one vendor from the rest. Core text cannot name that line, so the `escalation` row marks it: a vendor's models are one family, and the line in that row is its own. A rejected model then never falls back to the escalation line, and a rejected escalation model never falls back to another line. When a rejection leaves fewer than two runners, `session` runners fill up to two, as they do for a panel with no row.
 
 ### Fixed wording
 
