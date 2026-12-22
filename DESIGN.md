@@ -100,7 +100,7 @@ These names stay in the core text:
   - `curl` in `create-verification-skill`.
 - Names from the user's own project: the languages, frameworks, file formats, and code markers that the agent meets in the user's code, such as DevTools, React, Prettier, ESLint, and TypeScript.
 
-No banned-name pattern matches these names, and a test of the shipped tables checks that each one passes the banned-name check. `port/allowed-names.tsv` holds a narrower kind of rule. Each row lets one ban through where its pattern covers the match, such as the path of an agent brief.
+No banned-name pattern matches these names, and a test of the shipped tables checks that each one passes the banned-name check. The owner decided on 2026-12-22 to add six lines that the tests lacked. Two hold `grep` and `curl`. The other four check the bans `visualize command`, `agent mode`, `allow_multiple`, and `image-generation tool`. `port/allowed-names.tsv` holds a narrower kind of rule. Each row lets one ban through where its pattern covers the match, such as the path of an agent brief.
 
 The `statechart` skill has three narrow exemptions:
 
@@ -152,6 +152,7 @@ The README, the guide in `docs/guide/`, and the `poteto-help` skill tell a perso
 - **Skill names.** Check A skips the two bans on a skill's name, `skill by slash command` and `skill by bold name`, in these three places. Every ban on a tool, product, or bot still applies there. So the two bans are no reason to change a line there, and check B needs an exception for a changed line that holds no other name.
 - **The README** keeps upstream's text under the port rules. A note at its top says that apstack is a port of pstack, that the text is adapted from its README, and that "i" is Lauren Tan, its author. A line that names Cursor as the tool is reworded. A line that names it as an employer stays, with a name exception, because it is a fact about a person. The install and setup steps are apstack's.
 - **The guide** stays in `docs/guide/`, and the installer does not copy it. `poteto-help` says so, and reads those pages at their public address in this repository. The address has one name exception.
+- **False statements in the guide.** A check of the guide against the repository found 14. Three are corrected. Two on page 1 were the port's own words, that every skill reads the configuration folder. One on page 2 is upstream's, that cleanup pauses on any uncommitted work. It is corrected because it can cost a user unsaved files. The other eleven are upstream's and [stay as upstream wrote them](#false-statements-that-stay-in-the-guide).
 - **Two files are removed.** `docs/harness/claude-code.md` and `plugin.json` are marked `removed` in the ledger, each with its reason, as step 1 did for the Cursor manifest.
 
 The port makes these choices, which the owner can overrule:
@@ -160,10 +161,28 @@ The port makes these choices, which the owner can overrule:
 - **The coordinator of many projects.** The guide's section on a product's Projects now describes one coordinator agent in a long chat that directs isolated workers.
 - **Capability names.** The README and the guide name a capability in the fixed wording. `poteto-help` names four of them in a list without the word "capability" after each name, because it uses none itself and so has no declaration.
 
+#### False statements that stay in the guide
+
+The owner decided on 2026-12-22 that these eleven statements stay as upstream wrote them. The files are in `docs/guide/`, and the line numbers are of that date.
+
+| File | Line | The page says | What is true |
+| --- | --- | --- | --- |
+| `01-setup.md` | 27 | "The review panels and swarm workers run at `high`". | A panel seat from a vendor other than the main coding model's runs at `xhigh`. A `session` seat has no effort of its own. |
+| `03-understand.md` | 23 | `/how` answers with "the key types, and the non-obvious parts". | The brief in `how` asks for neither by name. |
+| `04-design.md` | 61 | The `/interrogate` report lists "what each adversary dropped and why". | The report gives the count of dropped findings for each adversary, and why. The agent that runs the skill drops them, not the adversary. |
+| `05-build-and-clean.md` | 77 | After the short keep list, "Everything else goes." | It also keeps `// prettier-ignore`, and a lint suppression whose rule is faulty, pedantic, or style-only. |
+| `05-build-and-clean.md` | 77 | Comment Sicko is "a read-only reviewer". | It deletes comments. It changes no code. |
+| `07-overnight.md` | 66 | The trail reviewer runs "on a different model family". | It runs on another vendor's model. With no row that can run it, the skill skips the review and says so. |
+| `08-principles.md` | 5 | Each name points at "a complete rule the agent has already read". | `poteto-mode` has the agent read the full rule only for a principle that it applies. |
+| `10-recipes-and-pitfalls.md` | 11 | "Each skill's report tells you which sources it searched". | `how` asks for no sources. `why` asks for citations, not for a list of what was searched. |
+| `10-recipes-and-pitfalls.md` | 43 | The plan "names the playbook that will execute it". | The playbook for a multi-phase plan does not ask for that. |
+| `10-recipes-and-pitfalls.md` | 51 | "Your current design becomes one candidate among several". | In `arena`, every candidate comes from a runner. No step enters the current design. |
+| `10-recipes-and-pitfalls.md` | 173 | `/interrogate` "lists what it dropped and why". | It gives the count of dropped findings and why, not a list of them. |
+
 ## Configuration
 
 - Configuration is a folder of markdown files, `~/.config/apstack/`. A project overrides any file with a file of the same name in `.apstack/`.
-- [`config.md`](skills/setup-apstack/references/config.md) holds the rules that every skill run follows. This section states only what they must achieve.
+- [`config.md`](skills/setup-apstack/references/config.md) holds the rules for every skill run that uses the folder. This section states only what they must achieve.
 - `models.md` is the role table. Its columns are role, model, effort, vendor, and fast.
 - Each other value has its own file: `reviewer-bots.md`, `worktree-root.md`, and `cleanup-commands.md`. A user's facts sheets are in `sheets/<harness>.md`.
 - To build `models.md`, setup asks upstream's budget question. It sets up the two worker capabilities first, because it lists the models through their adapters. Where the tools cannot list them, it asks the user. Then it proposes the table. Setup suggests fast off.
@@ -187,7 +206,7 @@ The port makes these choices, which the owner can overrule:
 
 - Only the owner merges pull requests of `amillez/apstack`. This is the owner's rule, from the brief of build step 3. The GitHub forge adapter lets a repository's documents forbid merges by agents, and this line does. No agent merges a pull request here or turns on merge when ready.
 - Upstream sits on the `vendor` branch. Each sync is a merge into `main` that lands as a merge commit, never a squash or a rebase, so the next sync keeps the ancestry. The repository allows only merge commits.
-- A version is upstream's version plus a counter, such as `0.15.51-a1`.
+- A version is upstream's version plus a counter, such as `0.15.51-a1`. The owner decided on 2026-12-22 that it lives in a git tag of that form, set at the first release. No file holds it.
 - Each adapter and sheet carries the line `Status: unproven.` near its top until it has run a real task.
 
 These tables grant exemptions from the port checks. The owner reviews every row that a PR adds or changes in them:
