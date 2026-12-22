@@ -1,2 +1,7 @@
 path	name	digest	reason
+README.md	pstack	f5387f301ea8	The note at the top names the project that apstack is a port of.
+README.md	Cursor	f5387f301ea8	The word is part of pstack's address, in the note at the top.
+README.md	GitHub	f5387f301ea8	The note at the top links to pstack, and this is its address.
+README.md	Cursor	b20ee88f6f39	Names an employer of Lauren Tan, a fact about a person. The owner kept these lines on 2026-12-22.
+README.md	Cursor	0f8e551b730c	Names Lauren Tan's employer, where these skills are in daily use. The owner kept these lines on 2026-12-22. The words that named the tool are gone.
 skills/poteto-help/SKILL.md	GitHub	9c0178dfbd1d	The public address of this repository, where the agent reads the README and the guide pages that the installer leaves out. The owner chose it on 2026-12-22.

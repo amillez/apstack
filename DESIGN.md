@@ -137,6 +137,15 @@ Some upstream lines start an agent or use a pull request without naming a tool. 
 The README, the guide in `docs/guide/`, and the `poteto-help` skill tell a person what to type. The owner decided on 2026-12-22 how the port treats them:
 
 - **Skill names.** Check A skips the two bans on a skill's name, `skill by slash command` and `skill by bold name`, in these three places. Every ban on a tool, product, or bot still applies there. So the two bans are no reason to change a line there, and check B needs an exception for a changed line that holds no other name.
+- **The README** keeps upstream's text under the port rules. A note at its top says that apstack is a port of pstack, that the text is adapted from its README, and that "i" is Lauren Tan, its author. A line that names Cursor as the tool is reworded. A line that names it as an employer stays, with a name exception, because it is a fact about a person. The install and setup steps are apstack's.
+- **The guide** stays in `docs/guide/`, and the installer does not copy it. `poteto-help` says so, and reads those pages at their public address in this repository. The address has one name exception.
+- **Two files are removed.** `docs/harness/claude-code.md` and `plugin.json` are marked `removed` in the ledger, each with its reason, as step 1 did for the Cursor manifest.
+
+The port makes these choices, which the owner can overrule:
+
+- **The mode that stays on.** Upstream tells the user which keys keep `/poteto-mode` on for a whole chat. That is a feature of one product, and no capability covers it. The docs now say it for any harness: use its own way to keep a skill on, if it has one, and otherwise start each new task with `/poteto-mode`.
+- **The coordinator of many projects.** The guide's section on a product's Projects now describes one coordinator agent in a long chat that directs isolated workers.
+- **Capability names.** The README and the guide name a capability in the fixed wording. `poteto-help` names four of them in a list without the word "capability" after each name, because it uses none itself and so has no declaration.
 
 ## Configuration
 
@@ -155,7 +164,7 @@ The README, the guide in `docs/guide/`, and the `poteto-help` skill tell a perso
 
 ## Install
 
-- `npx skills add` copies the skill folders into `~/.agents/skills` and `~/.claude/skills`. There is no install script, and setup fetches nothing.
+- `npx skills add` copies the skill folders into `~/.agents/skills` and `~/.claude/skills`. The user docs give `npx skills add amillez/apstack --skill '*' -g`. It takes every skill, because the skills read each other. A run with version 1.9.0 on 2026-12-22 put the folders in `~/.agents/skills` and symlinks to them in `~/.claude/skills`. Without `-g` it installs into one project and leaves a `skills-lock.json` there. There is no install script, and setup fetches nothing.
 - The installer copies only skill folders. So shared files, shipped adapters, facts sheets, and the agent briefs live inside skill folders. Adapters are at `skills/setup-apstack/adapters/<tool>/<capability>.md`, and sheets at `skills/setup-apstack/sheets/<harness>.md`.
 - A slash-only skill carries the `disable-model-invocation` frontmatter key. It also carries a Codex `agents/openai.yaml` file with `allow_implicit_invocation: false`.
 - apstack writes the skills it generates in a project to `.agents/skills/`, with a relative symlink from `.claude/skills/`. Where it cannot make a symlink, it writes a copy.

@@ -6,7 +6,7 @@ path	status	note
 CREDITS.md	added	Credit to Lauren Tan and upstream pstack at the pinned commit.
 DESIGN.md	added	The agreed apstack design.
 LICENSE	ported	Lauren Tan notice unchanged. Adds an amillez copyright line for the modifications.
-README.md	unported	
+README.md	ported	
 automations/benny/FOR_AGENTS.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
 automations/benny/README.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
 automations/benny/skills/reproduce-and-fix-issues/SKILL.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
