@@ -160,7 +160,8 @@ skills/principle-test-behavior-not-implementation/agents/openai.yaml	added	Marks
 skills/principle-type-system-discipline/SKILL.md	unported	
 skills/recall/SKILL.md	ported	
 skills/recall/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
-skills/reflect/SKILL.md	unported	
+skills/reflect/SKILL.md	ported	
+skills/reflect/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/reframe/SKILL.md	verbatim	
 skills/reframe/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/setup-apstack/SKILL.md	ported	Moved from skills/setup-pstack/. Writes the configuration folder instead of one rule file.
