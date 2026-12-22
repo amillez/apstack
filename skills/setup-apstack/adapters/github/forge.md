@@ -3,7 +3,7 @@
 Ran a real task on 2026-12-22, from a Claude Code session that Orca started: every operation below except merge, merge when ready, and running a failed check again, on one open pull request. The watcher ran from `adapters/github/` in a checkout of this repository.
 Not run yet: merge, merge when ready, running a failed check again, a draft or a closed pull request in the list, a conflict, a stack watched until it lands with `--queued-stack`, a merge queue, an approval that a rule asks for, a host other than github.com, and a copy of this file in the configuration folder that finds the watcher through the facts sheet. The setup dialogue that offers this adapter is unproven by a person.
 
-**Works when** `gh auth status` succeeds and `gh repo view --json nameWithOwner,url` prints the repository, run from the project root. The second command also tells whether GitHub hosts the repository. It fails when no git remote points at a GitHub host that `gh` is logged in to. The watcher also needs `bun --version` to print a version.
+**Works when** `gh auth status` succeeds and `gh repo view --json nameWithOwner,url` prints the repository, run from the project root. The second command also tells whether GitHub hosts the repository. It fails when no git remote points at a GitHub host that `gh` is logged in to. Two more commands must print a version: `jq --version`, for the list of your own pull requests and for the block that reads whether a pull request can merge, and `bun --version`, for the watcher.
 
 Work with pull requests on GitHub through the `gh` command line. Commands are from `gh` 2.108.0, and the watcher runs on Bun 1.4.2. If your `gh` is different, read `gh <command> --help` first.
 
@@ -101,10 +101,10 @@ Otherwise, report what is missing or unknown.
 ## List your own pull requests
 
 ```sh
-gh api graphql --hostname <host> --paginate --slurp -f owner=<owner> -f repo=<repo> -f query='query($owner: String!, $repo: String!, $endCursor: String) { repository(owner: $owner, name: $repo) { pullRequests(first: 100, after: $endCursor, orderBy: {field: CREATED_AT, direction: DESC}) { pageInfo { hasNextPage endCursor } nodes { number state isDraft headRefName viewerDidAuthor } } } }' | jq 'if .[-1].data.repository.pullRequests.pageInfo.hasNextPage == false then [.[].data.repository.pullRequests.nodes[] | select(.viewerDidAuthor) | {number, state: (if .state == "OPEN" and .isDraft then "draft" else (.state | ascii_downcase) end), head: .headRefName}] else error("incomplete list") end'
+pages=$(gh api graphql --hostname <host> --paginate --slurp -f owner=<owner> -f repo=<repo> -f query='query($owner: String!, $repo: String!, $endCursor: String) { repository(owner: $owner, name: $repo) { pullRequests(first: 100, after: $endCursor, orderBy: {field: CREATED_AT, direction: DESC}) { pageInfo { hasNextPage endCursor } nodes { number state isDraft headRefName viewerDidAuthor } } } }') && printf '%s' "$pages" | jq 'if any(.[]; .errors or any(.data.repository.pullRequests.nodes[]; . == null)) or .[-1].data.repository.pullRequests.pageInfo.hasNextPage != false then error("incomplete list") else [.[].data.repository.pullRequests.nodes[] | select(.viewerDidAuthor) | {number, state: (if .state == "OPEN" and .isDraft then "draft" else (.state | ascii_downcase) end), head: .headRefName}] end'
 ```
 
-It prints one JSON array on standard output, such as `[{"number": 1, "state": "open", "head": "<branch>"}]`, newest first. It reads every pull request of the repository, 100 for each request, and keeps yours, so the list has no cap. When a page fails, it prints no list and exits with an error. Do not use `gh pr list --author` instead. That command goes through GitHub's search, which returns 1,000 results at most and does not say that it left some out.
+It prints one JSON array on standard output, such as `[{"number": 1, "state": "open", "head": "<branch>"}]`, newest first. It reads every pull request of the repository, 100 for each request, and keeps yours, so the list has no cap. When a page fails or misses a pull request, it prints no list and exits with an error. Do not use `gh pr list --author` instead. That command goes through GitHub's search, which returns 1,000 results at most and does not say that it left some out.
 
 ## Edit the title, body, or base
 
@@ -114,11 +114,11 @@ gh pr edit <n> --repo <host>/<owner>/<repo> --body-file <body.md>
 gh pr edit <n> --repo <host>/<owner>/<repo> --base <base>
 ```
 
-Retarget the base only when the task asks for it. After an edit, read the state back. It holds the base, but not the title or the body, so compare those with what you sent. No output from `diff` means that the body is the same:
+Retarget the base only when the task asks for it. After an edit, read the state back. It holds the base, but not the title or the body, so compare those with what you sent. The body is the same only when the second command exits 0 and prints nothing. `<stored.md>` is a new scratch file:
 
 ```sh
 gh pr view <n> --repo <host>/<owner>/<repo> --json title --jq .title
-gh pr view <n> --repo <host>/<owner>/<repo> --json body --template '{{.body}}' | diff <body.md> -
+gh pr view <n> --repo <host>/<owner>/<repo> --json body --template '{{.body}}' > <stored.md> && diff <body.md> <stored.md>
 ```
 
 ## Review threads and comments
