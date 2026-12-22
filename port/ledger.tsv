@@ -51,7 +51,8 @@ skills/arena/agents/openai.yaml	added	Marks the skill slash-only for a harness t
 skills/automate-me/SKILL.md	unported	
 skills/benchmark-checklist/SKILL.md	verbatim	
 skills/benchmark-checklist/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
-skills/blast-radius/SKILL.md	unported	
+skills/blast-radius/SKILL.md	ported	
+skills/blast-radius/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/bro/SKILL.md	verbatim	
 skills/bro/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/correct/SKILL.md	unported	
