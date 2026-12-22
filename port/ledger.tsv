@@ -58,7 +58,8 @@ skills/bro/agents/openai.yaml	added	Marks the skill slash-only for a harness tha
 skills/correct/SKILL.md	ported	
 skills/correct/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/create-formal-verification-skill/SKILL.md	unported	
-skills/create-verification-skill/SKILL.md	unported	
+skills/create-verification-skill/SKILL.md	ported	
+skills/create-verification-skill/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/create-verification-skill/references/feature-map-example/README.md	verbatim	
 skills/create-verification-skill/references/feature-map-example/create-note.md	verbatim	
 skills/create-verification-skill/references/feature-map-example/search.md	verbatim	

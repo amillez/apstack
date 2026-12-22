@@ -88,6 +88,7 @@ These names stay in the core text:
   - `uptime`, `nproc`, `top`, `pidstat`, `node --cpu-prof`, `py-spy`, `perf`, and `strace` in `benchmark-checklist`.
   - `column` and `printf` in `show-me-your-work`.
   - `grep` in `blast-radius`.
+  - `curl` in `create-verification-skill`.
 - Names from the user's own project: the languages, frameworks, file formats, and code markers that the agent meets in the user's code, such as DevTools, React, Prettier, ESLint, and TypeScript.
 
 No banned-name pattern matches these names, and a test of the shipped tables checks that each one passes the banned-name check. `port/allowed-names.tsv` holds a narrower kind of rule. Each row lets one ban through where its pattern covers the match, such as the path of an agent brief.
@@ -153,7 +154,7 @@ Some upstream lines start an agent or use a pull request without naming a tool. 
 - `npx skills add` copies the skill folders into `~/.agents/skills` and `~/.claude/skills`. There is no install script, and setup fetches nothing.
 - The installer copies only skill folders. So shared files, shipped adapters, facts sheets, and the agent briefs live inside skill folders. Adapters are at `skills/setup-apstack/adapters/<tool>/<capability>.md`, and sheets at `skills/setup-apstack/sheets/<harness>.md`.
 - A slash-only skill carries the `disable-model-invocation` frontmatter key. It also carries a Codex `agents/openai.yaml` file with `allow_implicit_invocation: false`.
-- apstack writes the skills it generates in a project to `.agents/skills/`, with a relative symlink from `.claude/skills/`. Where it cannot make a symlink, it writes a copy.
+- apstack writes the skills it generates in a project to `.agents/skills/`, with a relative symlink from `.claude/skills/`. Where it cannot make a symlink, it writes a copy. Core text cannot name the second folder, so it says the project skill folder that the harness's facts sheet names. The copy is made from the finished skill, because the generator adds the feature map and its fixes after the first file.
 
 ## Upkeep
 
