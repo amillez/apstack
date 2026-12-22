@@ -44,10 +44,13 @@ port/name-exceptions.tsv	added	Lines that check A accepts with one banned name, 
 port/sync-vendor.sh	added	Puts upstream pstack/ at an upstream commit on the vendor branch.
 port/test_checks.py	added	Tests for checks A, B and C and for the sync tool.
 port/vendor-snapshot	added	The vendor commit merged into main. Checks B and C compare against it.
-skills/architect/SKILL.md	unported	
-skills/arena/SKILL.md	unported	
+skills/architect/SKILL.md	ported	
+skills/architect/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
+skills/arena/SKILL.md	ported	
+skills/arena/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/automate-me/SKILL.md	unported	
-skills/benchmark-checklist/SKILL.md	unported	
+skills/benchmark-checklist/SKILL.md	verbatim	
+skills/benchmark-checklist/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/blast-radius/SKILL.md	unported	
 skills/bro/SKILL.md	unported	
 skills/correct/SKILL.md	unported	
@@ -56,7 +59,8 @@ skills/create-verification-skill/SKILL.md	unported
 skills/create-verification-skill/references/feature-map-example/README.md	unported	
 skills/create-verification-skill/references/feature-map-example/create-note.md	unported	
 skills/create-verification-skill/references/feature-map-example/search.md	unported	
-skills/figure-it-out/SKILL.md	unported	
+skills/figure-it-out/SKILL.md	ported	
+skills/figure-it-out/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/how/SKILL.md	unported	
 skills/in-your-own-words/SKILL.md	unported	
 skills/interrogate/SKILL.md	unported	
@@ -109,7 +113,8 @@ skills/principle-experience-first/SKILL.md	unported
 skills/principle-explain-the-number/SKILL.md	unported	
 skills/principle-fix-root-causes/SKILL.md	unported	
 skills/principle-foundational-thinking/SKILL.md	unported	
-skills/principle-guard-the-context-window/SKILL.md	unported	
+skills/principle-guard-the-context-window/SKILL.md	verbatim	
+skills/principle-guard-the-context-window/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/principle-laziness-protocol/SKILL.md	unported	
 skills/principle-make-operations-idempotent/SKILL.md	unported	
 skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md	unported	
@@ -152,9 +157,10 @@ skills/setup-apstack/references/capabilities.md	added	One contract per capabilit
 skills/setup-apstack/references/config.md	added	The configuration rules that every skill run reads.
 skills/setup-apstack/sheets/claude-code.md	added	Facts sheet for Claude Code.
 skills/sharpen/SKILL.md	unported	
-skills/show-me-your-work/SKILL.md	unported	
-skills/show-me-your-work/references/decision-log-template.tsv	unported	
-skills/show-me-your-work/scripts/log.sh	unported	
+skills/show-me-your-work/SKILL.md	ported	
+skills/show-me-your-work/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
+skills/show-me-your-work/references/decision-log-template.tsv	verbatim	
+skills/show-me-your-work/scripts/log.sh	verbatim	
 skills/statechart/SKILL.md	unported	
 skills/statechart/references/render.md	unported	
 skills/statechart/scripts/backends/cfg.ts	unported	
@@ -653,11 +659,13 @@ skills/statechart/scripts/test/tlc-out.test.ts	unported
 skills/statechart/scripts/test/tlc.ts	unported	
 skills/statechart/scripts/tsconfig.json	unported	
 skills/statechart/scripts/worker.ts	unported	
-skills/swarm/SKILL.md	unported	
+skills/swarm/SKILL.md	ported	
+skills/swarm/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/tdd/SKILL.md	unported	
 skills/teach/SKILL.md	unported	
 skills/technical-writing/SKILL.md	unported	
 skills/typescript-best-practices/SKILL.md	unported	
 skills/typescript-best-practices/references/patterns.md	unported	
 skills/unslop/SKILL.md	unported	
-skills/why/SKILL.md	unported	
+skills/why/SKILL.md	ported	
+skills/why/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.

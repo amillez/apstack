@@ -2,11 +2,11 @@
 
 The checks in `port/checks.py` hold each port to the rules in [`DESIGN.md`](../DESIGN.md#upkeep). Follow these steps to port one file and record any change the checks do not accept on their own.
 
-1. Edit the file. Change only the lines that name a tool, product, or bot. A line that you delete with no replacement needs a row with the reason, as in step 5. A comment, or a line with no letter or digit, is not a replacement.
+1. Edit the file. Change only the lines that name a tool, product, or bot, and the lines that [delegate in plain words](../DESIGN.md#lines-that-delegate-in-plain-words). A command that the agent runs itself, and that no capability covers, stays as upstream wrote it. Add its name to the list in [`DESIGN.md`](../DESIGN.md#names-that-stay-in-core). A line that you delete with no replacement needs a row with the reason, as in step 5. A comment, or a line with no letter or digit, is not a replacement.
 2. Set the file's row in `port/ledger.tsv` to `ported`.
 3. Stage your changes. The checks read the Git index.
 4. Run `python3 -B port/checks.py`.
-5. For each hunk that check B rejects and that you mean to keep, add a row to `port/hunk-exceptions.tsv`. Copy the path, the vendor lines, and the digest from the failure, and write the reason.
+5. For each hunk that check B rejects and that you mean to keep, add a row to `port/hunk-exceptions.tsv`. Copy the path, the vendor lines, and the digest from the failure, and write the reason. A changed line that delegates in plain words needs a row even when check B accepts its hunk. [This script](#get-the-digest-of-an-accepted-hunk) prints the vendor lines and the digest of such a hunk.
 6. Stage the table and run the checks again.
 7. Run `python3 -B port/checks.py report`. Check that it lists only the rows you meant to add.
 
@@ -60,11 +60,28 @@ With the row staged, checks A, B, and C pass, and the report lists it for the ow
 
 Check B proves that only lines with a banned name changed and that none vanished. It cannot prove that a replacement keeps the instruction, or that the lines of one rewritten hunk keep their order. The owner reviews the word diff for that, as in `git diff --word-diff vendor -- <file>`.
 
+## Get the digest of an accepted hunk
+
+Check B prints a digest only for a hunk that it rejects. To list every hunk of a staged file, run this from the root of the repository, with the file's path on the first line:
+
+```sh
+python3 -B - <path> <<'PY'
+import sys
+sys.path.insert(0, "port")
+import checks
+repo, path = checks.Repo(), sys.argv[1]
+mine = checks.git("hash-object", "-w", "--stdin", stdin=repo.declaration(path).rest.encode()).stdout.strip()
+for hunk in repo.hunks(repo.vendor[repo.source(path)].blob, mine):
+    print(hunk.lines, hunk.digest, hunk.added)
+PY
+```
+
 ## Pick the table for a change
 
 | Change | Table |
 | --- | --- |
 | A hunk that check B rejects, a deleted line included | `port/hunk-exceptions.tsv`, one row per hunk |
+| A changed line that delegates in plain words | `port/hunk-exceptions.tsv`, one row for its hunk |
 | One line of core text that must keep a banned name | `port/name-exceptions.tsv`, one row per line |
 | A file that moves to a new path | `port/moves.tsv`, one row per file or folder |
 | A new adapter or facts-sheet file | `port/adapters-and-sheets.tsv`, one row per file |

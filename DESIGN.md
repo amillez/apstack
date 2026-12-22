@@ -84,6 +84,9 @@ These names stay in the core text:
 - The TLA+ and Lean toolchain of the `statechart` skill and the formal verification skills.
 - `jq` and `rg` as script dependencies.
 - SQLite and Homebrew, which the agent itself uses. Two playbooks have the agent load profiling data into SQLite, and a script comment names Homebrew as a source of GNU coreutils. The owner decided on 2026-12-22 that both stay as upstream wrote them.
+- Any other command-line tool that the agent runs itself and that no capability covers. The owner made this a standing rule on 2026-12-22. One question decides: could the user's configuration replace this tool with another one? If yes, the name stays banned and the line goes through a capability. If no, the line stays as upstream wrote it, and the port adds the name here. The names so far:
+  - `uptime`, `nproc`, `top`, `pidstat`, `node --cpu-prof`, `py-spy`, `perf`, and `strace` in `benchmark-checklist`.
+  - `column` and `printf` in `show-me-your-work`.
 - Names from the user's own project: the languages, frameworks, file formats, and code markers that the agent meets in the user's code, such as DevTools, React, Prettier, ESLint, and TypeScript.
 
 No banned-name pattern matches these names, and a test of the shipped tables checks that each one passes the banned-name check. `port/allowed-names.tsv` holds a narrower kind of rule. Each row lets one ban through where its pattern covers the match, such as the path of an agent brief.
@@ -96,6 +99,12 @@ The `statechart` skill gets two narrow exemptions when it is ported:
 ### Model rules become role rules
 
 A rule written for one model becomes a rule for a role. Role labels are upstream's own, plus `escalation`, which runs only when the user names it or after two failed runs of the same brief on the role's own row. A role set to `session`, or with no row, runs on the model of the chat that starts the agent. A panel role with no row keeps the number of seats that the skill asks for. `session` never judges. Effort is free text that apstack passes through unchanged.
+
+Three skills need a rule of their own:
+
+- **The trail review of `show-me-your-work`** runs on the `arena cross-judge pool` role, because both need a judge from another vendor. A rejected model falls back as it does for `arena`'s judge, within the family that `arena` defines and then to the next row, so a review row outside the escalation line never falls back to that line. The review is optional in the sense of `config.md`: the work and its trail hold without it. With no row that can run it, the skill skips it and the reply says `not reviewed` with the reason. It never names a reviewer that did not run.
+- **Model families in `arena`.** Upstream groups models by name prefix and splits one line of one vendor from the rest. Core text cannot name that line, so the `escalation` row marks it: a vendor's models are one family, and the line in that row is its own. A rejected model then never falls back to the escalation line, and a rejected escalation model never falls back to another line. One role table can hold a line's short name in one row and a full id in another, so the skill compares full ids. Where neither the adapter nor the facts sheet gives the id, a short name belongs to the line of each full id that contains it. The runners and the judge use the same definition. When a rejection leaves fewer than two runners, `session` runners fill up to two, as they do for a panel with no row, unless the chat's own model was rejected. Generation-bound work can then repeat a runner that started, because upstream lets one model run twice there. When that cannot give two runners either, the skill stops and lists the rejected models.
+- **The fallback of `swarm`.** Upstream falls back to a fixed default model, then to that model's family. The port's default is the model of the chat. So the skill has one ordered list: the row's model, the chat's model, then the other available models of the chat model's family. It skips every rejected model and moves to the next one on each rejection. The family of the row's model is not on the list, because upstream never tries it. `swarm` points to the definition of a family in `arena` and holds no copy. When the list is empty it stops, because any other model would be one that the user did not choose.
 
 ### Fixed wording
 
@@ -113,6 +122,15 @@ Core text says the same thing the same way in every skill:
 | A cloud agent | an isolated worker |
 | A read-only or background flag | "read-only" or "in the background" |
 | A review bot | a reviewer bot |
+
+### Lines that delegate in plain words
+
+Some upstream lines start an agent or use a pull request without naming a tool. The owner decided on 2026-12-22 how a port treats them:
+
+- **In a skill with steps**, a line changes when it tells the agent to start an agent or a worker, or to do a pull request operation. Reading a pull request's discussion is such an operation. The port names the capability in the wording of the table above. The skill then carries the declaration and the start check. A line that only mentions agents, workers, or pull requests stays as upstream wrote it, and so does a line that reads commits, because that is `git`.
+- **Each changed line** is covered by a row in `port/hunk-exceptions.tsv`. Its reason says that upstream delegated in plain words. The row is there also when check B would accept the hunk without it, because another name on the line is banned. Otherwise the owner would not see the change in the report.
+- **When the capability is optional for the skill's goal**, the line also says what the agent does when the capability is `none`. `figure-it-out` does each unit itself, and `why` answers from the rest of the record.
+- **A principle skill** is advice with no steps. Its plain delegation wording stays as upstream wrote it, with no declaration and no start check. The limit is that a principle skill used on its own does not read the configuration. The skill that reads it applies the advice through its own capabilities.
 
 ## Configuration
 
@@ -156,7 +174,7 @@ These tables grant exemptions from the port checks. The owner reviews every row 
 A skill counts as ported when all of these hold:
 
 - The banned-name check passes.
-- Its diff against `vendor` touches only lines that named a tool, plus the capabilities declaration and the start check, which need no exception.
+- Its diff against `vendor` touches only lines that named a tool or that [delegate in plain words](#lines-that-delegate-in-plain-words), plus the capabilities declaration and the start check, which need no exception.
 - The ledger records each exception.
 - For a hub skill, it has run a real task end to end.
 
