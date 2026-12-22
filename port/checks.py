@@ -11,7 +11,9 @@ A  banned names: a core file whose status is ported, verbatim or added is UTF-8 
    names no banned tool, product or bot. A match of a ban does not count when a rule in
    port/allowed-names.tsv for that ban matches a span of the line that covers it.
    Each row of port/name-exceptions.tsv lets one line hold the one name the row allows. A file
-   is core unless port/adapters-and-sheets.tsv declares it or it is repo metadata.
+   is core unless port/adapters-and-sheets.tsv declares it or it is repo metadata. The user
+   docs, README.md, docs/guide/ and skills/poteto-help/, tell a person what to type. So the
+   two bans on a skill's name, in backticks or in bold, do not apply to them. All others do.
 B  1:1 diff: a file that came from vendor keeps its vendor mode. Its vendor source is its
    own path, or the source of an approved move in port/moves.tsv. An unported or verbatim
    file equals its vendor source. A ported file differs from it in text hunks. In each hunk,
@@ -74,6 +76,8 @@ MUST_EQUAL_VENDOR = {"unported", "verbatim"}
 # Check A scans only core files.
 DECLARED_KINDS = {"adapter": "skills/setup-apstack/adapters/", "sheet": "skills/setup-apstack/sheets/"}
 META = ["CREDITS.md", "DESIGN.md", "port/", ".github/"]
+USER_DOCS = ["README.md", "docs/guide/", "skills/poteto-help/"]
+SKILL_NAME_BANS = {"skill by bold name", "skill by slash command"}
 DEFERRABLE = ["skills/make-bot-ui/", "automations/benny/"]
 REGULAR_MODES = {"100644", "100755"}
 MODE_NAMES = {"120000": "symlink", "160000": "submodule"}
@@ -360,10 +364,13 @@ class Repo:
                 if not row.reason.strip():
                     self.problems.append(f"{path}:{row.number}: exception needs a reason")
 
-    def names_in(self, line):
-        """Bans with a match in `line` that no allow rule for that ban covers."""
+    def names_in(self, line, path):
+        """Bans that apply to `path` with a match in `line` that no allow rule for that ban covers."""
+        user_docs = any(under(path, prefix) for prefix in USER_DOCS)
         found = []
         for name, pattern in self.banned:
+            if user_docs and name in SKILL_NAME_BANS:
+                continue
             allowed = [match.span() for rule in self.allowed.get(name, []) for match in rule.finditer(line)]
             if any(not any(start <= match.start() and match.end() <= end for start, end in allowed)
                    for match in pattern.finditer(line)):
@@ -415,7 +422,7 @@ def check_a(repo):
         if not repo.is_text(entry.blob):
             problems.append(f"{row.path}: not UTF-8 text. Core files hold text only.")
         for number, line in enumerate(lines_of(repo.text(entry.blob)), start=1):
-            for name in repo.names_in(line):
+            for name in repo.names_in(line, row.path):
                 key = (row.path, name, digest(line))
                 if unused.get(key):
                     unused[key].pop(0)
@@ -493,7 +500,7 @@ def check_b(repo):
             removed = [line for line in hunk.removed if line.strip()]
             added = [line for line in hunk.added if line.strip()]
             worded = [line for line in added if WORD.search(line)]
-            clean = [line for line in removed if not repo.names_in(line)]
+            clean = [line for line in removed if not repo.names_in(line, row.path)]
             reasons = []
             if clean:
                 reasons.append(f"removes {len(clean)} nonblank vendor line(s) with no banned name, first {clean[0][:60]!r}")

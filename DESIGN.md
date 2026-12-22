@@ -132,6 +132,12 @@ Some upstream lines start an agent or use a pull request without naming a tool. 
 - **When the capability is optional for the skill's goal**, the line also says what the agent does when the capability is `none`. `figure-it-out` does each unit itself, and `why` answers from the rest of the record.
 - **A principle skill** is advice with no steps. Its plain delegation wording stays as upstream wrote it, with no declaration and no start check. The limit is that a principle skill used on its own does not read the configuration. The skill that reads it applies the advice through its own capabilities.
 
+### User docs
+
+The README, the guide in `docs/guide/`, and the `poteto-help` skill tell a person what to type. The owner decided on 2026-12-22 how the port treats them:
+
+- **Skill names.** Check A skips the two bans on a skill's name, `skill by slash command` and `skill by bold name`, in these three places. Every ban on a tool, product, or bot still applies there. So the two bans are no reason to change a line there, and check B needs an exception for a changed line that holds no other name.
+
 ## Configuration
 
 - Configuration is a folder of markdown files, `~/.config/apstack/`. A project overrides any file with a file of the same name in `.apstack/`.
