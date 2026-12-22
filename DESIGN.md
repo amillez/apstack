@@ -120,6 +120,15 @@ Core text says the same thing the same way in every skill:
 | A read-only or background flag | "read-only" or "in the background" |
 | A review bot | a reviewer bot |
 
+### Lines that delegate in plain words
+
+Some upstream lines start an agent or use a pull request without naming a tool. The owner decided on 2026-12-22 how a port treats them:
+
+- **In a skill with steps**, a line changes when it tells the agent to start an agent or a worker, or to do a pull request operation. Reading a pull request's discussion is such an operation. The port names the capability in the wording of the table above. The skill then carries the declaration and the start check. A line that only mentions agents, workers, or pull requests stays as upstream wrote it, and so does a line that reads commits, because that is `git`.
+- **Each changed line** is covered by a row in `port/hunk-exceptions.tsv`. Its reason says that upstream delegated in plain words. The row is there also when check B would accept the hunk without it, because another name on the line is banned. Otherwise the owner would not see the change in the report.
+- **When the capability is optional for the skill's goal**, the line also says what the agent does when the capability is `none`. `figure-it-out` does each unit itself, and `why` answers from the rest of the record.
+- **A principle skill** is advice with no steps. Its plain delegation wording stays as upstream wrote it, with no declaration and no start check. The limit is that a principle skill used on its own does not read the configuration. The skill that reads it applies the advice through its own capabilities.
+
 ## Configuration
 
 - Configuration is a folder of markdown files, `~/.config/apstack/`. A project overrides any file with a file of the same name in `.apstack/`.
@@ -162,7 +171,7 @@ These tables grant exemptions from the port checks. The owner reviews every row 
 A skill counts as ported when all of these hold:
 
 - The banned-name check passes.
-- Its diff against `vendor` touches only lines that named a tool, plus the capabilities declaration and the start check, which need no exception.
+- Its diff against `vendor` touches only lines that named a tool or that [delegate in plain words](#lines-that-delegate-in-plain-words), plus the capabilities declaration and the start check, which need no exception.
 - The ledger records each exception.
 - For a hub skill, it has run a real task end to end.
 
