@@ -12,7 +12,7 @@ The checks in `port/checks.py` hold each port to the rules in [`DESIGN.md`](../D
 
 ## Example: port the `how` skill
 
-The port of `skills/how/SKILL.md` makes four changes:
+This example port of `skills/how/SKILL.md` makes four changes. The real port makes only the first three, and keeps the replaced line in one paragraph:
 
 - It declares the capability that the skill uses, in the last two lines of the frontmatter.
 - It opens the body with the start check, right under the title.
@@ -86,5 +86,7 @@ PY
 | A file that moves to a new path | `port/moves.tsv`, one row per file or folder |
 | A new adapter or facts-sheet file | `port/adapters-and-sheets.tsv`, one row per file |
 | A pattern that one ban must let through everywhere | `port/allowed-names.tsv`, one row per ban |
+
+The golden `.out` files of the `statechart` tests need no row for the upstream `pstack` paths in them. Check A lets that one name through while their ledger status is `verbatim`.
 
 The owner reviews every row in these tables.

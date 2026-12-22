@@ -20,7 +20,7 @@ const PELE_OPTS = { limit: 1_000_000, outputLimit: 8_000_000, maxEdges: 10_000 }
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const corpus = path.join(here, "lean-corpus");
-const guide = fs.readFileSync(path.join(here, "../../references/render.md"), "utf8");
+const guide = fs.readFileSync(path.join(here, "../../../setup-apstack/adapters/pele/render.md"), "utf8");
 const cssMatch = guide.match(/```css\n([\s\S]*?)```/);
 assert.ok(cssMatch, "references/render.md has no css block");
 const theme = cssMatch[1];

@@ -1,4 +1,21 @@
 path	name	digest	reason
+skills/ketchup/SKILL.md	skill by slash command	791b44ee6782	Speaks of the command that the user typed, so the form stays as the user types it.
+skills/ketchup-video/SKILL.md	skill by slash command	245c4ba54fdd	Speaks of the commands `/ketchup-video` and `/ketchup` that the user typed, so both forms stay as the user types them.
+skills/create-verification-skill/SKILL.md	skill by slash command	88723fe270b7	The line has the agent point the user at the skill, so it shows what the user types.
+skills/maintain-verification-skill/SKILL.md	skill by slash command	0daf2c2c945d	The line has the agent point the user at the skill when there is none to maintain, so it shows what the user types.
+skills/create-formal-verification-skill/SKILL.md	skill by slash command	49c8cf6d4a92	The line has the agent point the user at the skill, so it shows what the user types.
+skills/maintain-formal-verification-skill/SKILL.md	skill by slash command	b4578cbc949e	The line has the agent point the user at the skill when there is none to maintain, so it shows what the user types.
+skills/statechart/scripts/test/lean-render.test.ts	Pele	f62e34330d7a	A test title. The test renders each Lean chart with the pinned Pele package, so the title names the renderer that ran.
+skills/statechart/scripts/test/lean-render.test.ts	Pele	1d1e89e6eb8b	A test title. The fuzz test sends hostile flowchart labels through the mermaid parser and through the pinned Pele package, and the title names both.
+skills/statechart/scripts/test/render.test.ts	Pele	2f7bf5c87ce4	A test title. The test renders each TLA+ chart with the pinned Pele package, so the title names the renderer that ran.
+skills/statechart/scripts/test/render.test.ts	Pele	b70dfe9524e5	A test title. The fuzz test compares what Mermaid and Pele draw for random labels and colors, and the title names both.
+skills/statechart/scripts/test/render.test.ts	Pele	d50980b73afc	A test title. The test measures where the pinned Pele package draws one arrow, so its result is true of that renderer only.
+skills/statechart/scripts/run.ts	GitHub	fce58e3694fe	The download address and checksum of the pinned TLC jar, which mise installs. The TLA+ project publishes the jar there.
+skills/statechart/scripts/lean/toolchain.ts	GitHub	3fffcefc368a	The download address of the pinned Lean toolchain, which mise installs. The Lean project publishes its releases there.
+skills/statechart/scripts/lean/run.ts	GitHub	453fa85ccc62	The error for a missing Lean toolchain tells the user where to get elan. The address is the home of that project.
+skills/statechart/scripts/test/labels.ts	Pele	e791c009cf65	A failure message of the label fuzz test. It says that Pele, the renderer under test, left out a node.
+skills/statechart/scripts/test/labels.ts	Pele	e0cafc2c1909	A failure message of the label fuzz test. It says that Pele, the renderer under test, labeled an edge that the chart does not have.
+skills/statechart/scripts/test/labels.ts	Pele	1ebdfc4a2e93	A failure message of the label fuzz test. It says that Pele, the renderer under test, drew a title that the chart does not have, or left out the one it has.
 README.md	pstack	f5387f301ea8	The note at the top names the project that apstack is a port of.
 README.md	Cursor	f5387f301ea8	The word is part of pstack's address, in the note at the top.
 README.md	GitHub	f5387f301ea8	The note at the top links to pstack, and this is its address.
