@@ -45,7 +45,8 @@ port/sync-vendor.sh	added	Puts upstream pstack/ at an upstream commit on the ven
 port/test_checks.py	added	Tests for checks A, B and C and for the sync tool.
 port/vendor-snapshot	added	The vendor commit merged into main. Checks B and C compare against it.
 skills/architect/SKILL.md	unported	
-skills/arena/SKILL.md	unported	
+skills/arena/SKILL.md	ported	
+skills/arena/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/automate-me/SKILL.md	unported	
 skills/benchmark-checklist/SKILL.md	unported	
 skills/blast-radius/SKILL.md	unported	
