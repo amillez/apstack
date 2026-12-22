@@ -667,5 +667,5 @@ skills/technical-writing/SKILL.md	unported
 skills/typescript-best-practices/SKILL.md	unported	
 skills/typescript-best-practices/references/patterns.md	unported	
 skills/unslop/SKILL.md	unported	
-skills/why/SKILL.md	verbatim	
+skills/why/SKILL.md	ported	
 skills/why/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
