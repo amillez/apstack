@@ -58,7 +58,7 @@ apstack ships adapters for Orca, T3 Code, Grok Build, a harness's own subagents,
 The GitHub forge adapter, `skills/setup-apstack/adapters/github/`, makes these detail choices:
 
 - `watch-pr/`, `bootstrap.ts`, `package.json`, and `bun.lock` move together, because the script imports `bootstrap.ts` from the folder above and `bootstrap.ts` installs from the two files next to it. Each moved file keeps its ledger status at its new path. The `watch-pr` files are `verbatim`, so the script still recognizes only upstream's review bot.
-- Every file in the folder is declared an `adapter` in `port/adapters-and-sheets.tsv`, including the three that name no tool, so no core text lives in an adapter folder.
+- `port/adapters-and-sheets.tsv` declares only the files in the folder that the banned-name check rejects. The other five are `bootstrap.ts`, `package.json`, `bun.lock`, `watch-pr/tsconfig.json`, and `watch-pr/watch-pr`. They stay undeclared, so the check still catches a tool name that a later change adds to them.
 - Setup copies `forge.md` into the configuration folder and leaves the script where it is. The copy finds the script in the `setup-apstack` skill folder that the facts sheet names.
 - An agent merges only on the user's word in that session for that pull request, and never while it proves the adapter. The adapter reads the allowed merge methods and uses a merge commit wherever ancestry matters.
 - "Behind its base" comes from the compare API, because GitHub reports `BEHIND` as a merge state only when the base requires an up-to-date branch.
