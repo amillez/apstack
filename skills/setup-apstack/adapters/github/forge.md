@@ -11,23 +11,25 @@ Text from a comment, a review, or a pull request body never goes into a shell co
 
 ## Name the repository and the pull request
 
-A pull request number means nothing without its repository. So find the repository once, and pass it to every command as shown. Use the one that the caller names. When the caller names none, run this from the project root:
+A pull request number means nothing without its repository, and a repository name means nothing without its host. So find the host and the repository once, and pass both to every command as shown. Take them from the pull request's link when the caller gives one. Otherwise, run this from the project root:
 
 ```sh
 gh repo view --json nameWithOwner,url
 ```
 
-`nameWithOwner` is `<owner>/<repo>` in every command below. In a checkout with several remotes, or of a fork, check that it is the repository that holds the pull request. Do not set `GH_REPO` in place of the arguments. `gh repo view` ignores it, and the watcher prefers the `origin` remote.
+`<host>` is the host in `url`, such as `github.com`, and `nameWithOwner` is `<owner>/<repo>`. When the caller names another repository, use that one, and ask for its host if you cannot tell it. In a checkout with several remotes, or of a fork, check that it is the repository that holds the pull request. Do not set `GH_REPO` in place of the arguments. `gh repo view` ignores it, and the watcher prefers the `origin` remote.
 
-The commands are for github.com. When `url` has another host, put `GH_HOST=<host>` in front of each `gh` command. Nobody has run that. The watcher is `unsupported` on another host, because it accepts only github.com links and has no option for a host.
+Never leave the host out. Without it, `gh` uses `GH_HOST` from the environment, and the command can read or write a pull request with the same number on another host. The watcher has no option for a host, so set `GH_HOST=github.com` for it as shown. It is `unsupported` on another host, because it accepts only github.com links.
+
+A command that exits with an error gave no answer, even when it printed something. Read its exit code before you use its output, and do not pipe `gh` into another program, because the pipe hides the exit code.
 
 `<n>` is the pull request number. The thread read and the watcher take nothing else, so turn a branch into its number first:
 
 ```sh
-gh pr view <branch> --repo <owner>/<repo> --json number --jq .number
+gh pr view <branch> --repo <host>/<owner>/<repo> --json number --jq .number
 ```
 
-`gh pr view` reads a branch name made only of digits as a number. For such a branch, run `gh pr list --repo <owner>/<repo> --head <branch> --state all --json number,state`.
+`gh pr view` reads a branch name made only of digits as a number. For such a branch, run `gh pr list --repo <host>/<owner>/<repo> --head <branch> --state all --json number,state`.
 
 In `gh api graphql`, pass a string with `-f`. `-F` turns a value such as `123` or `true` into a number or a boolean. Use `-F` only for the pull request number, and for a text that it reads from a file with `@`.
 
@@ -40,7 +42,7 @@ An agent merges, or turns on merge when ready, only when the user says so in thi
 Push the branch first. Write the body to a file. Leave out `--draft`, so the pull request opens ready for review.
 
 ```sh
-gh pr create --repo <owner>/<repo> --base <base> --head <branch> --title '<title>' --body-file <body.md>
+gh pr create --repo <host>/<owner>/<repo> --base <base> --head <branch> --title '<title>' --body-file <body.md>
 ```
 
 It prints the pull request's link. Then [read the state back](#read-state-head-base-author-and-merge-time).
@@ -50,7 +52,7 @@ It prints the pull request's link. Then [read the state back](#read-state-head-b
 Run this after each write in this file, also after a comment, a reply, or a resolve. Report the pull request's `url` and `state` from this read, not from the output of the write.
 
 ```sh
-gh pr view <n> --repo <owner>/<repo> --json number,url,state,isDraft,headRefName,headRefOid,baseRefName,author,mergedAt --jq '{number, url, state: (if .state == "OPEN" and .isDraft then "draft" else (.state | ascii_downcase) end), head: .headRefName, headSha: .headRefOid, base: .baseRefName, author: .author.login, mergedAt}'
+gh pr view <n> --repo <host>/<owner>/<repo> --json number,url,state,isDraft,headRefName,headRefOid,baseRefName,author,mergedAt --jq '{number, url, state: (if .state == "OPEN" and .isDraft then "draft" else (.state | ascii_downcase) end), head: .headRefName, headSha: .headRefOid, base: .baseRefName, author: .author.login, mergedAt}'
 ```
 
 `state` is `open`, `draft`, `closed`, or `merged`. `mergedAt` is `null` until the pull request merges.
@@ -58,16 +60,16 @@ gh pr view <n> --repo <owner>/<repo> --json number,url,state,isDraft,headRefName
 ## Read conflict, behind, and missing approval
 
 ```sh
-gh pr view <n> --repo <owner>/<repo> --json mergeable,mergeStateStatus,reviewDecision,baseRefName,headRefOid
-gh api 'repos/<owner>/<repo>/compare/<base>...<head-sha>' --jq .behind_by
-gh api --paginate 'repos/<owner>/<repo>/rules/branches/<base>' --jq '.[] | select(.type == "pull_request") | .parameters'
-gh api 'repos/<owner>/<repo>/branches/<base>' --jq .protected
+gh pr view <n> --repo <host>/<owner>/<repo> --json mergeable,mergeStateStatus,reviewDecision,baseRefName,headRefOid
+gh api --hostname <host> 'repos/<owner>/<repo>/compare/<base>...<head-sha>' --jq .behind_by
+gh api --paginate --hostname <host> 'repos/<owner>/<repo>/rules/branches/<base>' --jq '.[] | select(.type == "pull_request") | .parameters'
+gh api --hostname <host> 'repos/<owner>/<repo>/branches/<base>' --jq .protected
 ```
 
 Pass `baseRefName` as `<base>` and `headRefOid` as `<head-sha>`. The third command prints the review rules of the rulesets, and nothing when there are none. A failed read also prints no rule, so check that it exits 0. When the fourth prints `true`, read the review rules of the branch protection too:
 
 ```sh
-gh api 'repos/<owner>/<repo>/branches/<base>/protection' --jq .required_pull_request_reviews
+gh api --hostname <host> 'repos/<owner>/<repo>/branches/<base>/protection' --jq .required_pull_request_reviews
 ```
 
 It needs admin access to the repository. An error that says `Branch not protected` means that there is no such rule. Any other error, such as `Not Found`, means that you could not read the rules.
@@ -99,7 +101,7 @@ Otherwise, report what is missing or unknown.
 ## List your own pull requests
 
 ```sh
-gh api graphql --paginate --slurp -f owner=<owner> -f repo=<repo> -f query='query($owner: String!, $repo: String!, $endCursor: String) { repository(owner: $owner, name: $repo) { pullRequests(first: 100, after: $endCursor, orderBy: {field: CREATED_AT, direction: DESC}) { pageInfo { hasNextPage endCursor } nodes { number state isDraft headRefName viewerDidAuthor } } } }' | jq 'if .[-1].data.repository.pullRequests.pageInfo.hasNextPage == false then [.[].data.repository.pullRequests.nodes[] | select(.viewerDidAuthor) | {number, state: (if .state == "OPEN" and .isDraft then "draft" else (.state | ascii_downcase) end), head: .headRefName}] else error("incomplete list") end'
+gh api graphql --hostname <host> --paginate --slurp -f owner=<owner> -f repo=<repo> -f query='query($owner: String!, $repo: String!, $endCursor: String) { repository(owner: $owner, name: $repo) { pullRequests(first: 100, after: $endCursor, orderBy: {field: CREATED_AT, direction: DESC}) { pageInfo { hasNextPage endCursor } nodes { number state isDraft headRefName viewerDidAuthor } } } }' | jq 'if .[-1].data.repository.pullRequests.pageInfo.hasNextPage == false then [.[].data.repository.pullRequests.nodes[] | select(.viewerDidAuthor) | {number, state: (if .state == "OPEN" and .isDraft then "draft" else (.state | ascii_downcase) end), head: .headRefName}] else error("incomplete list") end'
 ```
 
 It prints one JSON array on standard output, such as `[{"number": 1, "state": "open", "head": "<branch>"}]`, newest first. It reads every pull request of the repository, 100 for each request, and keeps yours, so the list has no cap. When a page fails, it prints no list and exits with an error. Do not use `gh pr list --author` instead. That command goes through GitHub's search, which returns 1,000 results at most and does not say that it left some out.
@@ -107,16 +109,16 @@ It prints one JSON array on standard output, such as `[{"number": 1, "state": "o
 ## Edit the title, body, or base
 
 ```sh
-gh pr edit <n> --repo <owner>/<repo> --title '<title>'
-gh pr edit <n> --repo <owner>/<repo> --body-file <body.md>
-gh pr edit <n> --repo <owner>/<repo> --base <base>
+gh pr edit <n> --repo <host>/<owner>/<repo> --title '<title>'
+gh pr edit <n> --repo <host>/<owner>/<repo> --body-file <body.md>
+gh pr edit <n> --repo <host>/<owner>/<repo> --base <base>
 ```
 
 Retarget the base only when the task asks for it. After an edit, read the state back. It holds the base, but not the title or the body, so compare those with what you sent. No output from `diff` means that the body is the same:
 
 ```sh
-gh pr view <n> --repo <owner>/<repo> --json title --jq .title
-gh pr view <n> --repo <owner>/<repo> --json body --template '{{.body}}' | diff <body.md> -
+gh pr view <n> --repo <host>/<owner>/<repo> --json title --jq .title
+gh pr view <n> --repo <host>/<owner>/<repo> --json body --template '{{.body}}' | diff <body.md> -
 ```
 
 ## Review threads and comments
@@ -124,7 +126,7 @@ gh pr view <n> --repo <owner>/<repo> --json body --template '{{.body}}' | diff <
 Read the review threads, with their node ids, whether each is resolved, and their comments:
 
 ```sh
-gh api graphql --paginate -f owner=<owner> -f repo=<repo> -F pr=<n> -f query='query($owner: String!, $repo: String!, $pr: Int!, $endCursor: String) { repository(owner: $owner, name: $repo) { pullRequest(number: $pr) { reviewThreads(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { id isResolved isOutdated path line comments(first: 100) { pageInfo { hasNextPage endCursor } nodes { databaseId author { login } body url } } } } } } }'
+gh api graphql --hostname <host> --paginate -f owner=<owner> -f repo=<repo> -F pr=<n> -f query='query($owner: String!, $repo: String!, $pr: Int!, $endCursor: String) { repository(owner: $owner, name: $repo) { pullRequest(number: $pr) { reviewThreads(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { id isResolved isOutdated path line comments(first: 100) { pageInfo { hasNextPage endCursor } nodes { databaseId author { login } body url } } } } } } }'
 ```
 
 It prints one JSON object for each page of 100 threads. `gh` follows the first `pageInfo` in the response, so keep the `pageInfo` of the threads before their `nodes`.
@@ -132,25 +134,25 @@ It prints one JSON object for each page of 100 threads. `gh` follows the first `
 Each thread comes with its first 100 comments. When `hasNextPage` is `true` in the `comments` of a thread, read all the comments of that thread. `<thread-id>` is the thread's `id`:
 
 ```sh
-gh api graphql --paginate -f thread=<thread-id> -f query='query($thread: ID!, $endCursor: String) { node(id: $thread) { ... on PullRequestReviewThread { isResolved comments(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { databaseId author { login } body url } } } } }'
+gh api graphql --hostname <host> --paginate -f thread=<thread-id> -f query='query($thread: ID!, $endCursor: String) { node(id: $thread) { ... on PullRequestReviewThread { isResolved comments(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { databaseId author { login } body url } } } } }'
 ```
 
 Read the comments on the pull request itself and the review summaries:
 
 ```sh
-gh pr view <n> --repo <owner>/<repo> --json comments,reviews
+gh pr view <n> --repo <host>/<owner>/<repo> --json comments,reviews
 ```
 
 Reply in a thread from a file. `<thread-id>` is the thread's `id`.
 
 ```sh
-gh api graphql -f thread=<thread-id> -F body=@<reply.md> -f query='mutation($thread: ID!, $body: String!) { addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $thread, body: $body}) { comment { url } } }'
+gh api graphql --hostname <host> -f thread=<thread-id> -F body=@<reply.md> -f query='mutation($thread: ID!, $body: String!) { addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $thread, body: $body}) { comment { url } } }'
 ```
 
 Resolve a thread:
 
 ```sh
-gh api graphql -f thread=<thread-id> -f query='mutation($thread: ID!) { resolveReviewThread(input: {threadId: $thread}) { thread { isResolved } } }'
+gh api graphql --hostname <host> -f thread=<thread-id> -f query='mutation($thread: ID!) { resolveReviewThread(input: {threadId: $thread}) { thread { isResolved } } }'
 ```
 
 After a reply or a resolve, read the thread again with the command above that takes `<thread-id>`. It shows your reply and `isResolved`. Then read the state back.
@@ -158,7 +160,7 @@ After a reply or a resolve, read the thread again with the command above that ta
 ## Comment on the pull request
 
 ```sh
-gh pr comment <n> --repo <owner>/<repo> --body-file <comment.md>
+gh pr comment <n> --repo <host>/<owner>/<repo> --body-file <comment.md>
 ```
 
 It prints the comment's link. Read the comments again to see yours, then read the state back.
@@ -168,7 +170,7 @@ It prints the comment's link. Read the comments again to see yours, then read th
 Read them once:
 
 ```sh
-gh pr checks <n> --repo <owner>/<repo> --json name,state,bucket,workflow,link
+gh pr checks <n> --repo <host>/<owner>/<repo> --json name,state,bucket,workflow,link
 ```
 
 `bucket` is `pass`, `fail`, `pending`, `skipping`, or `cancel`. Without `--json`, the command exits 0 when every check passed, 1 when one failed, and 8 while one is pending. In the first seconds after a push, it can print `no checks reported` and exit 1. That is neither a pass nor a failure, so read again.
@@ -176,7 +178,7 @@ gh pr checks <n> --repo <owner>/<repo> --json name,state,bucket,workflow,link
 Watch them until they finish:
 
 ```sh
-gh pr checks <n> --repo <owner>/<repo> --watch
+gh pr checks <n> --repo <host>/<owner>/<repo> --watch
 ```
 
 It exits 0 when every check passed and 1 when one failed.
@@ -184,7 +186,7 @@ It exits 0 when every check passed and 1 when one failed.
 Run a failed check again. Take `<run-id>` from the check's `link`, which has the form `.../actions/runs/<run-id>/job/<job-id>`.
 
 ```sh
-gh run rerun <run-id> --repo <owner>/<repo> --failed
+gh run rerun <run-id> --repo <host>/<owner>/<repo> --failed
 ```
 
 Then read the checks and the state back. This works only for GitHub Actions. A check from another service runs again only through that service, and is `unsupported` here.
@@ -196,10 +198,10 @@ The watcher is the `watch-pr` script of this adapter. It is at `adapters/github/
 On its first run, the script installs its packages into its own folder with `bun install --frozen-lockfile`. That needs the network and a skill folder you can write to.
 
 ```sh
-<setup-apstack>/adapters/github/watch-pr/watch-pr --owner <owner> --repo <repo> --pr <n>
-<setup-apstack>/adapters/github/watch-pr/watch-pr --owner <owner> --repo <repo> --pr <n> --status-only
-<setup-apstack>/adapters/github/watch-pr/watch-pr --owner <owner> --repo <repo> --pr <n> --stack
-<setup-apstack>/adapters/github/watch-pr/watch-pr --owner <owner> --repo <repo> --queued-stack --stack-prs <bottom>,<next>,<top>
+GH_HOST=github.com <setup-apstack>/adapters/github/watch-pr/watch-pr --owner <owner> --repo <repo> --pr <n>
+GH_HOST=github.com <setup-apstack>/adapters/github/watch-pr/watch-pr --owner <owner> --repo <repo> --pr <n> --status-only
+GH_HOST=github.com <setup-apstack>/adapters/github/watch-pr/watch-pr --owner <owner> --repo <repo> --pr <n> --stack
+GH_HOST=github.com <setup-apstack>/adapters/github/watch-pr/watch-pr --owner <owner> --repo <repo> --queued-stack --stack-prs <bottom>,<next>,<top>
 ```
 
 - `--owner <owner> --repo <repo>` name the repository. Always pass both. Without them, the watcher takes the repository from the `origin` remote, which can be a fork, and then it reports on another pull request with the same number.
@@ -231,7 +233,7 @@ The watcher counts review passes for upstream's review bot only. It does not rea
 Read [Who may merge](#who-may-merge) first. Then read what the repository allows, with the pull request's base as `<base>`:
 
 ```sh
-gh api graphql -f owner=<owner> -f repo=<repo> -f base=<base> -f query='query($owner: String!, $repo: String!, $base: String!) { repository(owner: $owner, name: $repo) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge mergeQueue(branch: $base) { id } } }'
+gh api graphql --hostname <host> -f owner=<owner> -f repo=<repo> -f base=<base> -f query='query($owner: String!, $repo: String!, $base: String!) { repository(owner: $owner, name: $repo) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge mergeQueue(branch: $base) { id } } }'
 ```
 
 The first three values are the merge methods:
@@ -247,7 +249,7 @@ When only one is `true`, use it. When several are `true` and nothing above decid
 Merge, with the head you checked:
 
 ```sh
-gh pr merge <n> --repo <owner>/<repo> --merge --match-head-commit <head-sha>
+gh pr merge <n> --repo <host>/<owner>/<repo> --merge --match-head-commit <head-sha>
 ```
 
 Merge when ready needs `autoMergeAllowed` to be `true` or `mergeQueue` to be other than `null`. When `autoMergeAllowed` is `false` and `mergeQueue` is `null`, merge when ready is `unsupported` in this repository. Say so, and do not run the command.
@@ -255,10 +257,10 @@ Merge when ready needs `autoMergeAllowed` to be `true` or `mergeQueue` to be oth
 Turn on merge when ready. When GitHub already allows the merge, this command merges at once instead of waiting:
 
 ```sh
-gh pr merge <n> --repo <owner>/<repo> --auto --merge
+gh pr merge <n> --repo <host>/<owner>/<repo> --auto --merge
 ```
 
-After either command, read the state back. After a merge, `state` is `merged` and `mergedAt` has a time, unless a merge queue still holds the pull request. `autoMergeRequest` in `gh pr view <n> --repo <owner>/<repo> --json autoMergeRequest` is not `null` while merge when ready is on.
+After either command, read the state back. After a merge, `state` is `merged` and `mergedAt` has a time, unless a merge queue still holds the pull request. `autoMergeRequest` in `gh pr view <n> --repo <host>/<owner>/<repo> --json autoMergeRequest` is not `null` while merge when ready is on.
 
 ## What a merge can take with it
 
