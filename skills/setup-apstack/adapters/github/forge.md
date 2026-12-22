@@ -97,10 +97,10 @@ Otherwise, report what is missing or unknown.
 ## List your own pull requests
 
 ```sh
-gh pr list --author '@me' --state all --limit 1000 --json number,state,isDraft,headRefName --jq '[.[] | {number, state: (if .state == "OPEN" and .isDraft then "draft" else (.state | ascii_downcase) end), head: .headRefName}]'
+gh api graphql --paginate --slurp -f owner=<owner> -f repo=<repo> -f query='query($owner: String!, $repo: String!, $endCursor: String) { repository(owner: $owner, name: $repo) { pullRequests(first: 100, after: $endCursor, orderBy: {field: CREATED_AT, direction: DESC}) { pageInfo { hasNextPage endCursor } nodes { number state isDraft headRefName viewerDidAuthor } } } }' | jq 'if .[-1].data.repository.pullRequests.pageInfo.hasNextPage == false then [.[].data.repository.pullRequests.nodes[] | select(.viewerDidAuthor) | {number, state: (if .state == "OPEN" and .isDraft then "draft" else (.state | ascii_downcase) end), head: .headRefName}] else error("incomplete list") end'
 ```
 
-It prints one JSON array on standard output, such as `[{"head":"<branch>","number":1,"state":"open"}]`, for the repository of the project root. Raise `--limit` if you have more pull requests than that.
+It prints one JSON array on standard output, such as `[{"number": 1, "state": "open", "head": "<branch>"}]`, newest first. It reads every pull request of the repository, 100 for each request, and keeps yours, so the list has no cap. When a page fails, it prints no list and exits with an error. Do not use `gh pr list --author` instead. That command goes through GitHub's search, which returns 1,000 results at most and does not say that it left some out.
 
 ## Edit the title, body, or base
 
@@ -117,7 +117,15 @@ Read the state back afterward. Retarget the base only when the task asks for it.
 Read the review threads, with their node ids, whether each is resolved, and their comments:
 
 ```sh
-gh api graphql -f owner=<owner> -f repo=<repo> -F pr=<n> -f query='query($owner: String!, $repo: String!, $pr: Int!) { repository(owner: $owner, name: $repo) { pullRequest(number: $pr) { reviewThreads(first: 100) { nodes { id isResolved isOutdated path line comments(first: 100) { nodes { databaseId author { login } body url } } } } } } }'
+gh api graphql --paginate -f owner=<owner> -f repo=<repo> -F pr=<n> -f query='query($owner: String!, $repo: String!, $pr: Int!, $endCursor: String) { repository(owner: $owner, name: $repo) { pullRequest(number: $pr) { reviewThreads(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { id isResolved isOutdated path line comments(first: 100) { pageInfo { hasNextPage endCursor } nodes { databaseId author { login } body url } } } } } } }'
+```
+
+It prints one JSON object for each page of 100 threads. `gh` follows the first `pageInfo` in the response, so keep the `pageInfo` of the threads before their `nodes`.
+
+Each thread comes with its first 100 comments. When `hasNextPage` is `true` in the `comments` of a thread, read all the comments of that thread. `<thread-id>` is the thread's `id`:
+
+```sh
+gh api graphql --paginate -f thread=<thread-id> -f query='query($thread: ID!, $endCursor: String) { node(id: $thread) { ... on PullRequestReviewThread { isResolved comments(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { databaseId author { login } body url } } } } }'
 ```
 
 Read the comments on the pull request itself and the review summaries:
@@ -126,7 +134,7 @@ Read the comments on the pull request itself and the review summaries:
 gh pr view <n> --repo <owner>/<repo> --json comments,reviews
 ```
 
-Reply in a thread from a file. `<thread-id>` is the thread's `id` from the read above.
+Reply in a thread from a file:
 
 ```sh
 gh api graphql -f thread=<thread-id> -F body=@<reply.md> -f query='mutation($thread: ID!, $body: String!) { addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $thread, body: $body}) { comment { url } } }'
@@ -137,8 +145,6 @@ Resolve a thread:
 ```sh
 gh api graphql -f thread=<thread-id> -f query='mutation($thread: ID!) { resolveReviewThread(input: {threadId: $thread}) { thread { isResolved } } }'
 ```
-
-The reads return the first 100 threads and the first 100 comments of each. A pull request with more needs the `after` cursor of `pageInfo`.
 
 ## Comment on the pull request
 
