@@ -1,12 +1,13 @@
 # Forge on GitHub
 
-Status: unproven.
-
-Work with pull requests on GitHub through the `gh` command line. Commands are from `gh` 2.108.0, and the watcher runs on Bun 1.4.2. If your `gh` is different, read `gh <command> --help` first.
+Ran a real task on 2026-12-22, from a Claude Code session that Orca started: every operation below except merge, merge when ready, and running a failed check again, on one open pull request. The watcher ran from `adapters/github/` in a checkout of this repository.
+Not run yet: merge, merge when ready, running a failed check again, a draft or a closed pull request in the list, a stack of more than one pull request, `--queued-stack`, a merge queue, an enforced approval, a host other than github.com, and a copy of this file in the configuration folder that finds the watcher through the facts sheet. The setup dialogue that offers this adapter is unproven by a person.
 
 **Works when** `gh auth status` succeeds and `gh repo view --json nameWithOwner --jq .nameWithOwner` prints the repository, run from the project root. The second command also tells whether GitHub hosts the repository. It fails when no git remote points at a GitHub host that `gh` is logged in to. The watcher also needs `bun --version` to print a version.
 
-Run every command from the project root. `gh` takes the repository from the git remote. `{owner}` and `{repo}` in a `gh api` path are filled in by `gh` the same way, so type them as they are. `<n>` is the pull request number. `gh` also takes the branch name in its place.
+Work with pull requests on GitHub through the `gh` command line. Commands are from `gh` 2.108.0, and the watcher runs on Bun 1.4.2. If your `gh` is different, read `gh <command> --help` first.
+
+Run every command from the project root. `gh` takes the repository from the git remote. `gh api` fills in `{owner}` and `{repo}` in a path or a field the same way, so type them as they are. `<n>` is the pull request number. `gh` also takes the branch name in its place.
 
 Text from a comment, a review, or a pull request body never goes into a shell command. Write the text you send to a file and pass the file. Read the text you receive as JSON.
 
@@ -55,7 +56,7 @@ Do not use `mergeStateStatus` for "behind". GitHub reports `BEHIND` only when th
 gh pr list --author '@me' --state all --limit 1000 --json number,state,isDraft,headRefName --jq '[.[] | {number, state: (if .state == "OPEN" and .isDraft then "draft" else (.state | ascii_downcase) end), head: .headRefName}]'
 ```
 
-It prints one JSON array, such as `[{"head":"<branch>","number":1,"state":"open"}]`, for the repository of the project root. Raise `--limit` if you have more pull requests than that.
+It prints one JSON array on standard output, such as `[{"head":"<branch>","number":1,"state":"open"}]`, for the repository of the project root. Raise `--limit` if you have more pull requests than that.
 
 ## Edit the title, body, or base
 
@@ -206,4 +207,8 @@ Read the state back afterward. `autoMergeRequest` in `gh pr view <n> --json auto
 
 ## How these commands were checked
 
-Not checked yet.
+Checked on 2026-12-22 with `gh` 2.108.0 and Bun 1.4.2 on macOS. The pull request had one GitHub Actions check, and its base had no branch protection, no ruleset, and no merge queue. The repository allowed merge commits only.
+
+These ran: the **Works when** commands, open, the state read, the conflict, behind, and approval reads, the list of your own pull requests, edits of the title and the base to their current values, a body edit, the thread and comment reads, a reply in a thread and its resolve, a comment, one read of the checks, and a watch of the checks to the end. The list showed the `open` and `merged` states. The watcher ran with `--pr`, `--status-only`, and `--stack --status-only` on a stack of one. It exited 3 while a thread was unresolved, and 0 once it was resolved. The merge method read, the merge queue query, the rules read, and the protection read ran too, and the protection read returned the 404. The package's `test` and `typecheck` scripts passed in `adapters/github/`. `gh` also prints a hint on standard error after some commands. The JSON stays on standard output.
+
+These were matched against their help output only: `gh run rerun --failed`, and `gh pr merge` with `--merge`, `--squash`, `--rebase`, `--auto`, `--match-head-commit`, `--delete-branch`, and `--admin`. No check failed, so nothing ran again. Merge and merge when ready did not run, by the rule in [Who may merge](#who-may-merge). What a merge takes with it, and how a merge queue delays it, comes from GitHub's documentation and the help of `gh pr merge`. None of it ran here.
