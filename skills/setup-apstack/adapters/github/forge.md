@@ -62,6 +62,8 @@ Otherwise stop, tell the user what you found, and push only when the user says s
 [ "$(git remote get-url --push --all <remote>)" = '<push-address>' ] && git push <remote> <branch>:refs/heads/<branch>
 ```
 
+The check covers only the push address of `<remote>`. Git still follows the user's own push configuration, such as submodule recursion, which can send commits to other repositories.
+
 When the branch is in a fork, use the fork's owner and repository in these reads, and pass `--head <fork-owner>:<branch>` below.
 
 Write the body to a file. Leave out `--draft`, so the pull request opens ready for review.
