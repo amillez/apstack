@@ -22,3 +22,18 @@ skills/poteto-mode/SKILL.md	20,1	84d116384b13	Beyond the tool names, adds how a 
 skills/figure-it-out/SKILL.md	30,2	f861ef6760dd	Upstream delegated in plain words: the second line plans which work fans out to workers, and gives each worker its own worktree or branch, without naming a tool. It starts no worker, and no later line names the tool. The line now names the `isolated-worker` capability and says what to plan when it is `none`. The first line only changes how it names a skill.
 skills/figure-it-out/SKILL.md	41,1	b0d6f261154c	Upstream delegated in plain words: "Pair delegated work with a judge" starts a judge without a tool. The line now names the `subagent` capability.
 skills/why/SKILL.md	9,1	5ce26becce06	Upstream used pull requests in plain words: "read the commits and PR discussions" reads the forge without a tool. The line now names the `forge` capability and says what to do when it is `none`. Reading commits is `git` and stays.
+docs/guide/01-setup.md	5,1	7ebe59d75064	The section installs skills. apstack is not a plugin.
+docs/guide/01-setup.md	17,1	f54e204551de	Setup asks for a tool per capability before it asks for models, so the heading names both.
+docs/guide/01-setup.md	43,1	c8172c237b8a	Upstream's models are in a rule that only new chats load. apstack's skills read the configuration folder on each run, so no new chat is needed.
+docs/guide/02-poteto-mode.md	3,3	0711e564af54	Drops the dispatcher image and its blank line. DESIGN.md keeps the guide images out of the repo, so the link would be broken. The paragraph above it changes one word, the task list, in the same hunk.
+docs/guide/03-understand.md	5,3	914188a452b8	Drops the detective image and its blank line. DESIGN.md keeps the guide images out of the repo, so the link would be broken. The paragraph above it changes the product name in the same hunk.
+docs/guide/04-design.md	7,2	b87d90402a84	Drops the bridge models image and its blank line. DESIGN.md keeps the guide images out of the repo, so the link would be broken.
+docs/guide/06-verify-and-ship.md	7,2	2be9c4144b8f	Drops the prototype plane image and its blank line. DESIGN.md keeps the guide images out of the repo, so the link would be broken.
+docs/guide/07-overnight.md	3,3	fbc755f59a11	Drops the night factory image and its blank line. DESIGN.md keeps the guide images out of the repo, so the link would be broken. The paragraph above it names an isolated worker in place of a cloud agent in the same hunk.
+docs/guide/07-overnight.md	100,2	dcbf5864fe4b	Both lines are about a Project, a feature of one product that no ban matches. Each body of work now gets its own coordinator. Dragging chats into a Project becomes `/recall`, the skill that reads old chats.
+docs/guide/07-overnight.md	105,1	5b3e08b8dc4b	"A whole Project" is the feature of one product that the section above no longer uses. It is now a whole body of work.
+docs/guide/07-overnight.md	118,3	0462c4594f6b	Drops the paragraph that offers the `automations/benny` pack, which DESIGN.md defers. The pitfall below it says "the loop" in place of one product's command in the same hunk.
+docs/guide/09-make-it-yours.md	5,1	9300f3b6df77	"This whole plugin" becomes "this whole set". apstack is a set of skills, not a plugin.
+docs/guide/09-make-it-yours.md	104,4	36808c2972d0	Drops the section on `make-bot-ui`, a skill that DESIGN.md defers.
+docs/guide/10-recipes-and-pitfalls.md	5,2	5f803469a8a8	Drops the recipe box image and its blank line. DESIGN.md keeps the guide images out of the repo, so the link would be broken.
+docs/guide/README.md	13,1	bd3d23d72fbe	"Projects" is a feature of one product that no ban matches. Page 7 now describes coordinators, so its entry does too.

@@ -19,17 +19,17 @@ automations/benny/skills/triage-issue-reports/references/routing.example.md	defe
 automations/benny/templates/configuration.example.yaml	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
 automations/benny/templates/reproduce-automation-prompt.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
 automations/benny/templates/triage-automation-prompt.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
-docs/guide/01-setup.md	unported	
-docs/guide/02-poteto-mode.md	unported	
-docs/guide/03-understand.md	unported	
-docs/guide/04-design.md	unported	
-docs/guide/05-build-and-clean.md	unported	
-docs/guide/06-verify-and-ship.md	unported	
-docs/guide/07-overnight.md	unported	
-docs/guide/08-principles.md	unported	
-docs/guide/09-make-it-yours.md	unported	
-docs/guide/10-recipes-and-pitfalls.md	unported	
-docs/guide/README.md	unported	
+docs/guide/01-setup.md	ported	
+docs/guide/02-poteto-mode.md	ported	
+docs/guide/03-understand.md	ported	
+docs/guide/04-design.md	ported	
+docs/guide/05-build-and-clean.md	ported	
+docs/guide/06-verify-and-ship.md	ported	
+docs/guide/07-overnight.md	ported	
+docs/guide/08-principles.md	ported	
+docs/guide/09-make-it-yours.md	ported	
+docs/guide/10-recipes-and-pitfalls.md	ported	
+docs/guide/README.md	ported	
 docs/harness/claude-code.md	removed	Maps upstream's tool names to those of one harness, Claude Code. apstack's skills name no tool, and skills/setup-apstack/sheets/claude-code.md holds the facts about that harness. Owner's decision of 2026-12-22.
 plugin.json	removed	Plugin manifest. apstack installs with npx skills add, which reads only skill folders, so nothing reads it. Owner's decision of 2026-12-22.
 port/README.md	added	How to port a file and record its exceptions.
