@@ -178,6 +178,7 @@ skills/setup-apstack/adapters/harness/isolated-worker.md	added	Adapter for a wor
 skills/setup-apstack/adapters/harness/subagent.md	added	Adapter for a harness's own subagents.
 skills/setup-apstack/adapters/orca/isolated-worker.md	added	Adapter for isolated workers through Orca.
 skills/setup-apstack/adapters/orca/subagent.md	added	Adapter for subagents through Orca.
+skills/setup-apstack/adapters/pele/render.md	verbatim	
 skills/setup-apstack/references/capabilities.md	added	One contract per capability. Check B reads the known capability names from its sections.
 skills/setup-apstack/references/config.md	added	The configuration rules that every skill run reads.
 skills/setup-apstack/sheets/claude-code.md	added	Facts sheet for Claude Code.
@@ -188,7 +189,6 @@ skills/show-me-your-work/agents/openai.yaml	added	Marks the skill slash-only for
 skills/show-me-your-work/references/decision-log-template.tsv	verbatim	
 skills/show-me-your-work/scripts/log.sh	verbatim	
 skills/statechart/SKILL.md	unported	
-skills/statechart/references/render.md	unported	
 skills/statechart/scripts/backends/cfg.ts	verbatim	
 skills/statechart/scripts/backends/mermaid.ts	verbatim	
 skills/statechart/scripts/backends/plain-text.ts	verbatim	
@@ -674,13 +674,13 @@ skills/statechart/scripts/test/lean-corpus/WithSorry/proof.mmd	verbatim
 skills/statechart/scripts/test/lean-corpus/WithSorry/report.md	verbatim	
 skills/statechart/scripts/test/lean-deps.test.ts	verbatim	
 skills/statechart/scripts/test/lean-live.test.ts	verbatim	
-skills/statechart/scripts/test/lean-render.test.ts	unported	
+skills/statechart/scripts/test/lean-render.test.ts	ported	
 skills/statechart/scripts/test/lean-steps.test.ts	verbatim	
 skills/statechart/scripts/test/lean-view.test.ts	verbatim	
 skills/statechart/scripts/test/messages.test.ts	verbatim	
 skills/statechart/scripts/test/pipeline.test.ts	verbatim	
 skills/statechart/scripts/test/plain-tlc.test.ts	verbatim	
-skills/statechart/scripts/test/render.test.ts	unported	
+skills/statechart/scripts/test/render.test.ts	ported	
 skills/statechart/scripts/test/tlc-out.test.ts	verbatim	
 skills/statechart/scripts/test/tlc.ts	verbatim	
 skills/statechart/scripts/tsconfig.json	verbatim	
