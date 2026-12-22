@@ -689,7 +689,8 @@ skills/swarm/SKILL.md	ported
 skills/swarm/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/tdd/SKILL.md	verbatim	
 skills/tdd/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
-skills/teach/SKILL.md	unported	
+skills/teach/SKILL.md	ported	
+skills/teach/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/technical-writing/SKILL.md	unported	
 skills/typescript-best-practices/SKILL.md	verbatim	
 skills/typescript-best-practices/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
