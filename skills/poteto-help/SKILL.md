@@ -57,7 +57,7 @@ Whether `/poteto-mode` stays on depends on how the user starts it:
 - If their harness can keep a skill on for the whole chat, that is the way to start it. It stays in context every turn until the user turns it off, and it stays out of casual turns.
 - Otherwise, start each new task with `/poteto-mode`.
 
-Mid-chat, "new task" makes the mode match a fresh playbook. `/poteto-mode` already gives the brief at [`poteto-agent.md`](../poteto-mode/poteto-agent.md) to the subagents its playbook steps spawn. To get the same style from a subagent of your own, start it with that brief.
+Link their harness's skills docs when this comes up. Mid-chat, "new task" makes the mode match a fresh playbook. `/poteto-mode` already gives the brief at [`poteto-agent.md`](../poteto-mode/poteto-agent.md) to the subagents its playbook steps spawn. To get the same style from a subagent of your own, start it with that brief.
 
 ## Pick a skill
 
