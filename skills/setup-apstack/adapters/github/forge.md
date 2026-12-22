@@ -23,7 +23,7 @@ Never leave the host out. Without it, `gh` uses `GH_HOST` from the environment, 
 
 A command that exits with an error gave no answer, even when it printed something. Read its exit code before you use its output, and do not pipe `gh` into another program, because the pipe hides the exit code.
 
-`<n>` is the pull request number. The thread read, the readiness block, and the watcher take nothing else, so turn a branch into its number first:
+`<n>` is the pull request number. The thread read, the merge answers, and the watcher take nothing else, so turn a branch into its number first:
 
 ```sh
 gh pr view <branch> --repo <host>/<owner>/<repo> --json number --jq .number
@@ -84,106 +84,46 @@ gh pr view <n> --repo <host>/<owner>/<repo> --json number,url,state,isDraft,head
 
 ## Read conflict, behind, and missing approval
 
-Run this block as it is, with only the four arguments on its first line filled in. It reads everything that decides whether the pull request can merge, for one head commit and one base commit:
+`<head-sha>` is the commit you ask about, such as the `headSha` of the state read:
 
 ```sh
-bash -s -- <host> <owner> <repo> <n> <<'SH'
-set -euo pipefail
-host=$1 owner=$2 repo=$3 n=$4
-api() { gh api --hostname "$host" "$@"; }
-view() { api graphql -f owner="$owner" -f repo="$repo" -F pr="$n" -f query='query($owner: String!, $repo: String!, $pr: Int!) { repository(owner: $owner, name: $repo) { pullRequest(number: $pr) { url state isDraft headRefOid baseRefName baseRef { target { oid } } mergeable mergeStateStatus reviewDecision } } }' --jq .data.repository.pullRequest; }
-
-first=$(view)
-head=$(jq -r .headRefOid <<<"$first")
-base=$(jq -r '.baseRefName | @uri' <<<"$first")
-baseSha=$(jq -r '.baseRef.target.oid // error("the base branch has no commit")' <<<"$first")
-checks=$(gh pr checks "$n" --repo "$host/$owner/$repo" --json name,state,bucket) || checks=null
-threads=$(api graphql --paginate --slurp -f owner="$owner" -f repo="$repo" -F pr="$n" -f query='query($owner: String!, $repo: String!, $pr: Int!, $endCursor: String) { repository(owner: $owner, name: $repo) { pullRequest(number: $pr) { reviewThreads(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { isResolved } } } } }') || threads=null
-compare=$(api "repos/$owner/$repo/compare/$baseSha...$head" --jq '{behind_by}') || compare=null
-branch=$(api "repos/$owner/$repo/branches/$base" --jq '{name, protected}') || branch=null
-rules=$(api --paginate --slurp "repos/$owner/$repo/rules/branches/$base") || rules=null
-protection='{}'
-if [ "$(jq .protected <<<"$branch")" != false ]; then
-  protection=$(api "repos/$owner/$repo/branches/$base/protection") || case $protection in
-    *'"Branch not protected"'*) protection='{}' ;;
-    *) protection=null ;;
-  esac
-fi
-last=$(view)
-
-jq -s '
-  . as [$first, $last, $checks, $threads, $compare, $branch, $rules, $protection]
-  | if length != 8 then error("a read printed nothing, so run this again")
-    elif ($first | [.headRefOid, .baseRefName, .baseRef.target.oid]) != ($last | [.headRefOid, .baseRefName, .baseRef.target.oid])
-    then error("the head or the base changed during the reads, so run this again") else . end
-  | [($rules // [] | .[][] | select(.type == "pull_request").parameters), ($protection.required_pull_request_reviews // empty)] as $reviewRules
-  | ({CLEAN: "yes", BEHIND: "no", BLOCKED: "no", DIRTY: "no", DRAFT: "no", UNSTABLE: "no"}[$last.mergeStateStatus] // "unknown") as $clean
-  | any($reviewRules[]; .required_approving_review_count > 0 or .require_last_push_approval) as $asks
-  | ($branch.name != $first.baseRefName or $rules == null or $protection == null
-      or any($reviewRules[]; .require_last_push_approval or .require_code_owner_review or .require_code_owner_reviews)
-      or any($reviewRules[].required_reviewers[]?; .minimum_approvals != 0)) as $mayAskMore
-  | {
-      conflict: ({CONFLICTING: "yes", MERGEABLE: "no"}[$last.mergeable] // "unknown"),
-      behind: ($compare.behind_by | if type != "number" then "unknown" elif . > 0 then "yes" else "no" end),
-      approvalMissing: ($last.reviewDecision
-        | if . == "REVIEW_REQUIRED" or (. == "CHANGES_REQUESTED" and $asks) then "yes"
-          elif ($asks or $mayAskMore | not) or (. == "APPROVED" and ($clean == "yes" or ($mayAskMore | not))) then "no"
-          else "unknown" end),
-      checksPassed: (if ($checks // []) == [] then "unknown"
-        elif all($checks[]; .bucket == "pass" or .bucket == "skipping") then "yes" else "no" end),
-      mergeStateClean: $clean,
-      unresolvedThreads: (if $threads[-1].data.repository.pullRequest.reviewThreads.pageInfo.hasNextPage != false then "unknown"
-        else [$threads[].data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved != true)] | length end),
-      state: $last.state, isDraft: $last.isDraft, reviewDecision: $last.reviewDecision, mergeStateStatus: $last.mergeStateStatus,
-      headSha: $last.headRefOid, baseSha: $last.baseRef.target.oid, url: $last.url, reviewRules: $reviewRules
-    }
-  | .ready = ([.conflict, .behind, .approvalMissing] == ["no", "no", "no"]
-      and [.checksPassed, .mergeStateClean] == ["yes", "yes"] and .unresolvedThreads == 0
-      and .state == "OPEN" and .isDraft == false and (.reviewDecision // "" | . == "" or . == "APPROVED"))
-' <<<"$first $last $checks $threads $compare $branch $rules $protection"
-SH
+gh api graphql --hostname <host> -f owner=<owner> -f repo=<repo> -F pr=<n> -f head=<head-sha> -f query='query($owner: String!, $repo: String!, $pr: Int!, $head: String!) { repository(owner: $owner, name: $repo) { pullRequest(number: $pr) { headRefOid mergeable mergeStateStatus reviewDecision baseRef { compare(headRef: $head) { behindBy } } } } }' --jq '.data.repository.pullRequest | (.headRefOid == "<head-sha>") as $same | {
+  conflict: (if $same then {CONFLICTING: "yes", MERGEABLE: "no"}[.mergeable // ""] // "unknown" else "unknown" end),
+  behind: (.baseRef.compare.behindBy | if $same and type == "number" then (if . > 0 then "yes" else "no" end) else "unknown" end),
+  approvalMissing: (if $same and .reviewDecision == "REVIEW_REQUIRED" then "yes"
+    elif $same and any(.mergeStateStatus == ("CLEAN", "UNSTABLE", "HAS_HOOKS"); .) and any(.reviewDecision == (null, "APPROVED", "CHANGES_REQUESTED"); .) then "no"
+    else "unknown" end),
+  mergeState: .mergeStateStatus, reviewDecision, headSha: .headRefOid}'
 ```
 
-It prints one JSON object. It exits with an error and prints no object when the first or the last read fails, or when the head commit, the base branch, or the commit at its tip changed between those two. Then nothing is decided, so run it again. When another read fails, the answer that needs it is `unknown`, and standard error says why. There is one exception. When a rule read fails, `approvalMissing` is still `no` if `reviewDecision` is `APPROVED` and `mergeStateStatus` is `CLEAN`, because GitHub applies the rules itself before it reports `CLEAN`.
+It prints one JSON object. Each of the first three answers is `yes`, `no`, or `unknown`, and stands on its own. Never read `unknown` as `no`. When the command exits with an error, every answer is `unknown`.
 
-| Question | Yes | No | Unknown |
-| --- | --- | --- | --- |
-| Conflicts with its base, `conflict` | `mergeable` is `CONFLICTING` | `mergeable` is `MERGEABLE` | Anything else, or the read fails. GitHub computes the value in the background, so run the block again after a few seconds. |
-| Behind its base, `behind` | `baseSha`, the commit at the tip of the base branch, has commits that the head lacks | It has none | The compare read fails |
-| A required approval is missing, `approvalMissing` | `reviewDecision` is `REVIEW_REQUIRED`, or it is `CHANGES_REQUESTED` and a rule asks for an approval | Every rule read succeeded and no rule asks for an approval, or `reviewDecision` is `APPROVED` and covers the rules | Anything else, such as rules that you could not read |
-
-A rule asks for an approval when `required_approving_review_count` is above 0 or `require_last_push_approval` is `true`. Two rules depend on the files that the pull request changes: a review by code owners, and an entry in `required_reviewers` whose `minimum_approvals` is above 0. The block does not match files, so for these two it answers `unknown` where it would otherwise answer no. An entry with 0 asks for a review but does not require it.
-
-`APPROVED` means only that an approving review exists. It covers a last-push, code owner, or `required_reviewers` rule, or rules that you could not read, only when `mergeStateStatus` is `CLEAN`. `reviewRules` in the output has the rules, so name the one that made the answer `unknown`. Only an admin of the repository can read the rules of branch protection. For anyone else, `gh` prints `Not Found`.
-
-`reviewDecision` is the status of the reviews. It does not prove that GitHub enforces one. A reviewer can request changes where no rule asks for an approval. Then no required approval is missing, and you still report the requested changes.
-
-Do not use `mergeStateStatus` for "behind". GitHub reports `BEHIND` only when the base requires an up-to-date branch. Do not use `baseRefOid` either. It can name an older commit of the base branch, and then a branch that is behind looks up to date. The block reads the tip from `baseRef`.
-
-`mergeStateClean` turns each value of `mergeStateStatus` into an answer. A value that is not in this table is `unknown`:
-
-| `mergeStateStatus` | `mergeStateClean` | Why |
+| Answer | Yes | No |
 | --- | --- | --- |
-| `CLEAN` | `yes` | GitHub can merge, and the checks passed. |
-| `BEHIND` | `no` | The base requires an up-to-date branch, and this one is not. |
-| `BLOCKED` | `no` | GitHub refuses the merge, also when every other answer is good. |
-| `DIRTY` | `no` | The branch conflicts with its base. |
-| `DRAFT` | `no` | The pull request is a draft. |
-| `UNSTABLE` | `no` | GitHub can merge, but a check has not passed. |
-| `HAS_HOOKS` | `unknown` | A GitHub Enterprise Server has pre-receive hooks, which run at the merge and can still refuse it. No read gives their verdict. |
-| `UNKNOWN` | `unknown` | GitHub has not computed the state yet. Run the block again after a few seconds. |
+| `conflict` | `mergeable` is `CONFLICTING` | `mergeable` is `MERGEABLE` |
+| `behind` | The base branch has commits that `<head-sha>` lacks | It has none |
+| `approvalMissing` | `reviewDecision` is `REVIEW_REQUIRED` | GitHub reports `CLEAN`, `UNSTABLE`, or `HAS_HOOKS`, which allow the merge, and `reviewDecision` is `null`, `APPROVED`, or `CHANGES_REQUESTED` |
 
-### Ready to merge
+Anything else is `unknown`. When `headSha` is not `<head-sha>`, the head has moved, so all three are. `reviewDecision` is `CHANGES_REQUESTED` also where no rule asks for a review. Report the requested changes in any case.
 
-Call a pull request ready to merge only when the block prints `"ready": true`, and only for the `headSha` and the `baseSha` in the same output. A push to either branch after that needs a new run. `ready` is `true` when all of these hold:
+`mergeState` is what GitHub reports, unchanged. Treat a value that is not in this table as `unknown`:
 
-- The answer to each of the three questions is `no`. `unknown` is not `no`.
-- `checksPassed` is `yes`. At least one check exists, and every check has finished with the bucket `pass` or `skipping`. A review gate counts like any other check. A check that failed, was cancelled, or is still pending gives `no`, also when no rule requires it. With no checks, or with a failed read, the answer is `unknown`.
-- `unresolvedThreads` is 0. When the read fails or misses its last page, the answer is `unknown`.
-- The pull request is open, is not a draft, and has no requested changes.
-- `mergeStateClean` is `yes`.
+| `mergeState` | Meaning |
+| --- | --- |
+| `CLEAN` | GitHub can merge, and the checks passed or there are none. |
+| `UNSTABLE` | GitHub can merge, but a check has not passed. |
+| `HAS_HOOKS` | GitHub can merge, but the server's pre-receive hooks can still refuse it. |
+| `BEHIND` | The base requires an up-to-date branch, and this one is not. |
+| `BLOCKED` | A rule refuses the merge, such as a missing approval, a check, or an open thread. |
+| `DIRTY` | The branch conflicts with its base. |
+| `DRAFT` | The pull request is a draft. |
+| `UNKNOWN` | GitHub has not computed the state yet. Read again after a few seconds. |
 
-`false` means that the block did not prove it, not that GitHub would refuse the merge. So report each answer that is missing or `unknown`. In a repository that has no checks at all, say so, and let the user decide.
+Do not use `mergeState` for "behind", because `BEHIND` appears only when the base requires an up-to-date branch. Do not use `baseRefOid` either, because it can name an older commit of the base.
+
+### What these reads do not promise
+
+Each read describes one moment. [Checks](#checks) are those of the pull request's head at that moment. A push, a thread, or a review can arrive after any read. So report the answers, the checks, and the open threads one by one, with the head commit, and give no combined verdict. GitHub's own rules decide at the merge. An open thread or a failed check that no rule covers does not stop it.
 
 ## List your own pull requests
 
@@ -314,7 +254,7 @@ It prints one JSON object per line while it polls, and the last line is the verd
 | 7 | The status query failed too many times in a row |
 | 64 | Wrong arguments |
 
-`READY` does not prove that the pull request can merge. The watcher also prints it when the conflict state is unknown, when a required approval is missing, when the branch is behind its base, and while a check named like a review gate is pending. It does not say which head it read. So after `READY`, run the command in [Read conflict, behind, and missing approval](#read-conflict-behind-and-missing-approval) for each open pull request in the verdict, and apply [Ready to merge](#ready-to-merge). Until then, say only that the watcher found no blocker.
+`READY` means only that the watcher found no blocker at that moment. It can come with an unknown conflict state, a missing required approval, a branch behind its base, or a pending check named like a review gate, and it does not name the head it read. For those, use [the merge answers](#read-conflict-behind-and-missing-approval).
 
 The watcher counts review passes for upstream's review bot only. It does not read `reviewer-bots.md`, so read the threads of those accounts with the command in **Review threads and comments**.
 
@@ -354,7 +294,7 @@ After either command, read the state back. After a merge, `state` is `merged` an
 
 - **Other pull requests.** A merge lands only this pull request's head into its base. Another open pull request into the same base whose commits are now all in that base shows as merged too. That can happen after a merge commit. When the head branch is deleted at merge, GitHub moves each open pull request based on that branch to this pull request's base. `deleteBranchOnMerge` in the read above says whether GitHub deletes it. Pass `--delete-branch` to `gh pr merge` only when the task asks for it.
 - **Merge queue.** When the base has a merge queue, `gh pr merge` adds the pull request to the queue, or turns on merge when ready if required checks have not passed. The queue can delay the merge and can land it in a group with other pull requests. The base has a queue when `mergeQueue` in the read above is not `null`.
-- **Enforced approvals.** Branch protection and rulesets set the approvals that GitHub enforces. [Read conflict, behind, and missing approval](#read-conflict-behind-and-missing-approval) reads both and says whether one is still missing. `--admin` on `gh pr merge` bypasses the rules. Never pass it.
+- **Enforced approvals.** Branch protection and rulesets set the approvals that GitHub enforces. `approvalMissing` in [the merge answers](#read-conflict-behind-and-missing-approval) says whether one is still missing. `gh api --hostname <host> 'repos/<owner>/<repo>/rules/branches/<encoded-base>'` prints the ruleset rules of the base, encoded as for a push. Only an admin can read branch protection. `--admin` on `gh pr merge` bypasses the rules. Never pass it.
 
 ## How these commands were checked
 
