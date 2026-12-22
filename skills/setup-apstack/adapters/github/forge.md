@@ -56,19 +56,43 @@ gh pr view <n> --repo <owner>/<repo> --json number,url,state,isDraft,headRefName
 ## Read conflict, behind, and missing approval
 
 ```sh
-gh pr view <n> --repo <owner>/<repo> --json mergeable,reviewDecision,baseRefName,headRefOid
+gh pr view <n> --repo <owner>/<repo> --json mergeable,mergeStateStatus,reviewDecision,baseRefName,headRefOid
 gh api 'repos/<owner>/<repo>/compare/<base>...<head-sha>' --jq .behind_by
+gh api --paginate 'repos/<owner>/<repo>/rules/branches/<base>' --jq '.[] | select(.type == "pull_request") | .parameters'
+gh api 'repos/<owner>/<repo>/branches/<base>' --jq .protected
 ```
 
-Pass `baseRefName` as `<base>` and `headRefOid` as `<head-sha>`. Turn the values into yes, no, or unknown:
+Pass `baseRefName` as `<base>` and `headRefOid` as `<head-sha>`. The third command prints the review rules of the rulesets, and nothing when there are none. A failed read also prints no rule, so check that it exits 0. When the fourth prints `true`, read the review rules of the branch protection too:
+
+```sh
+gh api 'repos/<owner>/<repo>/branches/<base>/protection' --jq .required_pull_request_reviews
+```
+
+It needs admin access to the repository. An error that says `Branch not protected` means that there is no such rule. Any other error, such as `Not Found`, means that you could not read the rules.
+
+A rule asks for an approval when `required_approving_review_count` is above 0, when `require_code_owner_review` or `require_code_owner_reviews` is `true`, or when `required_reviewers` is not empty.
+
+Turn the values into yes, no, or unknown:
 
 | Question | Yes | No | Unknown |
 | --- | --- | --- | --- |
-| Conflicts with its base | `mergeable` is `CONFLICTING` | `MERGEABLE` | `UNKNOWN`. GitHub computes it in the background, so read it again after a few seconds. |
-| Behind its base | `behind_by` is above 0 | `behind_by` is 0 | The compare call fails |
-| A required approval is missing | `reviewDecision` is `REVIEW_REQUIRED` or `CHANGES_REQUESTED` | `APPROVED`, or empty when no rule asks for an approval | The read fails |
+| Conflicts with its base | `mergeable` is `CONFLICTING` | `mergeable` is `MERGEABLE` | `mergeable` is `UNKNOWN` or anything else, or the read fails. GitHub computes the value in the background, so read `UNKNOWN` again after a few seconds. |
+| Behind its base | `behind_by` is above 0 | `behind_by` is 0 | The compare call fails or prints no number |
+| A required approval is missing | `reviewDecision` is `REVIEW_REQUIRED`, or it is `CHANGES_REQUESTED` and a rule asks for an approval | `reviewDecision` is `APPROVED`, or it is empty or `CHANGES_REQUESTED`, every rule read succeeded, and no rule asks for an approval | Anything else, such as a failed read, or an empty `reviewDecision` when a rule asks for an approval or you could not read the rules |
+
+`reviewDecision` is the status of the reviews. It does not prove that GitHub enforces one. A reviewer can request changes where no rule asks for an approval. Then no required approval is missing, and you still report the requested changes.
 
 Do not use `mergeStateStatus` for "behind". GitHub reports `BEHIND` only when the base requires an up-to-date branch.
+
+### Ready to merge
+
+Call a pull request ready to merge only when all of these hold:
+
+- Its checks passed and it has no unresolved review thread. The [watcher](#watch-one-pull-request-or-a-stack) tells you both.
+- The answer to each of the three questions is no. Unknown is not no.
+- `mergeStateStatus` is `CLEAN`, `HAS_HOOKS`, or `UNSTABLE`. `BLOCKED` means that GitHub refuses the merge, even when the three answers are no.
+
+Otherwise, report what is missing or unknown.
 
 ## List your own pull requests
 
@@ -164,7 +188,7 @@ On its first run, the script installs its packages into its own folder with `bun
 ```
 
 - `--owner <owner> --repo <repo>` name the repository. Always pass both. Without them, the watcher takes the repository from the `origin` remote, which can be a fork, and then it reports on another pull request with the same number.
-- `--pr <n>` watches one pull request until it is ready to merge, merges, or meets a blocker.
+- `--pr <n>` watches one pull request until it merges, meets a blocker, or has passed its checks with no blocker that the watcher knows.
 - `--status-only` prints one status pass and exits 0. Use it when a skill asks for one status pass only.
 - `--stack` watches the open stack that `<n>` belongs to. It finds the stack through the base branches.
 - `--queued-stack --stack-prs` watches a stack while it lands, until every pull request in it merges. Pass the numbers bottom to top, and pass the same list each time you restart it.
@@ -174,14 +198,16 @@ It prints one JSON object per line while it polls, and the last line is the verd
 
 | Exit | Meaning |
 | --- | --- |
-| 0 | Ready, merged, complete, or one status pass |
+| 0 | `READY`, merged, complete, or one status pass |
 | 2 | A merge conflict |
 | 3 | An unresolved review thread |
-| 4 | A failing check |
+| 4 | A failing check, or a merge that GitHub blocks while the checks of the head commit fail |
 | 5 | The deadline passed |
-| 6 | GitHub refuses the merge, for example a missing approval or a required check |
+| 6 | A draft, a pull request closed without a merge, or a review that requests changes |
 | 7 | The status query failed too many times in a row |
 | 64 | Wrong arguments |
+
+`READY` does not prove that the pull request can merge. The watcher also prints it when the conflict state is unknown, when a required approval is missing, and when the branch is behind its base. So after `READY`, run the reads in [Read conflict, behind, and missing approval](#read-conflict-behind-and-missing-approval) for each open pull request in the verdict, and apply [Ready to merge](#ready-to-merge). Until then, say only that the watcher found no blocker.
 
 The watcher counts review passes for upstream's review bot only. It does not read `reviewer-bots.md`, so read the threads of those accounts with the command in **Review threads and comments**.
 
@@ -224,7 +250,7 @@ Read the state back afterward. `autoMergeRequest` in `gh pr view <n> --repo <own
   gh api graphql -f owner=<owner> -f repo=<repo> -f base=<base> -f query='query($owner: String!, $repo: String!, $base: String!) { repository(owner: $owner, name: $repo) { mergeQueue(branch: $base) { id } } }'
   ```
 
-- **Enforced approvals.** Branch protection and rulesets set the approvals that GitHub enforces. `reviewDecision` in **Read conflict, behind, and missing approval** says whether one is still missing. To see the rules, read `gh api 'repos/<owner>/<repo>/rules/branches/<base>'` and look for a `pull_request` rule. Read `gh api 'repos/<owner>/<repo>/branches/<base>/protection'` too. It returns 404 with `Branch not protected` when the base has no branch protection. `--admin` on `gh pr merge` bypasses the rules. Never pass it.
+- **Enforced approvals.** Branch protection and rulesets set the approvals that GitHub enforces. [Read conflict, behind, and missing approval](#read-conflict-behind-and-missing-approval) reads both and says whether one is still missing. `--admin` on `gh pr merge` bypasses the rules. Never pass it.
 
 ## How these commands were checked
 
