@@ -219,11 +219,13 @@ The watcher counts review passes for upstream's review bot only. It does not rea
 
 ## Merge, and merge when ready
 
-Read [Who may merge](#who-may-merge) first. Then read which merge methods the repository allows:
+Read [Who may merge](#who-may-merge) first. Then read what the repository allows, with the pull request's base as `<base>`:
 
 ```sh
-gh repo view <owner>/<repo> --json mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed
+gh api graphql -f owner=<owner> -f repo=<repo> -f base=<base> -f query='query($owner: String!, $repo: String!, $base: String!) { repository(owner: $owner, name: $repo) { mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed deleteBranchOnMerge mergeQueue(branch: $base) { id } } }'
 ```
+
+The first three values are the merge methods:
 
 | Allowed | Flag | Use it when |
 | --- | --- | --- |
@@ -239,7 +241,9 @@ Merge, with the head you checked:
 gh pr merge <n> --repo <owner>/<repo> --merge --match-head-commit <head-sha>
 ```
 
-Turn on merge when ready:
+Merge when ready needs `autoMergeAllowed` to be `true` or `mergeQueue` to be other than `null`. When `autoMergeAllowed` is `false` and `mergeQueue` is `null`, merge when ready is `unsupported` in this repository. Say so, and do not run the command.
+
+Turn on merge when ready. When GitHub already allows the merge, this command merges at once instead of waiting:
 
 ```sh
 gh pr merge <n> --repo <owner>/<repo> --auto --merge
@@ -249,13 +253,8 @@ Read the state back afterward. `autoMergeRequest` in `gh pr view <n> --repo <own
 
 ## What a merge can take with it
 
-- **Other pull requests.** A merge lands only this pull request's head into its base. Another open pull request into the same base whose commits are now all in that base shows as merged too. That can happen after a merge commit. When the head branch is deleted at merge, GitHub moves each open pull request based on that branch to this pull request's base. Check `gh repo view <owner>/<repo> --json deleteBranchOnMerge`, and pass `--delete-branch` to `gh pr merge` only when the task asks for it.
-- **Merge queue.** When the base has a merge queue, `gh pr merge` adds the pull request to the queue, or turns on merge when ready if required checks have not passed. The queue can delay the merge and can land it in a group with other pull requests. The base has a queue when this prints an id:
-
-  ```sh
-  gh api graphql -f owner=<owner> -f repo=<repo> -f base=<base> -f query='query($owner: String!, $repo: String!, $base: String!) { repository(owner: $owner, name: $repo) { mergeQueue(branch: $base) { id } } }'
-  ```
-
+- **Other pull requests.** A merge lands only this pull request's head into its base. Another open pull request into the same base whose commits are now all in that base shows as merged too. That can happen after a merge commit. When the head branch is deleted at merge, GitHub moves each open pull request based on that branch to this pull request's base. `deleteBranchOnMerge` in the read above says whether GitHub deletes it. Pass `--delete-branch` to `gh pr merge` only when the task asks for it.
+- **Merge queue.** When the base has a merge queue, `gh pr merge` adds the pull request to the queue, or turns on merge when ready if required checks have not passed. The queue can delay the merge and can land it in a group with other pull requests. The base has a queue when `mergeQueue` in the read above is not `null`.
 - **Enforced approvals.** Branch protection and rulesets set the approvals that GitHub enforces. [Read conflict, behind, and missing approval](#read-conflict-behind-and-missing-approval) reads both and says whether one is still missing. `--admin` on `gh pr merge` bypasses the rules. Never pass it.
 
 ## How these commands were checked
