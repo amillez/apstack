@@ -1,5 +1,6 @@
 source	destination	reason
 agents/comment-sicko.md	skills/no-comments/comment-sicko.md	DESIGN.md: the agent briefs live inside skill folders. no-comments starts this agent.
 agents/poteto-agent.md	skills/poteto-mode/poteto-agent.md	DESIGN.md: the agent briefs live inside skill folders. poteto-mode starts this agent.
+skills/poteto-mode/references/bugbot-triage.md	skills/poteto-mode/references/reviewer-bot-triage.md	The file name holds one review bot's name. DESIGN.md: core text says a reviewer bot.
 skills/poteto-mode/scripts/watch-pr/	skills/setup-apstack/adapters/github/watch-pr/	DESIGN.md: the watch-pr script moves into the GitHub forge adapter.
 skills/setup-pstack/	skills/setup-apstack/	DESIGN.md: setup-pstack becomes setup-apstack.

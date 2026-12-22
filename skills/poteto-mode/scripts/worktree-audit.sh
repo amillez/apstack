@@ -4,18 +4,27 @@
 # operated in it. Emits a table sorted by size with a suggested bucket. Never
 # deletes anything; deletion stays a human-gated step in the playbook.
 #
-# Usage: worktree-audit.sh [-b|--base <ref>] [repo-path]
+# Usage: worktree-audit.sh [-b|--base <ref>] [-p|--prs <command>]
+#                          [-t|--transcripts <folder>]... [repo-path]
 #   repo-path defaults to the current repo.
 #   -b sets the ref the MERGED column checks against (e.g. origin/integration).
 #   Without it the base is origin/HEAD, then origin/main, then origin/master.
 #   origin/HEAD is the remote's default branch, not necessarily the branch PRs
 #   merge into; pass -b when they differ.
+#   -p sets the shell command that lists your PRs in every state, run in the
+#   repo. It prints JSON, [{"number": 1, "state": "open", "head": "<branch>"}].
+#   The state is open, draft, closed, or merged, in any case. The order is free.
+#   -t sets a folder that holds this repo's chat transcripts. Pass it once per
+#   folder when each worktree has its own.
+#   Without -p the PR column is empty. Without -t the LAST_CHAT column is empty.
 set -u
 
-base=""
+base="" pr_command="" transcripts=()
 while [ $# -gt 0 ]; do
 	case "$1" in
 	-b|--base) [ $# -ge 2 ] || { echo "error: $1 needs a ref" >&2; exit 2; }; base="$2"; shift 2 ;;
+	-p|--prs) [ $# -ge 2 ] || { echo "error: $1 needs a command" >&2; exit 2; }; pr_command="$2"; shift 2 ;;
+	-t|--transcripts) [ $# -ge 2 ] || { echo "error: $1 needs a folder" >&2; exit 2; }; transcripts+=("$2"); shift 2 ;;
 	-h|--help) sed -n '2,/^set -u/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
 	-*) echo "error: unknown option: $1" >&2; exit 2 ;;
 	*) break ;;
@@ -56,22 +65,24 @@ else
 fi
 
 # PR state by branch, fetched once as [{number, state, head}] with a lowercase
-# state. Origin when its CLI can read this repo's PRs, otherwise gh. Empty when
-# neither can.
+# state, from the command that the caller passes. Empty when there is no command,
+# it fails, or it prints anything but one list of that shape.
 prs=$(mktemp)
-if command -v origin >/dev/null 2>&1 \
-	&& raw=$(origin pr list --author "@me" --state all --limit 1000 \
-		--json number,status,headRef 2>/dev/null); then
-	printf '%s' "$raw" | jq '[.[] | {number, state: .status, head: .headRef}]' > "$prs" 2>/dev/null
-elif raw=$(gh pr list --author "@me" --state all --limit 1000 \
-	--json number,state,headRefName 2>/dev/null); then
-	printf '%s' "$raw" | jq '[.[] | {number, state: (.state | ascii_downcase), head: .headRefName}]' > "$prs" 2>/dev/null
+if [ -n "$pr_command" ]; then
+	raw=$(bash -c "$pr_command") && printf '%s' "$raw" \
+		| jq -es 'select(length == 1)[0] | select(type == "array")
+			| map({number, state: (.state | ascii_downcase), head})
+			| select(all(.[]; (.number | type == "number")
+				and (.state | IN("open", "draft", "closed", "merged"))
+				and (.head | type == "string" and . != "")))' > "$prs" 2>/dev/null \
+		|| { echo "warn: could not list PRs; PR column is empty" >&2; : > "$prs"; }
 fi
 [ -s "$prs" ] || echo "[]" > "$prs"
 
-# Transcripts dir: ~/.cursor/projects/<slugified-repo-path>/agent-transcripts.
-slug=$(printf '%s' "$main_wt" | sed 's#^/##; s#/#-#g')
-transcripts="$HOME/.cursor/projects/$slug/agent-transcripts"
+chats=()
+for dir in ${transcripts[@]+"${transcripts[@]}"}; do
+	if [ -d "$dir" ]; then chats+=("$dir"); else echo "warn: no transcript folder at $dir; LAST_CHAT ignores it" >&2; fi
+done
 now=$(date +%s)
 
 echo "# base: $base"
@@ -105,15 +116,16 @@ git worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt;
 	else remote=no-remote; fi
 
 	pr=$([ -n "$branch" ] && jq -r --arg b "$branch" \
-		'.[] | select(.head==$b) | "#\(.number)/\(.state)"' "$prs" 2>/dev/null | head -1)
+		'map(select(.head==$b)) | (map(select(.state | IN("open", "draft"))) + .)[0] // empty
+		| "#\(.number)/\(.state)"' "$prs" 2>/dev/null)
 	[ -z "$pr" ] && pr="-"
 
 	# Most recent chat whose transcript operated in this worktree. Match path
 	# followed by "/" or a quote so glint-482 does not match glint-482-r37.
 	last="-"; last_ts=0
-	if [ -d "$transcripts" ]; then
-		f=$(rg -l -e "${wt}/" -e "${wt}\"" "$transcripts" 2>/dev/null \
-			| xargs stat "${stat_fmt[@]}" 2>/dev/null | sort -rn | head -1)
+	if [ ${#chats[@]} -gt 0 ]; then
+		f=$(rg -l -0 -e "${wt}/" -e "${wt}\"" "${chats[@]}" 2>/dev/null \
+			| xargs -0 stat "${stat_fmt[@]}" 2>/dev/null | sort -rn | head -1)
 		if [ -n "$f" ]; then last_ts=$(echo "$f" | awk '{print $1}')
 			last=$(fmt_day "$last_ts" 2>/dev/null); fi
 	fi

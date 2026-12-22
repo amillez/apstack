@@ -7,8 +7,6 @@ CREDITS.md	added	Credit to Lauren Tan and upstream pstack at the pinned commit.
 DESIGN.md	added	The agreed apstack design.
 LICENSE	ported	Lauren Tan notice unchanged. Adds an amillez copyright line for the modifications.
 README.md	unported	
-agents/comment-sicko.md	unported	
-agents/poteto-agent.md	unported	
 automations/benny/FOR_AGENTS.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
 automations/benny/README.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
 automations/benny/skills/reproduce-and-fix-issues/SKILL.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
@@ -67,38 +65,42 @@ skills/ketchup/SKILL.md	unported
 skills/maintain-formal-verification-skill/SKILL.md	unported	
 skills/maintain-verification-skill/SKILL.md	unported	
 skills/make-bot-ui/SKILL.md	deferred	Deferred by DESIGN.md. Removed from main until a later step ports it.
-skills/no-comments/SKILL.md	unported	
+skills/no-comments/SKILL.md	ported	
+skills/no-comments/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
+skills/no-comments/comment-sicko.md	ported	
 skills/no-prose/SKILL.md	unported	
 skills/poteto-help/SKILL.md	unported	
 skills/poteto-help/references/prompting.md	unported	
 skills/poteto-help/references/recipes.md	unported	
-skills/poteto-mode/SKILL.md	unported	
-skills/poteto-mode/playbooks/authoring-a-skill.md	unported	
-skills/poteto-mode/playbooks/autonomous-run.md	unported	
-skills/poteto-mode/playbooks/autopilot-full.md	unported	
-skills/poteto-mode/playbooks/autopilot-stack.md	unported	
-skills/poteto-mode/playbooks/babysit.md	unported	
-skills/poteto-mode/playbooks/bug-fix.md	unported	
-skills/poteto-mode/playbooks/eval.md	unported	
-skills/poteto-mode/playbooks/feature.md	unported	
-skills/poteto-mode/playbooks/hillclimb.md	unported	
-skills/poteto-mode/playbooks/investigation.md	unported	
-skills/poteto-mode/playbooks/multi-phase-plan.md	unported	
-skills/poteto-mode/playbooks/opening-a-pr.md	unported	
-skills/poteto-mode/playbooks/pause-safely.md	unported	
-skills/poteto-mode/playbooks/perf-issue.md	unported	
-skills/poteto-mode/playbooks/prototype.md	unported	
-skills/poteto-mode/playbooks/refactoring.md	unported	
-skills/poteto-mode/playbooks/runtime-forensics.md	unported	
-skills/poteto-mode/playbooks/session-pickup.md	unported	
-skills/poteto-mode/playbooks/shipping.md	unported	
-skills/poteto-mode/playbooks/trace-forensics.md	unported	
-skills/poteto-mode/playbooks/visual-parity.md	unported	
-skills/poteto-mode/playbooks/worktree-cleanup.md	unported	
-skills/poteto-mode/references/bugbot-triage.md	unported	
-skills/poteto-mode/scripts/bootstrap.ts	unported	
-skills/poteto-mode/scripts/bun.lock	unported	
-skills/poteto-mode/scripts/package.json	unported	
+skills/poteto-mode/SKILL.md	ported	
+skills/poteto-mode/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
+skills/poteto-mode/playbooks/authoring-a-skill.md	ported	
+skills/poteto-mode/playbooks/autonomous-run.md	ported	
+skills/poteto-mode/playbooks/autopilot-full.md	ported	
+skills/poteto-mode/playbooks/autopilot-stack.md	verbatim	
+skills/poteto-mode/playbooks/babysit.md	ported	
+skills/poteto-mode/playbooks/bug-fix.md	ported	
+skills/poteto-mode/playbooks/eval.md	ported	
+skills/poteto-mode/playbooks/feature.md	ported	
+skills/poteto-mode/playbooks/hillclimb.md	ported	
+skills/poteto-mode/playbooks/investigation.md	ported	
+skills/poteto-mode/playbooks/multi-phase-plan.md	verbatim	
+skills/poteto-mode/playbooks/opening-a-pr.md	ported	
+skills/poteto-mode/playbooks/pause-safely.md	verbatim	
+skills/poteto-mode/playbooks/perf-issue.md	ported	
+skills/poteto-mode/playbooks/prototype.md	verbatim	
+skills/poteto-mode/playbooks/refactoring.md	ported	
+skills/poteto-mode/playbooks/runtime-forensics.md	verbatim	
+skills/poteto-mode/playbooks/session-pickup.md	ported	
+skills/poteto-mode/playbooks/shipping.md	ported	
+skills/poteto-mode/playbooks/trace-forensics.md	ported	
+skills/poteto-mode/playbooks/visual-parity.md	ported	
+skills/poteto-mode/playbooks/worktree-cleanup.md	ported	
+skills/poteto-mode/poteto-agent.md	ported	
+skills/poteto-mode/references/reviewer-bot-triage.md	ported	
+skills/poteto-mode/scripts/bootstrap.ts	verbatim	
+skills/poteto-mode/scripts/bun.lock	ported	
+skills/poteto-mode/scripts/package.json	ported	
 skills/poteto-mode/scripts/watch-pr/cli.test.ts	unported	
 skills/poteto-mode/scripts/watch-pr/cli.ts	unported	
 skills/poteto-mode/scripts/watch-pr/fakes.test-helper.ts	unported	
@@ -111,8 +113,8 @@ skills/poteto-mode/scripts/watch-pr/tsconfig.json	unported
 skills/poteto-mode/scripts/watch-pr/types.compile.ts	unported	
 skills/poteto-mode/scripts/watch-pr/types.ts	unported	
 skills/poteto-mode/scripts/watch-pr/watch-pr	unported	
-skills/poteto-mode/scripts/worktree-audit.sh	unported	
-skills/poteto-mode/worker.md	unported	
+skills/poteto-mode/scripts/worktree-audit.sh	ported	
+skills/poteto-mode/worker.md	verbatim	
 skills/principle-attack-the-premise/SKILL.md	unported	
 skills/principle-boundary-discipline/SKILL.md	unported	
 skills/principle-build-the-lever/SKILL.md	unported	

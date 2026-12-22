@@ -66,6 +66,8 @@ These names stay in the core text:
 - The verification drivers that `create-verification-skill` picks per repo: Playwright, Cypress, CDP, tmux, and HTTP.
 - The TLA+ and Lean toolchain of the `statechart` skill and the formal verification skills.
 - `jq` and `rg` as script dependencies.
+- SQLite and Homebrew, which the agent itself uses. Two playbooks have the agent load profiling data into SQLite, and a script comment names Homebrew as a source of GNU coreutils. The owner decided on 2026-12-22 that both stay as upstream wrote them.
+- Names from the user's own project: the languages, frameworks, file formats, and code markers that the agent meets in the user's code, such as DevTools, React, Prettier, ESLint, and TypeScript.
 
 No banned-name pattern matches these names, and a test of the shipped tables checks that each one passes the banned-name check. `port/allowed-names.tsv` holds a narrower kind of rule. Each row lets one ban through where its pattern covers the match, such as the path of an agent brief.
 

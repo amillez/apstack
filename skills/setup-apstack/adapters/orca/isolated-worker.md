@@ -41,7 +41,7 @@ orca agent models --agent <agent> --json
 ## Start a worker
 
 1. Make the start commit reachable. A worker on this machine can start from any local branch or commit. A worker on a server needs it pushed. Uncommitted changes never come along.
-2. Write the brief to a file. Its first line becomes the task's title. Tell a worker that may write to commit, to push its branch if the repository has a remote, and to report the branch, the last commit, and what it ran. Tell a read-only worker to change no files, branches, or remotes. Orca tells the worker to report in three sentences, so ask for a file when you need more, and have the worker pass its path with `--report-path`.
+2. Write the brief to a file. Give the task a title with `--task-title`, or the brief's first line becomes it. Tell a worker that may write to commit, to push its branch if the repository has a remote, and to report the branch, the last commit, and what it ran. Tell a read-only worker to change no files, branches, or remotes. Orca tells the worker to report in three sentences, so ask for a file when you need more, and have the worker pass its path with `--report-path`.
 3. Start it. `--base-branch` takes the branch or ref to start from, such as `origin/<branch>`. Without it, Orca uses the repository's default base.
 
    On this machine:

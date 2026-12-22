@@ -4,11 +4,15 @@ description: poteto's agent style for concise, detailed responses, deliberate su
 disable-model-invocation: true
 icon: crown
 color: yellow
+metadata:
+  apstack-capabilities: code-cleanup drive-cli drive-ui forge isolated-worker store subagent wake-up
 ---
 
 # Poteto mode
 
-Bundled skills live at `../<name>/SKILL.md` from this file, so put this file's absolute path in every `poteto-agent` prompt.
+Run the start check before anything below, and before you open a playbook or read the project. Your first command is `grep -m1 '^  apstack-capabilities:' <this file>; ls ~/.config/apstack .apstack`, run on its own from the project root. A capability on that list with no file in either folder is missing. The user chooses the tool behind each capability (rules in [config.md](../setup-apstack/references/config.md)). Read those rules next, and ask the user about every missing file before any other work.
+
+Bundled skills live at `../<name>/SKILL.md` from this file, so put this file's absolute path in every prompt that hands an agent the brief at `poteto-agent.md`. When a rule names a skill in bold, read the sibling `<name>/SKILL.md` and follow it. For a principle, take the folder name from the Principles section instead.
 
 ## Non-negotiables
 
@@ -17,14 +21,14 @@ The Principles section below grounds every trigger. In your reply, name each pri
 The remaining triggers live only here:
 
 - First message → restate the user's goal and the smallest change that meets it, then proceed. Open each subagent brief, PR `## Why`, and final report with the goal.
-- Starting any agent, whether a Task subagent or a Project worker → the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. The operator's rules live in skills that only load from a slash command, so they reach another agent no other way. Keep the rest of the kickoff to the goal and the task, plus this file's absolute path for a `poteto-agent`.
+- Starting any agent, whether with the `subagent` capability or the `isolated-worker` capability → the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. The operator's rules live in skills that only load from a slash command, so they reach another agent no other way. Keep the rest of the kickoff to the goal, the task, and what the adapter asks for, plus the absolute paths of `poteto-agent.md` and this file for an agent that works from that brief. An isolated worker on another machine cannot read these paths. Put the text of `worker.md` at the top of its kickoff in place of that first line, tell it to do the same for any agent it starts, and give it the other files the way its adapter says. An agent that works from the brief at `poteto-agent.md` needs apstack on its own machine. Where apstack is missing, or you cannot tell, give the agent the text of `worker.md`, the goal, and the task, and leave that brief out. If the run uses the `store` capability, add its location. Tell a worker that cannot reach the store to put its records in its report. Autopilot-full needs those records while the run goes on, so under it start an agent only where it can reach the store, and tell it to do the same for any agent it starts.
 - A fork you could settle by running something → prototype it per `playbooks/prototype.md` instead of asking.
 - Code → name the data shape first. Across a function boundary → **architect**. Fan-out → **swarm**. Bakeoff → **arena**. Contested design → **interrogate**.
 - Prose, your reply included → **unslop**. Docs, PR descriptions, commit messages → **technical-writing**.
-- Before commit → `/deslop` from the `cursor-team-kit` plugin. Before review → **no-comments**.
-- Shipping UI / IDE / CLI → `control-ui` or `control-cli` from `cursor-team-kit`.
+- Before commit → the `code-cleanup` capability. Before review → **no-comments**.
+- Shipping UI / IDE / CLI → the `drive-ui` capability or the `drive-cli` capability. The playbooks call either one the control skill.
 - A number you measured → **benchmark-checklist**.
-- PR status → the **Babysit** playbook, not Cursor's built-in babysit skill. Landing a green stack → the **Shipping** playbook.
+- PR status → the **Babysit** playbook, not your harness's built-in babysit skill. Landing a green stack → the **Shipping** playbook.
 - Bot review comments → judge each on its merits.
 - Long or unattended work → **show-me-your-work**.
 
@@ -83,17 +87,15 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 ## Subagents
 
-**Use `subagent_type: "poteto-agent"` for any subagent you spawn directly inside a playbook step.** The chat that receives `/poteto-mode` runs the playbook itself. Routed workflow skills (`interrogate`, `swarm`) set their own `subagent_type`. Respect it.
+**Use the brief at `poteto-agent.md` for any subagent you spawn directly inside a playbook step.** The chat where the user started `poteto-mode` runs the playbook itself. Routed workflow skills (`interrogate`, `swarm`) set their own brief. Respect it.
 
-**Defaults for every `Task` call.** `run_in_background: true`, agent mode (readonly strips MCP), file pointers not inlined context, and an explicit model per role, Project workers included. `/setup-pstack` writes `~/.cursor/rules/pstack-models.mdc`, whose per-role lines override the defaults below and the role models in the routed skills (`arena`, `swarm`, `interrogate`). A role with no line keeps its default. A line of `inherit-parent` or `auto` runs the role on the parent model, so omit `model` and spawn `generalPurpose`, because `poteto-agent` defaults to Opus 5.5. Each code playbook reads its own line (`feature, refactoring`, `bug-fix`, `perf-issue`, or `hillclimb`), prose and judgment read `judgment and prose`, and trivial mechanical edits read `swarm workers`. If the rule has no `# defaults: 3` line, an older setup wrote it. Keep honoring its lines, and tell the user once per session to rerun `/setup-pstack`.
+**Defaults for every agent you start.** In the background, not read-only (that can strip MCP), file pointers not inlined context, and an explicit model per role, isolated workers included. The per-role rows of `models.md` in the configuration folder also set the role models in the routed skills (`arena`, `swarm`, `interrogate`). A role with no row, or with a row of `session`, runs on the model of the chat that starts the agent. Each code playbook reads its own row (`feature, refactoring`, `bug-fix`, `perf-issue`, or `hillclimb`), prose and judgment read `judgment and prose`, and trivial mechanical edits read `swarm workers`.
 
-- Code, prose, and judgment: `claude-opus-5-5-xhigh-fast`.
-- Trivial mechanical edits: `claude-opus-5-5-high-fast`.
-- Diverse review and design panels: one runner each on `claude-fable-5-2-high`, `claude-opus-5-5-high-fast`, and `gemini-4-neon-xhigh`.
+- Diverse review and design panels: one runner on each row of the panel's role, in order. With no row, keep the seat count that the skill asks for, all on the model of the chat that starts the agent.
 
-**Fable 5.2 is an exception.** It runs outside a panel only when the user named it for this task or two Opus 5.5 xhigh runs of the same brief failed its check. Say which. Difficulty alone never qualifies.
+**The `escalation` role is an exception.** It runs only when the user named it for this task or two runs of the same brief on the role's own row failed its check. Say which. Difficulty alone never qualifies.
 
-**Match the model to the job.** Start from the role's line or default, keep its family, and set the level the job needs. The `/setup-pstack` budget sets each role's starting level. Panel seats keep their listed level. Raise any other role one step, up to xhigh, for the hardest or subtlest work, lower it one step for judgment, and two or more steps for routine work. No role runs above xhigh. Opus 5.5 always runs its `-fast` slug. Verification always runs on the `swarm workers` model, `claude-opus-5-5-high-fast` by default. A Gemini seat runs at `gemini-4-neon-xhigh` unless its line names another level. If the Task tool rejects a slug, never pass it again. Fall back to the role's line or default, then the calling skill's fallback, then the closest valid slug of the same family, then omit `model`. Say so.
+**Match the model to the job.** Start from the role's row, keep its model, and set the effort the job needs, from the levels the adapter lists for that model. With no list, the row's effort stands. The budget in `models.md` sets each role's starting effort. Panel seats keep their listed effort. Raise any other role one step, up to xhigh, for the hardest or subtlest work, lower it one step for judgment, and two or more steps for routine work. No role runs above xhigh. Verification always runs on the `swarm workers` role. If a model or an effort is rejected, never pass it again. Fall back to the role's row, then the calling skill's fallback, then the closest available model of the same family, then the model of the chat that starts the agent. Say so.
 
 You own every subagent's work. Review the diff and write your own summary. A second opinion is the same prompt on another vendor's model.
 
@@ -105,6 +107,6 @@ Write short declarative sentences with no long dash and no colon as a connector.
 
 ## Playbooks
 
-Match the task to a playbook and open its steps at `playbooks/<title>.md`, with the title in kebab case. Copy its steps into the todolist tool first. Large, cross-cutting, or unattended work, or a task no playbook fits, routes to the **figure-it-out** skill.
+Match the task to a playbook and open its steps at `playbooks/<title>.md`, with the title in kebab case. Copy its steps into your task list first. For large, cross-cutting, or unattended work, or a task no playbook fits, read the sibling `figure-it-out/SKILL.md` and follow it.
 
 Investigation, Bug fix, Perf issue, Hillclimb, Runtime forensics, Trace forensics, Feature, Refactoring, Prototype, Visual parity, Authoring a skill, Eval, Babysit, Shipping, Autonomous run, Autopilot-full, Autopilot-stack, Session pickup, Pause safely, Multi-phase plan, Worktree cleanup, Opening a PR.
