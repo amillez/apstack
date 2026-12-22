@@ -1,6 +1,7 @@
 path	kind	reason
 skills/setup-apstack/adapters/github/bootstrap.ts	adapter	Part of the GitHub `forge` adapter. Installs the watch-pr script's packages into its own folder on first run. It names no tool, and it moves with the script, which imports it.
 skills/setup-apstack/adapters/github/bun.lock	adapter	Part of the GitHub `forge` adapter. Pins the watch-pr script's packages. It moves with bootstrap.ts, which installs from it.
+skills/setup-apstack/adapters/github/forge.md	adapter	Instructions for one capability, `forge`, with GitHub commands.
 skills/setup-apstack/adapters/github/package.json	adapter	Part of the GitHub `forge` adapter. Lists the watch-pr script's packages and its test and typecheck scripts. It moves with bootstrap.ts, which installs from it.
 skills/setup-apstack/adapters/github/watch-pr/cli.test.ts	adapter	Part of the GitHub `forge` adapter. Tests the watch-pr command line. Its fixtures name GitHub's pull request fields.
 skills/setup-apstack/adapters/github/watch-pr/cli.ts	adapter	Part of the GitHub `forge` adapter. The watch-pr command line. It describes its options as GitHub owner and repository.

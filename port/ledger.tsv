@@ -130,6 +130,7 @@ skills/reframe/SKILL.md	unported
 skills/setup-apstack/SKILL.md	ported	Moved from skills/setup-pstack/. Writes the configuration folder instead of one rule file.
 skills/setup-apstack/adapters/github/bootstrap.ts	verbatim	
 skills/setup-apstack/adapters/github/bun.lock	ported	
+skills/setup-apstack/adapters/github/forge.md	added	Adapter for GitHub as the forge. It runs the watch-pr script next to it.
 skills/setup-apstack/adapters/github/package.json	ported	
 skills/setup-apstack/adapters/github/watch-pr/cli.test.ts	verbatim	
 skills/setup-apstack/adapters/github/watch-pr/cli.ts	verbatim	
