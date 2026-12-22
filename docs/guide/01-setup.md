@@ -22,7 +22,7 @@ Run:
 /setup-apstack
 ```
 
-[`/setup-apstack`](../../skills/setup-apstack/SKILL.md) shows you each capability, such as `forge` for pull requests or `drive-ui` for using an app, and asks which tool you want behind it. Then it detects the models you have access to, asks for a reasoning budget, shows you each role (code delegates, judgment, the review panels), and asks what you want. Answer the questions. It writes `~/.config/apstack/`, a small folder every apstack skill reads. A file in a project's `.apstack/` replaces the one of the same name there.
+[`/setup-apstack`](../../skills/setup-apstack/SKILL.md) shows you each capability, such as `forge` for pull requests or `drive-ui` for using an app, and asks which tool you want behind it. Then it detects the models you have access to, asks for a reasoning budget, shows you each role (code delegates, judgment, the review panels), and asks what you want. Answer the questions. It writes `~/.config/apstack/`, a small folder some apstack skills read. A file in a project's `.apstack/` replaces the one of the same name there.
 
 The defaults come from your harness's facts sheet, and they are the same as the `large` budget. Code, prose, and judgment run on your main coding model at `xhigh` reasoning, and the review panels and swarm workers run at `high`. No role runs above `xhigh`. Outside a review panel, the `escalation` role runs only when you name it for a task or after two runs of the same brief on the role's own model fail their check. `medium` lowers each role one level and `small` lowers it two, and both spend fewer tokens.
 
@@ -40,7 +40,7 @@ If you're new to apstack, say yes. An agent that can check its own work keeps go
 
 Then setup offers once to generate a formal verification skill with [`/create-formal-verification-skill`](../../skills/create-formal-verification-skill/SKILL.md), unless the project already has one. Tests check the cases someone thought to write. A formal verification skill checks one key property of your code, such as "a job never runs twice at once", in every case within a stated scope. Say yes when your code has concurrency, retries, a state machine, or a parser, where a bug is costly and tests rarely reach the case that breaks. Otherwise say no, and run it later if that changes. [Verify and ship](./06-verify-and-ship.md#prove-a-property-with-a-formal-verification-skill) covers it.
 
-After setup, you don't need a new chat. Every apstack skill reads the folder from its next run.
+After setup, you don't need a new chat. Each apstack skill that reads the folder does so from its next run.
 
 ## Keep the cost in check
 
