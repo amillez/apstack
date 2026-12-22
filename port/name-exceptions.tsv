@@ -1,2 +1,3 @@
 path	name	digest	reason
 skills/create-verification-skill/SKILL.md	skill by slash command	88723fe270b7	The line has the agent point the user at the skill, so it shows what the user types.
+skills/maintain-verification-skill/SKILL.md	skill by slash command	0daf2c2c945d	The line has the agent point the user at the skill when there is none to maintain, so it shows what the user types.
