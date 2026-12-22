@@ -415,6 +415,58 @@ class ProductionTableTest(CheckTest):
         self.assertFails("a", "notes.md:1: banned name skill by bold name")
 
 
+class UserDocsTest(CheckTest):
+    """DESIGN.md, User docs: README.md, docs/guide/ and skills/poteto-help/ tell a person what to type."""
+
+    PLACES = ("README.md", "docs/guide/01-setup.md", "skills/poteto-help/SKILL.md", "skills/poteto-help/references/recipes.md")
+    ROUTES = ("Run `/how` first.\n", "Run `/how the cache works` first.\n", "Use the **how** skill.\n")
+
+    def setUp(self):
+        super().setUp()
+        self.repo.use_production_tables()
+        self.repo.write("skills/how/SKILL.md", "Trace the code.\n")
+        self.repo.mark("skills/how/SKILL.md", "added")
+
+    def scan(self, path, text):
+        self.repo.write(path, text)
+        self.repo.mark(path, "ported" if path == "README.md" else "added")
+        return self.repo.run("a")
+
+    def test_user_docs_may_name_a_skill_in_backticks_or_bold(self):
+        for path in self.PLACES:
+            for line in self.ROUTES:
+                with self.subTest(path=path, line=line):
+                    code, out = self.scan(path, line)
+                    self.assertEqual(code, 0, out)
+
+    def test_other_files_may_not_name_a_skill_in_backticks_or_bold(self):
+        for path in ("skills/demo/SKILL.md", "skills/demo/README.md", "skills/poteto-helper/SKILL.md", "docs/other.md"):
+            for line in self.ROUTES:
+                with self.subTest(path=path, line=line):
+                    code, out = self.scan(path, line)
+                    self.assertEqual(code, 1, out)
+                    self.assertIn(f"{path}:1: banned name skill by", out)
+            self.repo.write(path, "Trace the code.\n")
+
+    def test_a_tool_product_or_bot_in_user_docs_still_fails(self):
+        for path in self.PLACES:
+            for name, line in (("`Task`", "`/how` starts a worker with the `Task` tool.\n"),
+                               ("Cursor", "In Cursor, use the **how** skill.\n"),
+                               ("Cursor-only features", "`/how` answers Bugbot.\n")):
+                with self.subTest(path=path, line=line):
+                    code, out = self.scan(path, line)
+                    self.assertEqual(code, 1, out)
+                    self.assertIn(f"{path}:1: banned name {name} in", out)
+                    self.assertNotIn("banned name skill by", out)
+            self.repo.write(path, "Trace the code.\n")
+
+    def test_rewriting_a_user_docs_line_that_only_names_a_skill_needs_an_exception(self):
+        self.vendor_skill("Run `/how` first.\n", "docs/guide/01-setup.md")
+        self.repo.write("docs/guide/01-setup.md", "Read the code first.\n")
+        self.repo.mark("docs/guide/01-setup.md", "ported")
+        self.assertFails("b", "docs/guide/01-setup.md: hunk at vendor lines 1,1", "with no banned name")
+
+
 class CheckBTest(CheckTest):
     def setUp(self):
         super().setUp()
