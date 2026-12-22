@@ -53,7 +53,7 @@ Configuration also holds these values:
 
 ### Shipped adapters
 
-apstack ships adapters for Orca, T3 Code, Grok Build, a harness's own subagents, and GitHub as the forge. Upstream's `watch-pr` script moves into the GitHub forge adapter.
+apstack ships adapters for Orca, T3 Code, Grok Build, a harness's own subagents, GitHub as the forge, and Pele as the renderer. Upstream's `watch-pr` script moves into the GitHub forge adapter. Upstream's rendering text for `statechart` moves into the Pele adapter.
 
 The GitHub forge adapter, `skills/setup-apstack/adapters/github/`, makes these detail choices:
 
@@ -71,6 +71,15 @@ The GitHub forge adapter, `skills/setup-apstack/adapters/github/`, makes these d
 - The list of the user's own pull requests reads every pull request of the repository and keeps the user's. GitHub's search returns 1,000 results at most. The full read takes one request for each 100 pull requests.
 - Thread replies and resolves go through GraphQL with the thread's node id, the id that the thread read returns. That id can name a thread of any repository on the host. So each command that takes one first checks that the thread is on the named pull request.
 - The adapter names the remote and the destination of the push that comes before a new pull request. The remote must have exactly one push address, the one the agent checked, because Git pushes to every address of a remote. The agent asks the user before any other push, and before a push to a branch that is protected, that any ruleset rule covers, or whose rules it cannot read. The address check covers only that remote. Git still follows the user's own push configuration, such as submodule recursion, which can send commits to other repositories.
+
+The Pele adapter, `skills/setup-apstack/adapters/pele/`, covers `render-visual`. The owner decided on 2026-12-22 that `statechart`'s `references/render.md` moves into it whole and unchanged, the way `watch-pr` moved into the GitHub adapter, and that the port does not rewrite the styling. The details:
+
+- `render.md` is upstream's file. `port/moves.tsv` records the move, and its ledger status is `verbatim`. `render-visual.md` is new. Setup offers it for the capability and copies it into the configuration folder. The copy finds `render.md` in the `setup-apstack` skill folder that the facts sheet names.
+- **The limit.** A user with another renderer gets no chart colors until their own adapter sets them. The colors of the `statechart` charts are in `render.md` only. `render-visual.md` says so near its top, where setup reads it before the user picks.
+- The line in `statechart/SKILL.md` names the `render-visual` capability. When it is `none`, the skill shows the Mermaid text only.
+- Two tests of `statechart`, `render.test.ts` and `lean-render.test.ts`, read the CSS from `references/render.md` when they load. The path in that one line of each now leads to the moved file, because upstream's tests must still run. Their messages and titles still say `references/render.md`, as upstream wrote them. The new path also holds after an install, where the skill folders are siblings.
+- The adapter pins Pele 1.9.0, as upstream does. It holds a short script that passes upstream's limits and puts upstream's CSS block into the SVG, because Pele has no command line.
+- The adapter is unproven. Its commands ran by hand, but no agent run has rendered a chart with it.
 
 Setup can also wrap one of the user's own skills as an adapter. It reads the skill and checks it against the capability's contract. Then it writes an adapter that says what to pass, what comes back, and any gaps.
 
@@ -91,10 +100,11 @@ These names stay in the core text:
 
 No banned-name pattern matches these names, and a test of the shipped tables checks that each one passes the banned-name check. `port/allowed-names.tsv` holds a narrower kind of rule. Each row lets one ban through where its pattern covers the match, such as the path of an agent brief.
 
-The `statechart` skill gets two narrow exemptions when it is ported:
+The `statechart` skill has three narrow exemptions:
 
-- Each line that holds a github.com download link gets its own row in `port/name-exceptions.tsv`. The GitHub ban stays strict.
-- Its golden test files that contain an upstream `pstack` path, 100 files at the pinned commit, are exempt from the banned-name check and stay byte-identical. The port of `statechart` adds the check for that.
+- Each line that holds a github.com link to a download has its own row in `port/name-exceptions.tsv`. There are three: the TLC jar, the Lean toolchain, and the address where a user gets elan. The GitHub ban stays strict.
+- Its golden test files that contain an upstream `pstack` path, 100 files at the pinned commit, stay byte-identical. Check A lets only the `pstack` name through, only in `.out` files under `skills/statechart/scripts/test/`, and only while the ledger says `verbatim`. Check B then holds each file equal to `vendor`. Every other ban still applies to them.
+- The eight test lines that name Pele stay as upstream wrote them, by the owner's decision of 2026-12-22. They are in `labels.ts`, `lean-render.test.ts`, and `render.test.ts`, and each has its own row in `port/name-exceptions.tsv`. These tests render with the pinned Pele package, whatever renderer the user picks.
 
 ### Model rules become role rules
 
@@ -164,7 +174,7 @@ Some upstream lines start an agent or use a pull request without naming a tool. 
 These tables grant exemptions from the port checks. The owner reviews every row that a PR adds or changes in them:
 
 - `port/moves.tsv` lists the approved moves. A file at a move's destination is compared with the move's source in `vendor`.
-- `port/adapters-and-sheets.tsv` declares each adapter and facts-sheet file by path. The banned-name check skips only these files and the repo's own metadata. Once `statechart` is ported, it also skips the golden test files that [Names that stay in core](#names-that-stay-in-core) describes.
+- `port/adapters-and-sheets.tsv` declares each adapter and facts-sheet file by path. The banned-name check skips only these files and the repo's own metadata. It also lets the golden test files of `statechart` hold one name, as [Names that stay in core](#names-that-stay-in-core) describes.
 - `port/allowed-names.tsv` holds the allow rules, one ban each.
 - `port/name-exceptions.tsv` and `port/hunk-exceptions.tsv` record single lines and single hunks that the checks accept. A port deletes an upstream line only with a row in `port/hunk-exceptions.tsv` that gives the reason. Check B fails a hunk that removes more nonblank lines than it adds lines with a letter or a digit, even when each removed line names a tool. It also fails a hunk that opens an HTML comment. Check B proves that only lines with a banned name changed and that none vanished. It cannot prove that a replacement keeps the instruction, or that the lines of one rewritten hunk keep their order. The owner's review of the word diff covers that.
 - The `deferred` and `removed` rows of `port/ledger.tsv`, and each row that goes back to `unported`.
