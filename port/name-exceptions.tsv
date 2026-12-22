@@ -4,3 +4,9 @@ skills/statechart/scripts/test/lean-render.test.ts	Pele	1d1e89e6eb8b	A test titl
 skills/statechart/scripts/test/render.test.ts	Pele	2f7bf5c87ce4	A test title. The test renders each TLA+ chart with the pinned Pele package, so the title names the renderer that ran.
 skills/statechart/scripts/test/render.test.ts	Pele	b70dfe9524e5	A test title. The fuzz test compares what Mermaid and Pele draw for random labels and colors, and the title names both.
 skills/statechart/scripts/test/render.test.ts	Pele	d50980b73afc	A test title. The test measures where the pinned Pele package draws one arrow, so its result is true of that renderer only.
+skills/statechart/scripts/run.ts	GitHub	fce58e3694fe	The download address and checksum of the pinned TLC jar, which mise installs. The TLA+ project publishes the jar there.
+skills/statechart/scripts/lean/toolchain.ts	GitHub	3fffcefc368a	The download address of the pinned Lean toolchain, which mise installs. The Lean project publishes its releases there.
+skills/statechart/scripts/lean/run.ts	GitHub	453fa85ccc62	The error for a missing Lean toolchain tells the user where to get elan. The address is the home of that project.
+skills/statechart/scripts/test/labels.ts	Pele	e791c009cf65	A failure message of the label fuzz test. It says that Pele, the renderer under test, left out a node.
+skills/statechart/scripts/test/labels.ts	Pele	e0cafc2c1909	A failure message of the label fuzz test. It says that Pele, the renderer under test, labeled an edge that the chart does not have.
+skills/statechart/scripts/test/labels.ts	Pele	1ebdfc4a2e93	A failure message of the label fuzz test. It says that Pele, the renderer under test, drew a title that the chart does not have, or left out the one it has.

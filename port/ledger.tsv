@@ -225,9 +225,9 @@ skills/statechart/scripts/lean/passes/reduce.ts	verbatim
 skills/statechart/scripts/lean/passes/trust.ts	verbatim	
 skills/statechart/scripts/lean/passes/view-lemmas.ts	verbatim	
 skills/statechart/scripts/lean/pipeline.ts	verbatim	
-skills/statechart/scripts/lean/run.ts	unported	
-skills/statechart/scripts/lean/toolchain.ts	unported	
-skills/statechart/scripts/package.json	unported	
+skills/statechart/scripts/lean/run.ts	verbatim	
+skills/statechart/scripts/lean/toolchain.ts	verbatim	
+skills/statechart/scripts/package.json	ported	
 skills/statechart/scripts/passes/annotate.ts	verbatim	
 skills/statechart/scripts/passes/label.ts	verbatim	
 skills/statechart/scripts/passes/lift.ts	verbatim	
@@ -237,7 +237,7 @@ skills/statechart/scripts/passes/reach.ts	verbatim
 skills/statechart/scripts/passes/region-check.ts	verbatim	
 skills/statechart/scripts/passes/regions.ts	verbatim	
 skills/statechart/scripts/pipeline.ts	verbatim	
-skills/statechart/scripts/run.ts	unported	
+skills/statechart/scripts/run.ts	verbatim	
 skills/statechart/scripts/statechart	verbatim	
 skills/statechart/scripts/statechart.ts	verbatim	
 skills/statechart/scripts/test/ConfigOracle.java	verbatim	
@@ -610,7 +610,7 @@ skills/statechart/scripts/test/grid/Grid.cfg	verbatim
 skills/statechart/scripts/test/grid/Grid.tla	verbatim	
 skills/statechart/scripts/test/grid/sany.out	verbatim	
 skills/statechart/scripts/test/java.ts	verbatim	
-skills/statechart/scripts/test/labels.ts	unported	
+skills/statechart/scripts/test/labels.ts	verbatim	
 skills/statechart/scripts/test/lean-attribute.test.ts	verbatim	
 skills/statechart/scripts/test/lean-cli.test.ts	verbatim	
 skills/statechart/scripts/test/lean-corpus/BranchFold/BranchFold.lean	verbatim	
