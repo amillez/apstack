@@ -88,6 +88,7 @@ skills/no-comments/comment-sicko.md	ported
 skills/no-prose/SKILL.md	ported	
 skills/no-prose/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/poteto-help/SKILL.md	ported	
+skills/poteto-help/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/poteto-help/references/prompting.md	ported	
 skills/poteto-help/references/recipes.md	ported	
 skills/poteto-mode/SKILL.md	ported	
