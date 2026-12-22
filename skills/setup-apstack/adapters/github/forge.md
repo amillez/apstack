@@ -1,7 +1,7 @@
 # Forge on GitHub
 
 Ran a real task on 2026-12-22, from a Claude Code session that Orca started: every operation below except merge, merge when ready, and running a failed check again, on one open pull request. The watcher ran from `adapters/github/` in a checkout of this repository.
-Not run yet: merge, merge when ready, running a failed check again, a draft or a closed pull request in the list, a stack of more than one pull request, `--queued-stack`, a merge queue, an enforced approval, a host other than github.com, and a copy of this file in the configuration folder that finds the watcher through the facts sheet. The setup dialogue that offers this adapter is unproven by a person.
+Not run yet: merge, merge when ready, running a failed check again, a draft or a closed pull request in the list, a conflict, a stack watched until it lands with `--queued-stack`, a merge queue, an approval that a rule asks for, a host other than github.com, and a copy of this file in the configuration folder that finds the watcher through the facts sheet. The setup dialogue that offers this adapter is unproven by a person.
 
 **Works when** `gh auth status` succeeds and `gh repo view --json nameWithOwner,url` prints the repository, run from the project root. The second command also tells whether GitHub hosts the repository. It fails when no git remote points at a GitHub host that `gh` is logged in to. The watcher also needs `bun --version` to print a version.
 
@@ -17,7 +17,7 @@ A pull request number means nothing without its repository. So find the reposito
 gh repo view --json nameWithOwner,url
 ```
 
-`nameWithOwner` is `<owner>/<repo>` in every command below. In a checkout with several remotes, or of a fork, check that it is the repository that holds the pull request. Do not set `GH_REPO` in place of the arguments. `gh repo view` and the watcher ignore it.
+`nameWithOwner` is `<owner>/<repo>` in every command below. In a checkout with several remotes, or of a fork, check that it is the repository that holds the pull request. Do not set `GH_REPO` in place of the arguments. `gh repo view` ignores it, and the watcher prefers the `origin` remote.
 
 The commands are for github.com. When `url` has another host, put `GH_HOST=<host>` in front of each `gh` command. Nobody has run that. The watcher is `unsupported` on another host, because it accepts only github.com links and has no option for a host.
 
@@ -171,7 +171,7 @@ Read them once:
 gh pr checks <n> --repo <owner>/<repo> --json name,state,bucket,workflow,link
 ```
 
-`bucket` is `pass`, `fail`, `pending`, `skipping`, or `cancel`. Without `--json`, the command exits 0 when every check passed, 1 when one failed, and 8 while one is pending.
+`bucket` is `pass`, `fail`, `pending`, `skipping`, or `cancel`. Without `--json`, the command exits 0 when every check passed, 1 when one failed, and 8 while one is pending. In the first seconds after a push, it can print `no checks reported` and exit 1. That is neither a pass nor a failure, so read again.
 
 Watch them until they finish:
 
@@ -268,8 +268,16 @@ After either command, read the state back. After a merge, `state` is `merged` an
 
 ## How these commands were checked
 
-Checked on 2026-12-22 with `gh` 2.108.0 and Bun 1.4.2 on macOS. The pull request had one GitHub Actions check, and its base had no branch protection, no ruleset, and no merge queue. The repository allowed merge commits only.
+Checked on 2026-12-22 with `gh` 2.108.0 and Bun 1.4.2 on macOS. The pull request had one GitHub Actions check and one other pull request stacked on it. Its base had no branch protection, no ruleset, and no merge queue. The repository allowed merge commits only, with auto-merge off, so merge when ready is `unsupported` there.
 
-These ran: the **Works when** commands, open, the state read, the conflict, behind, and approval reads, the list of your own pull requests, edits of the title and the base to their current values, a body edit, the thread and comment reads, a reply in a thread and its resolve, a comment, one read of the checks, and a watch of the checks to the end. The list showed the `open` and `merged` states. The watcher ran with `--pr`, `--status-only`, and `--stack --status-only` on a stack of one. It exited 3 while a thread was unresolved, and 0 once it was resolved. The merge method read, the merge queue query, the rules read, and the protection read ran too, and the protection read returned the 404. The package's `test` and `typecheck` scripts passed in `adapters/github/`. `gh` also prints a hint on standard error after some commands. The JSON stays on standard output.
+These ran on that pull request, each with the repository in the command:
 
-These were matched against their help output only: `gh run rerun --failed`, and `gh pr merge` with `--merge`, `--squash`, `--rebase`, `--auto`, `--match-head-commit`, `--delete-branch`, and `--admin`. No check failed, so nothing ran again. Merge and merge when ready did not run, by the rule in [Who may merge](#who-may-merge). What a merge takes with it, and how a merge queue delays it, comes from GitHub's documentation and the help of `gh pr merge`. None of it ran here.
+- **Reads.** The **Works when** commands, the branch turned into its number, the state, every read for conflict, behind, and approval, the list of your own pull requests, the threads, the comments of one thread, the comments of the pull request, one read of the checks, a watch of the checks to the end, and what the repository allows. The answers were no, no, and no. The pull request stacked on it was behind its base, so its answer to that question was yes. The watcher still printed `READY` for both. The list showed the `open` and `merged` states. The list, the threads, and the comments of one thread also ran with pages smaller than 100, and `gh` read every page. On a repository that does not exist, the list printed no array and exited 5. On a public repository without admin access, the protection read printed `Not Found`.
+- **Writes.** Open, edits of the title and the base to their current values, a body edit, a comment, a reply in a thread, and its resolve. After each one, the state was read back. The thread, the comment, the title, and the body were read back too. Open ran without `--repo`. With `--repo`, it ran once more and answered that the pull request already exists.
+- **Watcher.** It ran with `--pr`, `--status-only`, and `--stack`, and with `--queued-stack` for one status pass over two pull requests. It exited 3 while a thread was unresolved, and 0 once it was resolved. It reported on the right pull request from a checkout whose `origin` was another repository. The package's `test` and `typecheck` scripts passed in `adapters/github/`.
+
+`gh` also prints a hint on standard error after some commands. The JSON stays on standard output.
+
+What `READY` leaves out was checked with the watcher's own code and a fake GitHub reader. It printed `READY` for an unknown conflict state, for a missing required approval, and for a branch behind its base.
+
+These were matched against their help output only: `gh run rerun --failed`, and `gh pr merge` with `--merge`, `--squash`, `--rebase`, `--auto`, `--match-head-commit`, `--delete-branch`, and `--admin`. No check failed, so nothing ran again. Merge and merge when ready did not run, by the rule in [Who may merge](#who-may-merge). That `--auto` merges at once when GitHub already allows the merge comes from the source of `gh` 2.108.0. What a merge takes with it, and how a merge queue delays it, comes from GitHub's documentation and the help of `gh pr merge`. None of it ran here.
