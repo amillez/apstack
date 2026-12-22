@@ -141,7 +141,7 @@ Read the comments on the pull request itself and the review summaries:
 gh pr view <n> --repo <owner>/<repo> --json comments,reviews
 ```
 
-Reply in a thread from a file:
+Reply in a thread from a file. `<thread-id>` is the thread's `id`.
 
 ```sh
 gh api graphql -f thread=<thread-id> -F body=@<reply.md> -f query='mutation($thread: ID!, $body: String!) { addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $thread, body: $body}) { comment { url } } }'
