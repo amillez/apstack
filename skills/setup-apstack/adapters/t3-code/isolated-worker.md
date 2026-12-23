@@ -25,7 +25,7 @@ Start the worker as a T3 Code thread in a new git worktree that T3 Code creates 
 ## Start a worker
 
 1. Choose the start commit, and get its id with `git rev-parse <branch-or-commit>`. If it is on a remote, run `git fetch` first. Nothing has to be pushed. Pass the id and not the branch's name. With a name, T3 Code starts from the remote's copy if there is one, without your unpushed commits, unless a project setting turns that off. Uncommitted changes never come along.
-2. Write the brief to a file. It stands alone. Tell a worker that may write to commit, to push its branch if the repository has a remote, and to report the branch, the last commit, and what it ran. Tell a read-only worker to change no files, branches, or remotes.
+2. Write the brief to a file. It stands alone. Tell the worker to run `git branch --show-current` before anything else, and to report that name as its own branch. Tell a worker that may write to commit, to push its branch if the repository has a remote, and to report the branch, the last commit, and what it ran. Tell a read-only worker to change no files, branches, or remotes.
 3. Start it, with the brief on stdin and `-` as the message. `--branch` names the new branch, which must not exist yet.
 
    ```sh
@@ -62,7 +62,7 @@ t3 thread show <id> --messages 3
 t3 thread send <id> - --wait < <message.md>
 ```
 
-- `show` prints the state, the branch, the worktree's path, and the latest messages.
+- `show` prints the state, the branch that is checked out now, the worktree's path, and the latest messages.
 - `send` reaches a busy worker as its next turn. It interrupts nothing.
 - When the worker waits on a question, `send` answers it. It refuses several questions at once. The user answers those in the app, or you do with your `t3_pending_request` tool if T3 Code started this chat. A permission needs the user, in the app.
 - `send` to a worker that has ended resumes it in the same worktree, with its conversation.
@@ -74,7 +74,7 @@ When the machine dies, the worker's unpushed commits and changed files are on th
 
 ## Clean up
 
-The worktree and the branch stay until somebody removes them. First take both from `t3 thread show <id>`, because T3 Code can rename the branch.
+The worktree and the branch stay until somebody removes them. Take the worktree's path from `t3 thread show <id>`. Take `<own-branch>` from the worker's report, because T3 Code can change the name you passed, and `show` can print a branch that the worker did not create. If the worker reported none, keep the branch.
 
 1. Check that the work is safe. `git -C <worktree> status --short` prints nothing, and the commits are pushed or merged.
 2. Stop the servers and other processes that the worker started.
@@ -84,6 +84,6 @@ The worktree and the branch stay until somebody removes them. First take both fr
    git -C <project-folder> worktree remove <worktree>
    ```
 
-4. Delete the branch only when it is merged, with `git -C <project-folder> branch -d <branch>`.
+4. Delete the branch only when it is merged, with `git -C <project-folder> branch -d <own-branch>`.
 
 The thread stays in the user's list. No command archives or deletes one.

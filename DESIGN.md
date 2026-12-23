@@ -86,6 +86,7 @@ The T3 Code adapters, `skills/setup-apstack/adapters/t3-code/`, cover `subagent`
 - A start uses `--wait` without `--json`. That form prints the thread's id at once, and the exit code says how the run ended. With `--json`, the id comes only at the end.
 - In a project that tracks other repositories, a worker's start can also make a branch and a worktree in each of them, and T3 Code's command line cannot leave one out. The adapter states this and asks the user nothing.
 - A worker starts from a commit id and not from a branch name. With a name, T3 Code starts from the remote's copy if there is one, unless a project setting turns that off. So a start commit does not have to be pushed.
+- A worker reports the branch that is checked out when it starts, and the clean-up deletes that one only. The name that the caller passed can differ, because T3 Code renames its own form of temporary names, and adds a number when a tracked repository has the name. `t3 thread show` prints the branch that is checked out later.
 - A subagent works in the project's folder. A caller that works in another git worktree gives that path in the brief, because T3 Code has no flag for the folder.
 - **The limits.** T3 Code cannot make an agent read-only, start a worker on another machine, or archive or delete a thread from the command line. The adapters say so where the agent has to act on it.
 - The agent asks the user before it adds a project to T3 Code, because the project then stays in the user's app.
