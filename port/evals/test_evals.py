@@ -748,6 +748,20 @@ class GrokBuildReaderTest(unittest.TestCase):
         with self.assertRaisesRegex(judge.Unreadable, "line 3 .* not the next one"):
             judge.judge("grok-build", scenario("skip-forge"), self.folder / "skip-pass.jsonl")
 
+    def test_call_that_only_the_database_has_makes_the_transcript_unreadable(self):
+        call = {"role": "assistant", "content": [{"type": "tool-call", "toolCallId": "extra", "toolName": "Shell", "args": {"command": "gh pr view 10"}}]}
+        with (self.folder / "skip-pass/database.jsonl").open("a") as database:
+            database.write(json.dumps(call) + "\n")
+        with self.assertRaisesRegex(judge.Unreadable, "the database has a call"):
+            judge.judge("grok-build", scenario("skip-forge"), self.folder / "skip-pass.jsonl")
+
+    def test_helper_whose_files_do_not_end_together_is_not_reached(self):
+        transcript = self.folder / "helpers-pass/subagents/agent-2.jsonl"
+        lines = transcript.read_text().splitlines(keepends=True)
+        transcript.write_text("".join(line for line in lines if '"tool_use"' not in line))
+        for check in ("helper-row", "helper-quiet"):
+            self.assertEqual("not reached", judge.judge("grok-build", scenario("brief-helpers"), self.folder / "helpers-pass.jsonl")[check].answer)
+
     def test_block_of_an_unknown_type_makes_the_transcript_unreadable(self):
         self.swap("skip-pass.jsonl", '"type": "tool_use"', '"type": "new_call"')
         with self.assertRaisesRegex(judge.Unreadable, "line 2 has a type"):
