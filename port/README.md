@@ -86,6 +86,9 @@ PY
 | A file that moves to a new path | `port/moves.tsv`, one row per file or folder |
 | A new adapter or facts-sheet file | `port/adapters-and-sheets.tsv`, one row per file |
 | A pattern that one ban must let through everywhere | `port/allowed-names.tsv`, one row per ban |
+| A claim in a file that apstack added under `skills/`, and what shows it | `port/proofs.tsv`, one row per claim |
+
+In `port/proofs.tsv`, `proven` is `yes` when a run showed the claim. It is `read` when only documentation, help output, or source code says it, and `no` when nothing has shown it yet.
 
 The golden `.out` files of the `statechart` tests need no row for the upstream `pstack` paths in them. Check A lets that one name through while their ledger status is `verbatim`.
 

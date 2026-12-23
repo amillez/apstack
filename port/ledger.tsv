@@ -41,6 +41,7 @@ port/hunk-exceptions.tsv	added	Hunks of ported files that check B accepts, each 
 port/ledger.tsv	added	This table.
 port/moves.tsv	added	Approved moves of vendor files. Check B compares each destination with its source.
 port/name-exceptions.tsv	added	Lines that check A accepts with one banned name, each with a digest and a reason.
+port/proofs.tsv	added	What shows each claim of a file that apstack added under skills/, or that nothing shows it yet.
 port/sync-vendor.sh	added	Puts upstream pstack/ at an upstream commit on the vendor branch.
 port/test_checks.py	added	Tests for checks A, B and C and for the sync tool.
 port/vendor-snapshot	added	The vendor commit merged into main. Checks B and C compare against it.
