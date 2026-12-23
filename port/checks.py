@@ -101,23 +101,27 @@ GOLDEN_FILE = re.compile(r"skills/statechart/scripts/test/.+\.out")
 GOLDEN_BAN = "pstack"
 
 # "Did not run" and "These ran" count only with a capital letter, because an instruction can say "a check that did not run".
-# Where one of them or "Source: docs" opens a code span, it is text to read or write. "Can be matched" does not say that
-# anything was matched.
+# "Can be matched" does not say that anything was matched.
 PROOF_STATUS = re.compile(r"(?i)\b(?:unproven|not run yet|ran a real task|seen here|not tested|20\d\d-\d\d-\d\d"
-                          r"|(?<!`)(?:(?-i:Did not run|These ran)|source: docs)"
+                          r"|(?-i:Did not run|These ran)|source: docs"
                           r"|nobody has checked|nothing here ran|how (?:these commands|its facts) were checked"
                           r"|(?<!be )matched against (?:the|their) help output"
                           r"|ran (?:here|there|by hand|in the form shown|with other input|against a fake)|as far as the docs say)\b")
+# In a code span, these are text to read or write.
+SPAN_TEXT = re.compile(r"\b(?:Did not run|These ran|(?i:source: docs))\b")
 # A condition, or an order to report, does not state what was tested. It ends at a comma, a semicolon, an opening
 # parenthesis, a pipe outside a code span, or the end of the sentence, so a status after it still counts. It also ends at a
 # date, which always counts. The first group matches a whole code span and keeps it, so a word in the span starts no
 # condition or order. A code span opens and closes with backtick runs of one length.
+# Three forms are narrow, because a proof note comes close to each. "If not tested" can be a claim. "Report" can be a noun,
+# as in "the log and report which failed were not tested". Only "and why" shows that ", which" goes on with the order.
 NO_CLAIM_END = r"(?!20\d\d-\d\d-\d\d|[.!?:]\W)"
 NO_CLAIM_TEXT = rf"(?:{NO_CLAIM_END}[^,;(|`])*"
 NO_CLAIM_SPAN = rf"(?P<run>`+)(?:{NO_CLAIM_END}[^,;(`])+(?P=run)(?!`)"
 NO_CLAIM = re.compile(r"(?P<span>(?<!`)(?P<ticks>`+)(?!`).+?(?<!`)(?P=ticks)(?!`))"
-                      r"|(?:\b(?:If|Say|Tell|Report)|, (?:say|tell|report))\b"
-                      rf"{NO_CLAIM_TEXT}(?:{NO_CLAIM_SPAN}{NO_CLAIM_TEXT})*")
+                      r"|\bReport the following states: not tested(?=,)"
+                      r"|(?:\b(?:If|Say|Tell|Report)|, (?:if(?! not\b)|say|tell|report)|\band report which [a-z]+s(?= were\b))\b"
+                      rf"{NO_CLAIM_TEXT}(?:{NO_CLAIM_SPAN}{NO_CLAIM_TEXT})*(?:, which {NO_CLAIM_TEXT}(?=, and why\b))?")
 
 SKILL_FILE = re.compile(r"skills/[^/]+/SKILL\.md")
 CAPABILITY_SECTION = re.compile(r"^## `([a-z-]+)`$", re.M)
@@ -467,11 +471,16 @@ class Repo:
                      [b[1:] for b in body if b[0] == "+"]) for lines, body in found]
 
 
+def without_instructions(line):
+    """The line without its conditions, its orders to report, and the text to read or write in its code spans."""
+    return NO_CLAIM.sub(lambda m: SPAN_TEXT.sub("", m["span"] or "") + " ", line)
+
+
 def check_proof_status(repo):
     added = [row.path for row in repo.ledger if row.status == "added" and row.path.startswith("skills/") and row.path in repo.main]
     return [f"{path}:{number}: {found[0]!r} is a proof status or a date in a file that agents read. Put it in {PROOFS}."
             for path in added for number, line in enumerate(lines_of(repo.text(repo.main[path].blob)), start=1)
-            if (found := PROOF_STATUS.search(NO_CLAIM.sub(r"\g<span> ", line)))]
+            if (found := PROOF_STATUS.search(without_instructions(line)))]
 
 
 def check_a(repo):
