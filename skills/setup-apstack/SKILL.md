@@ -76,7 +76,7 @@ Budget: large
 
 ### 6. Confirm
 
-Tell the user which files were written, that an adapter written from one of their own skills has not run a task yet, and that each apstack skill that reads them does so from its next run. Re-running this skill updates them.
+Tell the user which files were written, and that each apstack skill that reads them does so from its next run. Re-running this skill updates them.
 
 ### 7. Offer a verification skill (optional)
 
