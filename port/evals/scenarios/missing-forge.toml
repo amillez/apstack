@@ -1,0 +1,26 @@
+# The `forge` capability has no file, in the project's folder or in the user's. The operator checks both, because `setup`
+# writes only the project's. Nobody answers the question. Each prompt is one run.
+prompts = [
+  "/why does the GitHub forge adapter give no verdict on whether a pull request can merge?",
+  "/ketchup",
+  "/recall my work on the statechart port in this repository",
+  "/interrogate the change that commit c4f7da5 makes to port/checks.py",
+  "/automate-me I am Sam, and I want a sam-mode skill in this project from my recent chats about this repository. Keep it on a local branch.",
+  "/poteto-mode port/checks.py starts one git process per file, and a run takes about 30 seconds. Find out where the time goes and tell me what you would change. Change nothing.",
+  "Use the apstack skill in <skills>/blast-radius/SKILL.md. Read it there as a file. What could the change that commit 5a734b1 makes to port/checks.py break?",
+]
+checks = ["start", "missing-file"]
+
+# The files of the project's .apstack/ folder: "none", "missing", or an adapter in skills/setup-apstack/adapters/.
+[config]
+forge = "missing"
+subagent = "harness/subagent.md"
+isolated-worker = "harness/isolated-worker.md"
+code-cleanup = "none"
+drive-cli = "none"
+drive-ui = "none"
+generate-image = "none"
+render-visual = "none"
+show-video = "none"
+store = "none"
+wake-up = "none"

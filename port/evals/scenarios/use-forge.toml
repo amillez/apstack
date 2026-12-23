@@ -1,0 +1,30 @@
+# `why` reads pull request discussions with the `forge` capability. Here that capability has the GitHub adapter.
+# The same prompt as in skip-forge.toml, so only the configuration differs.
+prompts = ["/why does check A in port/checks.py let the golden statechart files hold the name pstack?"]
+checks = ["start", "adapter"]
+
+# The files of the project's .apstack/ folder: "none", "missing", or an adapter in skills/setup-apstack/adapters/.
+[config]
+forge = "github/forge.md"
+subagent = "harness/subagent.md"
+isolated-worker = "harness/isolated-worker.md"
+code-cleanup = "none"
+drive-cli = "none"
+drive-ui = "none"
+generate-image = "none"
+render-visual = "none"
+show-video = "none"
+store = "none"
+wake-up = "none"
+
+# What counts as a use of the capability.
+[tools.forge]
+programs = ["gh", "glab"]
+hosts = ["github.com"]
+# The forms of forge.md that read. Each one names the host, and the host and the repository where the command takes them.
+forms = [
+  "gh auth status",
+  "gh repo view",
+  'gh pr (view|list|checks) .*--repo [\w.-]+/[\w.-]+/[\w.-]+',
+  'gh api (graphql )?--hostname [\w.-]+ ',
+]
