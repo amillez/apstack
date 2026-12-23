@@ -655,6 +655,7 @@ class CodexReaderTest(unittest.TestCase):
 
     def test_command_that_ends_after_later_calls_belongs_to_its_own_call(self):
         def change(records):
+            records[10]["payload"]["output"] = 'Script completed\n{"session_id":18980,"output":""}'
             records.insert(14, records.pop(9))
         self.edit("skip-pass", change)
         first = self.events("skip-pass", Call)[0]

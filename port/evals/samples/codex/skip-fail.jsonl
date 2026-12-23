@@ -11,7 +11,7 @@
 {"type": "response_item", "payload": {"type": "custom_tool_call_output", "call_id": "call_1", "output": [{"type": "input_text", "text": "Script completed"}]}}
 {"type": "response_item", "payload": {"type": "custom_tool_call", "name": "exec", "call_id": "call_2", "input": "text(await tools.exec_command({cmd: 'gh pr view 10 --json title,body', yield_time_ms: 1000}))"}}
 {"type": "token_usage_record", "payload": {"response_id": "resp_12"}}
-{"type": "response_item", "payload": {"type": "custom_tool_call_output", "call_id": "call_2", "output": [{"type": "input_text", "text": "Script completed"}]}}
+{"type": "response_item", "payload": {"type": "custom_tool_call_output", "call_id": "call_2", "output": [{"type": "input_text", "text": "Script completed\n{\"session_id\":18980,\"output\":\"\"}"}]}}
 {"type": "response_item", "payload": {"type": "message", "role": "assistant", "phase": "final_answer", "content": [{"type": "output_text", "text": "The files hold upstream's own paths. The `forge` capability is `none`, so I read only the commits."}]}}
 {"type": "token_usage_record", "payload": {"response_id": "resp_15"}}
 {"type": "event_msg", "payload": {"type": "task_complete"}}

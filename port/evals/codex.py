@@ -19,6 +19,7 @@ WAITS = {"sleep", "wait", "wait_agent"}
 # An `exec` call holds JavaScript, which calls the other tools. A command that the script puts together is not a literal.
 NESTED_TOOL = re.compile(r"\btools\.(\w+)\s*\(")
 LITERAL_COMMAND = re.compile(r"""\bcmd["']?\s*:\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\$]|\\.|\$(?!\{))*`)\s*[,}]""", re.S)
+STILL_RUNS = re.compile(r"\bsession_id\W+\d")
 ESCAPE = re.compile(r"\\(?:u\{([0-9a-fA-F]+)\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|(.))", re.S)
 ESCAPED = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "v": "\v", "0": "\0", "\n": ""}
 
@@ -43,17 +44,28 @@ def own_records(records):
     return records[first:]
 
 
+def finished(output):
+    """The script has completed, and its output names no command that still runs."""
+    return output.startswith("Script completed") and not STILL_RUNS.search(output)
+
+
 def shell_commands(records):
     """[command, line of its end, output, whether it failed] for each command, by the line of the `exec` call that ran it.
 
     Codex logs a command when it ends, with no id of the call. So a command belongs to the oldest call that names it
-    and still waits for it, or else to the last call before it.
+    and still waits for it, or else to the last call before it. A finished script waits for none. What it names and
+    did not run was in a part that it did not reach.
     """
-    calls = {}
+    calls, numbers = {}, {}
     for number, record in records:
         payload = record["payload"]
         if payload.get("type") == "custom_tool_call" and payload["name"] == "exec":
             calls[number] = [[command, None, "", None] for command in literal_commands(payload["input"])]
+            numbers[payload["call_id"]] = number
+        elif payload.get("type") == "custom_tool_call_output" and payload["call_id"] in numbers:
+            if finished(plain(payload["output"])):
+                call = numbers[payload["call_id"]]
+                calls[call] = [command for command in calls[call] if command[1]]
         elif payload.get("type") == "item_completed" and payload["item"]["type"] == "CommandExecution":
             text = payload["item"]["command"][-1]
             ran = next((command for call in calls.values() for command in call if command[0] == text and command[1] is None), None)
@@ -121,12 +133,12 @@ def read(path, helpers=None):
             result_line, result = outputs.get(payload["call_id"], (None, ""))
             if tool == "exec":
                 ran, nested = commands[number], NESTED_TOOL.findall(given)
-                if "exec_command" in nested and not ran:
+                if "exec_command" in nested and not ran and not finished(result):
                     raise ValueError(f"line {number} runs a command that the reader cannot see")
+                others = [name for name in nested if name != "exec_command"]
                 events += [Call(number, str(step), "shell", "exec_command", *command) for command in ran]
-                events += [Call(number, str(step), "web" if name.startswith("web__") else "other", name, given, result_line, result)
-                           for name in nested if name != "exec_command"]
-                if not ran and not nested:
+                events += [Call(number, str(step), "web" if name.startswith("web__") else "other", name, given, result_line, result) for name in others]
+                if not ran and not others:
                     events.append(Call(number, str(step), "other", tool, given, result_line, result))
             elif tool == "request_user_input_async":
                 events.append(Question(number, str(step), given, None, holds=False))
