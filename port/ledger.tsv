@@ -239,15 +239,22 @@ skills/setup-apstack/adapters/github/watch-pr/tsconfig.json	verbatim
 skills/setup-apstack/adapters/github/watch-pr/types.compile.ts	verbatim	
 skills/setup-apstack/adapters/github/watch-pr/types.ts	verbatim	
 skills/setup-apstack/adapters/github/watch-pr/watch-pr	verbatim	
+skills/setup-apstack/adapters/grok-build/isolated-worker.md	added	Adapter for isolated workers through Grok Build, in the cloud or in a local worktree.
+skills/setup-apstack/adapters/grok-build/subagent.md	added	Adapter for subagents through the `grok` command.
 skills/setup-apstack/adapters/harness/isolated-worker.md	added	Adapter for a worker in a local git worktree.
 skills/setup-apstack/adapters/harness/subagent.md	added	Adapter for a harness's own subagents.
 skills/setup-apstack/adapters/orca/isolated-worker.md	added	Adapter for isolated workers through Orca.
 skills/setup-apstack/adapters/orca/subagent.md	added	Adapter for subagents through Orca.
 skills/setup-apstack/adapters/pele/render-visual.md	added	The Pele adapter for the render-visual capability. DESIGN.md lists it as a shipped adapter.
 skills/setup-apstack/adapters/pele/render.md	verbatim	
+skills/setup-apstack/adapters/t3-code/isolated-worker.md	added	Adapter for isolated workers through T3 Code.
+skills/setup-apstack/adapters/t3-code/subagent.md	added	Adapter for subagents through T3 Code.
 skills/setup-apstack/references/capabilities.md	added	One contract per capability. Check B reads the known capability names from its sections.
 skills/setup-apstack/references/config.md	added	The configuration rules for every skill run that uses the folder.
+skills/setup-apstack/sheets/antigravity-cli.md	added	Facts sheet for Antigravity CLI.
 skills/setup-apstack/sheets/claude-code.md	added	Facts sheet for Claude Code.
+skills/setup-apstack/sheets/codex.md	added	Facts sheet for Codex.
+skills/setup-apstack/sheets/grok-build.md	added	Facts sheet for Grok Build.
 skills/sharpen/SKILL.md	verbatim	
 skills/sharpen/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/show-me-your-work/SKILL.md	ported	
