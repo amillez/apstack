@@ -144,6 +144,7 @@ Some upstream lines start an agent or use a pull request without naming a tool. 
 - **When the capability is optional for the skill's goal**, the line also says what the agent does when the capability is `none`. `figure-it-out` does each unit itself, and `why` answers from the rest of the record. `recall` and `automate-me` read the history themselves. `no-prose` keeps the surviving prose and points to the ablation as the next step.
 - **`forge` covers pull requests and their checks**, so a line that also reads tickets or other CI runs, as in `recall` and `ketchup`, keeps upstream's instruction to check those and names no tool for them.
 - **A principle skill** is advice with no steps. Its plain delegation wording stays as upstream wrote it, with no declaration and no start check. The limit is that a principle skill used on its own does not read the configuration. The skill that reads it applies the advice through its own capabilities.
+- **The judge line of `figure-it-out`**, "Pair delegated work with a judge, started with the `subagent` capability.", stays as it is, by the owner's decision of 2026-12-23. It does not say when the judge runs, and neither does upstream.
 
 ### User docs
 
@@ -209,6 +210,7 @@ The owner decided on 2026-12-22 that these eleven statements stay as upstream wr
 - Only the owner merges pull requests of `amillez/apstack`. This is the owner's rule, from the brief of build step 3. The GitHub forge adapter lets a repository's documents forbid merges by agents, and this line does. No agent merges a pull request here or turns on merge when ready.
 - Upstream sits on the `vendor` branch. Each sync is a merge into `main` that lands as a merge commit, never a squash or a rebase, so the next sync keeps the ancestry. The repository allows only merge commits.
 - A version is upstream's version plus a counter, such as `0.15.51-a1`. The owner decided on 2026-12-22 that it lives in a git tag of that form, set at the first release. No file holds it.
+- The owner approved the facts corrections of pull request 13 on 2026-12-23.
 - Each adapter and sheet carries the line `Status: unproven.` near its top until it has run a real task.
 
 These tables grant exemptions from the port checks. The owner reviews every row that a PR adds or changes in them:
