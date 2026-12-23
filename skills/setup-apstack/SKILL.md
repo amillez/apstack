@@ -28,7 +28,7 @@ Enumerate the model slugs you can pass to a subagent in this session, the way th
 
 ### 2. Load current state
 
-The default role-to-model mapping is the suggested role table in your harness's facts sheet, in the shape shown in step 5 below. If `models.md` already exists, read it and treat its `Budget` line and its role rows as the current choices. Otherwise start from those defaults. A row whose role is not in step 5 is from a retired role. Drop it.
+The default role-to-model mapping is the suggested role table in your harness's facts sheet, in the shape shown in step 5 below. If `models.md` already exists, read it and treat its `Budget` line and its role rows as the current choices. Otherwise start from those defaults. A row whose role is not in step 5, such as `hardest tasks`, `architect runners`, `reflect tooling`, or `why investigators`, is from a retired role. Drop it.
 
 Every value in an existing `models.md` is the user's choice and stays, including every `session` value.
 
