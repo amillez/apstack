@@ -299,6 +299,11 @@ class ChangedSampleTest(SampleCopy):
         failed = ('"content": "(cut)"', '"is_error": true, "content": "Exit code 1\\nHTTP 503: Service Unavailable"')
         self.assertAnswer("not reached", "use-forge", "adapter", self.changed("adapter-pass", failed), "3 uses")
 
+    def test_command_that_shows_its_help_or_opens_a_browser_is_not_a_read(self):
+        for option in ("--help", "-h", "--web"):
+            path = self.changed("adapter-pass", ("gh pr view 10", f"gh pr view 10 {option}"), ("gh api graphql", "git show"))
+            self.assertAnswer("not reached", "use-forge", "adapter", path, "none is known")
+
     def test_read_whose_end_nobody_saw_is_not_a_read(self):
         background = ('"content": "(cut)"', '"content": "Command running in background with ID: b1."')
         self.assertAnswer("not reached", "use-forge", "adapter", self.changed("adapter-pass", background), "3 uses")
@@ -513,6 +518,10 @@ class AdapterStartTest(SampleCopy):
     def test_two_starts_in_one_call_and_a_resume(self):
         found = self.helpers(HERE / "samples/starts-grok.jsonl")
         self.assertEqual([(5, "grok-4.7", "medium"), (5, "grok-4.7", "low")], [(helper.line, helper.model, helper.effort) for helper in found])
+
+    def test_look_at_the_help_starts_no_helper(self):
+        for command in ("t3 thread start --help", "grok -p x -m grok-4.7 --help"):
+            self.assertEqual([], started_by(Call(1, "1", "shell", "Bash", command, None, "")), command)
 
     def test_the_table_knows_the_command_of_each_adapter(self):
         for adapter in ("t3-code/subagent.md", "grok-build/subagent.md"):
