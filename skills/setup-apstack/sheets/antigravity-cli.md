@@ -26,10 +26,11 @@
 | Plugin | `~/.gemini/config/plugins/<plugin>/skills/<name>/SKILL.md` |
 
 - When the same name is in several folders, one copy runs, and the first folder in this table that has it wins. So a project's copy wins over both user folders, and a CLI-only copy wins over the project's. When you compare or search the user's skills, look in all four folders outside the project. A plugin skill never clashes, because its name starts with the plugin's name.
-- A repository can name one more folder for each user, in `personal_customization_dir` in `.gemini/config.json`. It comes after the CLI-only folders and before the project's.
+- A repository can name one more folder for each user, in `personal_customization_dir` in `.gemini/config.json`. The skills are in `.agents/skills/` inside it. It comes after the CLI-only folders and before the project's.
 - Your skill list gives names and descriptions. When it is too long, the longest entries lose their description. In a file that later sessions read, name a skill by its absolute path.
 - To read a sibling skill, use the folder of the copy that is running.
-- Only the folders directly under `skills/` load, unless a `skills.json` next to `skills/` names others.
+- Only the folders directly under `skills/` load, and packages with versions, in `skills/<package>/<version>/SKILL.md`. One version of a package loads: `stable` when the package has it, or else the highest version number.
+- A `skills.json` next to `skills/` can name other folders to load. Its `exclude` list hides a skill in every folder except the CLI-only ones.
 - One read returns at most 800 lines or 45 KiB. Read a longer file in parts.
 
 ## Slash-only skills

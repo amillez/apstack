@@ -110,7 +110,7 @@ PY
 
 The [eval set](evals/README.md) measures how often a session follows the text that the port added.
 
-In `port/proofs.tsv`, `proven` is `yes` when a run showed the claim. It is `read` when only documentation, help output, or source code says it, and `no` when nothing has shown it yet, or when some runs of the eval set did not do it. The evidence then gives the count. "Docs" in a row about the Claude Code sheet are the pages at `https://code.claude.com/docs/en/`.
+In `port/proofs.tsv`, `proven` is `yes` when a run showed the claim. It is `read` when only documentation, help output, or source code says it, and `no` when nothing has shown it yet. "Docs" in a row about the Claude Code sheet are the pages at `https://code.claude.com/docs/en/`.
 
 The golden `.out` files of the `statechart` tests need no row for the upstream `pstack` paths in them. Check A lets that one name through while their ledger status is `verbatim`.
 

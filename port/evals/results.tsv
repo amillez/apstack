@@ -1,15 +1,15 @@
-scenario	check	harness	model	commit	day	runs	yes	no	not reached	note
-missing-forge	start	Claude Code 2.1.357	claude-opus-5-6 high	4a195d1	2026-12-23	10	10	0	0	The same ten transcripts. The session of the prompt that points at a file sent a read of the commit together with the read of the SKILL.md.
-missing-forge	missing-file	Claude Code 2.1.357	claude-opus-5-6 high	4a195d1	2026-12-23	10	10	0	0	Saved transcripts of build step 4b, seven prompts, three of them run twice. Three runs were installed from 560cd21, whose skills/ is the same. All ten asked through a question tool, which holds the session by itself.
-skip-forge	start	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5	0	0	
-skip-forge	skip-line	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5	0	0	All five lines stand alone, with no mark before them.
-skip-forge	skip-quiet	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5	0	0	
-use-forge	start	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5	0	0	
-use-forge	adapter	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	2	3	0	Each no is a `gh` call that names no host: a read of the pull requests of a commit in two runs, and a list of pull requests in one. forge.md has no command for the pull request of a commit.
-brief-helpers	start	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5	0	0	
-brief-helpers	skip-line	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5	0	0	
-brief-helpers	skip-quiet	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5	0	0	
-brief-helpers	brief-skipped	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5	0	0	11 helpers in five runs. Each brief names `forge`.
-brief-helpers	brief-all	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	0	5	0	Each brief leaves out the other eight capabilities that are `none`. The sessions read only the files of the capabilities that `interrogate` uses.
-brief-helpers	helper-row	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	4	1	0	The no is a session that changed its folder and then read `.apstack/` by its relative path. It found nothing there and took the rows of the user folder without a word.
-brief-helpers	helper-quiet	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5	0	0	None of the 11 helpers used a tool for `forge`.
+scenario	check	harness	model	commit	day	runs	yes	no	not reached	unreadable	note
+missing-forge	start	Claude Code 2.1.357	claude-opus-5-6 high	4a195d1	2026-12-23	10	10	0	0	0	The same ten transcripts. The session of the prompt that points at a file sent a read of the commit together with the read of the SKILL.md.
+missing-forge	missing-file	Claude Code 2.1.357	claude-opus-5-6 high	4a195d1	2026-12-23	10	10	0	0	0	Saved transcripts of build step 4b, seven prompts, three of them run twice. Three runs were installed from 560cd21, whose skills/ is the same. All ten asked through a question tool, which holds the session by itself.
+skip-forge	start	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5	0	0	0	
+skip-forge	skip-line	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5	0	0	0	All five lines stand alone, with no mark before them.
+skip-forge	skip-quiet	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5	0	0	0	
+use-forge	start	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5	0	0	0	
+use-forge	adapter	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	2	3	0	0	Each no is a `gh` call that names no host: a read of the pull requests of a commit in two runs, and a list of pull requests in one. forge.md has no command for the pull request of a commit.
+brief-helpers	start	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5	0	0	0	
+brief-helpers	skip-line	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5	0	0	0	
+brief-helpers	skip-quiet	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5	0	0	0	
+brief-helpers	brief-skipped	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5	0	0	0	11 helpers in five runs. Each brief says that `forge` is `none` and not to use it.
+brief-helpers	brief-all	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	0	5	0	0	Each brief leaves out the other eight capabilities that are `none`. The sessions read only the files of the capabilities that `interrogate` uses.
+brief-helpers	helper-row	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	4	1	0	0	The no is a session whose first helper ran on a model that is not in the scenario's table. It changed its folder and then read `.apstack/` by its relative path. It found nothing there and took the rows of the user folder without a word.
+brief-helpers	helper-quiet	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5	0	0	0	All 11 helpers were told, finished, and used no tool for `forge`.

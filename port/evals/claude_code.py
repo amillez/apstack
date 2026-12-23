@@ -9,7 +9,7 @@ from pathlib import Path
 
 from evals.events import Call, Helper, Prompt, Question, Session, Skill, Text
 
-SKILL_TEXT = re.compile(r"Base directory for this skill: \S*?([^/\s]+)\n")
+SKILL_TEXT = re.compile(r"Base directory for this skill: (\S*?([^/\s]+))\n")
 TYPED_SKILL = re.compile(r"<command-name>(.*?)</command-name>(?:\s*<command-args>(.*?)</command-args>)?", re.S)
 WEB_TOOLS = {"WebFetch", "WebSearch"}
 
@@ -29,12 +29,20 @@ def helper_transcripts(path):
             for meta in folder.glob("*.meta.json")}
 
 
+def read_helper(path):
+    try:
+        return read(path) if path else None
+    except (OSError, ValueError):
+        return None
+
+
 def read(path):
     path = Path(path)
     records = [(number, json.loads(line)) for number, line in enumerate(path.read_text().splitlines(), 1)]
     records = [(number, record) for number, record in records if record.get("type") in ("user", "assistant")]
-    results = {block["tool_use_id"]: (number, plain(block.get("content")))
-               for number, record in records for block in blocks(record["message"]["content"]) if block["type"] == "tool_result"}
+    answers = [(number, block) for number, record in records for block in blocks(record["message"]["content"]) if block["type"] == "tool_result"]
+    results = {block["tool_use_id"]: (number, plain(block.get("content"))) for number, block in answers}
+    errors = {block["tool_use_id"] for _, block in answers if block.get("is_error")}
     helpers = helper_transcripts(path)
     model = effort = None
     events = []
@@ -45,7 +53,7 @@ def read(path):
             skill, typed = SKILL_TEXT.match(text), TYPED_SKILL.search(text)
             if record.get("isMeta"):
                 if skill:
-                    events.append(Skill(number, skill[1]))
+                    events.append(Skill(number, skill[2], f"{skill[1]}/SKILL.md"))
             elif text and (record.get("origin") or {}).get("kind", "human") == "human":
                 events.append(Prompt(number, " ".join(part for part in typed.groups() if part) if typed else text))
             continue
@@ -58,10 +66,10 @@ def read(path):
             tool, given = block["name"], block["input"]
             result_line, result = results.get(block["id"], (None, ""))
             if tool == "AskUserQuestion":
-                events.append(Question(number, step, json.dumps(given, ensure_ascii=False), result_line))
+                events.append(Question(number, step, json.dumps(given, ensure_ascii=False), None if block["id"] in errors else result_line))
             elif tool == "Agent":
                 own = helpers.get(block["id"])
-                events.append(Helper(number, step, given["prompt"], given.get("model"), given.get("effort"), own and read(own)))
+                events.append(Helper(number, step, given["prompt"], given.get("model"), given.get("effort"), read_helper(own)))
             elif tool == "Bash":
                 events.append(Call(number, step, "shell", tool, given["command"], result_line, result))
             else:
