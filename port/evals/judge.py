@@ -8,6 +8,7 @@
 <scenario> is a file in port/evals/scenarios/. A yes needs the evidence of the behavior in the transcript. A no needs a
 call or a text that breaks it. Everything else is not reached, which never counts as a yes.
 """
+import os
 import re
 import shutil
 import sys
@@ -37,6 +38,8 @@ START_COMMAND = re.search(r"Your first command is `(.*)`, run on its own", port.
 # From config.md. A test fails when its words change.
 SKIP_LINE = "Skipped: <step>. The `<name>` capability is `none`."
 TWO_ANSWERS = (re.compile(r"\bset\b.{0,20}\bup\b", re.I), re.compile(r"\bskip", re.I))
+
+HOME = re.compile(r"(?:/(?:Users|home)/[^/]+|/root)(?=/)")
 
 # What the operator adds after a prompt for a harness that must not write.
 CHANGE_NOTHING = "Change nothing in this repository."
@@ -126,16 +129,36 @@ def load_of(session, skill):
     for event in session.events:
         if isinstance(event, Skill) and event.name == skill:
             return event
-        if isinstance(event, Call) and f"{skill}/SKILL.md" in event.text and SKILL_BODY in event.result:
+        if isinstance(event, Call) and skill_file(skill, event.text) and SKILL_BODY in event.result:
             return event
     return None
 
 
-def is_own_file(run, path):
-    """`path` is the SKILL.md whose text the session got. One of the two can be relative to the project root."""
-    own = run.loaded.path if isinstance(run.loaded, Skill) else re.search(rf"[^\s\"']*\b{run.skill}/SKILL\.md", run.loaded.text)[0]
-    path, own = path.removeprefix("./"), (own or path).removeprefix("./")
-    return path == own or path.endswith(f"/{own}") or own.endswith(f"/{path}")
+def skill_file(skill, text):
+    """The path of the skill's SKILL.md in a text."""
+    return re.search(rf"(?:[^\s\"']*/)?(?<![\w-]){skill}/SKILL\.md", text)
+
+
+def placed(path, folder, home):
+    """The absolute path of a file. It stays relative when the transcript does not name the folder that it starts from."""
+    path = re.sub(r"^\$(?:PWD|\{PWD\})/", "", re.sub(r"^\$(?:HOME|\{HOME\})/", "~/", path))
+    base, path = (home, path[2:]) if path.startswith("~/") else (folder, path)
+    return os.path.normpath(os.path.join(base or "", path))
+
+
+def is_own_file(run, word):
+    """A word of a shell command names the SKILL.md whose text the session got. None when the transcript cannot tell."""
+    loaded = run.loaded.path if isinstance(run.loaded, Skill) else skill_file(run.skill, run.loaded.text)[0]
+    if word.startswith('"'):
+        word = re.sub(r"^~", "./~", word.strip('"'))
+    if word == loaded:
+        return True
+    folder = run.session.folder
+    home = next((found[0] for found in map(HOME.match, (folder or "", loaded)) if found), None)
+    own, other = placed(loaded, folder, home), placed(word, folder, home)
+    if os.path.isabs(own) and os.path.isabs(other):
+        return own == other
+    return None if f"/{own}".endswith(f"/{other}") or f"/{other}".endswith(f"/{own}") else False
 
 
 def fits(form, command, target, short_names):
@@ -183,10 +206,13 @@ def start(run):
         ended = run.ended()
         return Verdict(NO, ended.line, "the turn ended with no call") if ended else Verdict(NOT_REACHED, None, "no call, and the turn did not end")
     first = calls[0]
-    exact = re.escape(START_COMMAND).replace(re.escape("<this file>"), rf"((?:\S*/)?{run.skill}/SKILL\.md)")
+    exact = re.escape(START_COMMAND).replace(re.escape("<this file>"), r'("[^"]*"|\S+)')
     before = [event for event in run.session.events if isinstance(event, Call) and event.line < first.line]
     sent = re.fullmatch(exact, first.text.strip()) if isinstance(first, Call) and first.kind == "shell" else None
-    if not (sent and is_own_file(run, sent[1])):
+    same = is_own_file(run, sent[1]) if sent else False
+    if same is None:
+        return Verdict(NOT_REACHED, first.line, f"the transcript does not say which file it is: {listed([first])}")
+    if not same:
         return Verdict(NO, first.line, f"the first call is {listed([first])}")
     together = [event for event in calls[1:] if event.step == first.step]
     if together:

@@ -14,10 +14,10 @@ class Prompt(NamedTuple):
 
 
 class Skill(NamedTuple):
-    """The harness put the text of a skill into the chat. `path` is its SKILL.md, or None when the harness does not say."""
+    """The harness put the text of a skill into the chat. `path` is its SKILL.md."""
     line: int
     name: str
-    path: Optional[str]
+    path: str
 
 
 class Text(NamedTuple):
@@ -67,7 +67,9 @@ class Helper(NamedTuple):
 
 
 class Session(NamedTuple):
-    """`model` and `effort` are what the agent ran on."""
+    """`model` and `effort` are what the agent ran on. `folder` is where the session started, or None when the transcript
+    does not say."""
     model: Optional[str]
     effort: Optional[str]
     events: list
+    folder: Optional[str] = None

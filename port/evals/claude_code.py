@@ -77,4 +77,4 @@ def read(path):
             else:
                 kind = "web" if tool in WEB_TOOLS else "other"
                 events.append(Call(number, step, kind, tool, json.dumps(given, ensure_ascii=False), result_line, result, failed))
-    return Session(model, effort, events)
+    return Session(model, effort, events, next((record["cwd"] for _, record in records if "cwd" in record), None))

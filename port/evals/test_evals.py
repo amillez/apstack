@@ -582,7 +582,7 @@ class CodexReaderTest(unittest.TestCase):
     def test_helper_without_a_transcript_still_says_what_it_ran_on(self):
         (self.folder / "helpers-pass/adversary_2.jsonl").unlink()
         first, second = self.events("helpers-pass", Helper)
-        self.assertEqual(("gpt-6.2-sol", "low", []), tuple(second.session))
+        self.assertEqual(("gpt-6.2-sol", "low", []), second.session[:3])
         self.assertTrue(first.session.events)
 
     def test_history_that_a_helper_was_started_with_is_not_its_own(self):

@@ -136,7 +136,7 @@ def read(path, helpers=None):
                 events.append(Helper(number, str(step), None, start.get("model"), start.get("reasoning_effort"), read_helper(activity, helpers)))
             else:
                 events.append(Call(number, str(step), "wait" if tool in WAITS else "other", tool, given, result_line, result))
-    return Session(model, effort, events)
+    return Session(model, effort, events, next((payload["cwd"] for _, payload in payloads if "cwd" in payload), None))
 
 
 def started_path(result):
