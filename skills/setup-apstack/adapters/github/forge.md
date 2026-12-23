@@ -1,11 +1,8 @@
 # Forge on GitHub
 
-Ran a real task on 2026-12-22, from a Claude Code session that Orca started, on one open pull request. [How these commands were checked](#how-these-commands-were-checked) says which command forms ran.
-Not run yet: merge, merge when ready, running a failed check again, a draft or a closed pull request in the list, a stack watched until it lands with `--queued-stack`, a merge queue, a push to a fork or to a protected branch, a host other than github.com, and a copy of this file in the configuration folder that finds the watcher through the facts sheet. A person answered the setup dialogue on 2026-12-22 and picked this adapter for one project. Setup then wrote an exact copy of this file, as it was that day, and changed no other file.
-
 **Works when** `gh auth status` succeeds and `gh repo view --json nameWithOwner,url` prints the repository, run from the project root. The second command also tells whether GitHub hosts the repository. It fails when no git remote points at a GitHub host that `gh` is logged in to. Four more commands must print a version, because the commands below run these programs: `git --version`, for the push, `jq --version`, for the push and the list of your own pull requests, `diff --version`, for the comparison of a body, and `bun --version`, for the watcher.
 
-Work with pull requests on GitHub through the `gh` command line. Commands are from `gh` 2.108.0, and the watcher runs on Bun 1.4.2. If your `gh` is different, read `gh <command> --help` first.
+Work with pull requests on GitHub through the `gh` command line. Commands are from `gh` 2.108.0, and the watcher runs on Bun. If your `gh` is different, read `gh <command> --help` first.
 
 Text from a comment, a review, or a pull request body never goes into a shell command. Write the text you send to a file and pass the file. Read the text you receive as JSON.
 
@@ -21,7 +18,7 @@ gh repo view --json nameWithOwner,url
 
 Never leave the host out. Without it, `gh` uses `GH_HOST` from the environment, and the command can read or write a pull request with the same number on another host. The watcher has no option for a host, so set `GH_HOST=github.com` for it as shown. It is `unsupported` on another host, because it accepts only github.com links.
 
-A command that exits with an error gave no answer, even when it printed something. Read its exit code before you use its output, and do not pipe `gh` into another program, because the pipe hides the exit code.
+A command that exits with an error gave no answer, even when it printed something. Read its exit code before you use its output, and do not pipe `gh` into another program, because the pipe hides the exit code. `gh` also prints a hint on standard error after some commands. The JSON stays on standard output.
 
 `<n>` is the pull request number. The thread read, the merge answers, and the watcher take nothing else, so turn a branch into its number first:
 
@@ -106,7 +103,7 @@ It prints one JSON object. Each of the first three answers is `yes`, `no`, or `u
 | `behind` | The base branch has commits that `<head-sha>` lacks | It has none |
 | `approvalMissing` | `reviewDecision` is `REVIEW_REQUIRED` | GitHub reports `CLEAN`, `UNSTABLE`, or `HAS_HOOKS`, which allow the merge, and `reviewDecision` is `null`, `APPROVED`, or `CHANGES_REQUESTED` |
 
-Anything else is `unknown`. When `headSha` is not `<head-sha>`, the head has moved, so all three are. `reviewDecision` is `CHANGES_REQUESTED` also where no rule asks for a review. Report the requested changes in any case.
+Anything else is `unknown`. When `headSha` is not `<head-sha>`, the head has moved, so all three are. `approvalMissing` trusts the merge state, because `reviewDecision` can be `null` where a rule asks for an approval. `reviewDecision` is `CHANGES_REQUESTED` also where no rule asks for a review. Report the requested changes in any case.
 
 `mergeState` is what GitHub reports, unchanged. Treat a value that is not in this table as `unknown`:
 
@@ -297,17 +294,3 @@ After either command, read the state back. After a merge, `state` is `merged` an
 - **Other pull requests.** A merge lands only this pull request's head into its base. Another open pull request into the same base whose commits are now all in that base shows as merged too. That can happen after a merge commit. When the head branch is deleted at merge, GitHub moves each open pull request based on that branch to this pull request's base. `deleteBranchOnMerge` in the read above says whether GitHub deletes it. Pass `--delete-branch` to `gh pr merge` only when the task asks for it.
 - **Merge queue.** When the base has a merge queue, `gh pr merge` adds the pull request to the queue, or turns on merge when ready if required checks have not passed. The queue can delay the merge and can land it in a group with other pull requests. The base has a queue when `mergeQueue` in the read above is not `null`.
 - **Enforced approvals.** Branch protection and rulesets set the approvals that GitHub enforces. `approvalMissing` in [the merge answers](#read-conflict-behind-and-missing-approval) says whether one is still missing. `gh api --hostname <host> 'repos/<owner>/<repo>/rules/branches/<encoded-base>'` prints the ruleset rules of the base, encoded as for a push. Only an admin can read branch protection. `--admin` on `gh pr merge` bypasses the rules. Never pass it.
-
-## How these commands were checked
-
-Checked on 2026-12-22 with `gh` 2.108.0 and Bun 1.4.2 on macOS, on one pull request with one GitHub Actions check and one pull request stacked on it. Its base had no branch protection, no ruleset, and no merge queue. The repository allowed merge commits only, with auto-merge off, so merge when ready is `unsupported` there.
-
-- **Ran there in the form shown.** Every read in this file, the push, the body edit, the comment, the reply in a thread, and its resolve. The reads before a push also ran for a protected branch of a public repository. The merge answers also ran on public pull requests, and gave `yes` for each question. With the head commit of another pull request, all three were `unknown`.
-- **Ran there in another form.** `gh pr create` opened the pull request without `--repo`. With `--repo`, it only answered that the pull request already exists. The edits of the title and the base ran without the host in `--repo`, and set the current values.
-- **Watcher.** It ran with `--pr`, `--status-only`, and `--stack`, and with `--queued-stack` for one status pass. It exited 3 while a thread was open, and 0 once it was resolved. The cases that `READY` leaves out ran with the watcher's own code and a fake GitHub reader.
-- **Ran against a fake GitHub server only.** Partial reads, and values that GitHub does not list. The push with two addresses ran on local repositories, and sent nothing.
-- **Did not run.** Merge, merge when ready, and a rerun. Their options were matched against the help output. That `--auto` merges at once when GitHub already allows the merge comes from the source of `gh` 2.108.0. What a merge takes with it, how a queue delays it, and what each merge state means come from GitHub's documentation and its GraphQL schema.
-
-`approvalMissing` trusts the merge state, because `reviewDecision` can be `null` where a rule asks for an approval. On 2026-12-22, 156 of 813 open pull requests read in 43 public repositories were in a state that allows the merge. None of the 156 had `REVIEW_REQUIRED`. Of those with no approval, only the ones in one repository had a ruleset that asks for a review, from code owners. There, each pull request that changed an owned file was `BLOCKED` or `DIRTY`. An account that can bypass the rules was not tested.
-
-`gh` also prints a hint on standard error after some commands. The JSON stays on standard output.
