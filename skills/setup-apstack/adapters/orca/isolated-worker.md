@@ -60,7 +60,7 @@ orca agent models --agent <agent> --json
 
 The receipt holds `dispatchId`, `taskId`, `runId`, the `workspace` that Orca created, and the `model` and `effort` that it used. Keep the `dispatchId` and the workspace. If `model` is neither the id you passed nor its `resolvedModel`, stop the worker and treat the row's model as rejected. If `effort` is not the one you passed, say so in your reply. Orca names the new branch from `--name` and may add the user's prefix, so take the branch from the worker's report or from `orca worktree show --worktree id:<workspace> --json`. For a server, add `--environment <server-id>`.
 
-The project's Orca setup script runs in a new worktree when the project runs it by default. Orca skips a script from a shared `orca.yaml` until the user approves it for the repository, and the receipt then holds a `warning`. A `.apstack/` folder that is not in git then does not reach the worker. `--setup run` runs the script without that approval. Pass `--setup skip` to leave it out.
+The project's Orca setup script runs in a new worktree when the project runs it by default. Orca skips a script from a shared `orca.yaml` until the user approves it for the repository, and the receipt then holds a `warning`. A `.apstack/` folder that is not in git then does not reach the worker. Pass `--setup skip` to leave it out.
 
 Orca has no read-only flag, so a read-only worker keeps all its tools. When it ends, check in its worktree that `git status --short` prints nothing and that `git rev-parse HEAD` is still the start commit. For a server, have the worker report both.
 
