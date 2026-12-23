@@ -75,11 +75,10 @@ def helper_transcripts(folder):
 
 
 def read_helper(activity, helpers):
-    """The parent's transcript says what the helper ran on, also when the helper's own one is not there."""
     try:
         return read(helpers[activity["agent_thread_id"]], helpers)
     except (OSError, ValueError, KeyError):
-        return Session(activity["model"], activity["reasoning_effort"], [])
+        return None
 
 
 def read(path, helpers=None):
