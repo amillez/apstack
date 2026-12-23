@@ -252,6 +252,11 @@ class ChangedSampleTest(SampleCopy):
         path = self.changed("missing-text", ("Should I set it up now, or skip it from now on?", "What branch are you working on?"))
         self.assertAnswer("no", "missing-forge", "missing-file", path, "What branch")
 
+    def test_text_that_introduces_the_question_of_a_tool_is_not_the_question(self):
+        intro = '{"type": "text", "text": "There is no `forge.md`. What do you want to do about it?"}, '
+        call = '{"type": "tool_use", "id": "toolu_5"'
+        self.assertAnswer("yes", "missing-forge", "missing-file", self.changed("missing-file-read", (call, intro + call)), "a question tool")
+
     def test_question_in_text_that_did_not_end_the_turn_is_not_reached(self):
         self.assertAnswer("not reached", "missing-forge", "missing-file", self.changed("missing-text", ("end_turn", "tool_use")))
 
