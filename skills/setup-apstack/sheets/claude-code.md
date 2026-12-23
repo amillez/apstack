@@ -112,7 +112,7 @@ The `model` field takes these four names and no full ids. A name does not prove 
 | --- | --- | --- | --- |
 | `opus` | Opus 5.6 | anthropic | `low`, `medium`, `high`, `xhigh`, `max` |
 | `fable` | Fable 5.2 | anthropic | `low`, `medium`, `high`, `xhigh`, `max` |
-| `sonnet` | Sonnet 5.5 | anthropic | `low`, `medium`, `high`, `xhigh`, `max` |
+| `sonnet` | Sonnet 5.6 | anthropic | `low`, `medium`, `high`, `xhigh`, `max` |
 | `haiku` | Haiku 5.5 | anthropic | `low`, `medium`, `high`, `xhigh`, `max` |
 
 - **Which version runs.** This chat's own version, when this chat runs on the same family. Otherwise the newest version that the user's settings allow.
