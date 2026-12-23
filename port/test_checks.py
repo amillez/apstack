@@ -295,7 +295,9 @@ class CheckATest(CheckTest):
                      "Source: docs (`skills`).", "It does not load, as far as the docs say.",
                      "If a merge queue is on, this was not tested.", "If you can, use `--json`. The path was seen here.",
                      "Report the state as unknown, because the merge was not tested.", "Report the state (seen here).",
-                     "If the command ran on 2026-12-21, read its log."]:
+                     "If the command ran on 2026-12-21, read its log.",
+                     "| Report the check state | The merge was not tested. |", "| `Report` | The command was not tested. |",
+                     "The `Report` field was not tested.", "If `a, b` fails, the `Report` field was not tested."]:
             with self.subTest(line):
                 self.repo.write(path, f"Use the command.\n{line}\n")
                 self.assertFails("a", f"{path}:2: ", "port/proofs.tsv")
