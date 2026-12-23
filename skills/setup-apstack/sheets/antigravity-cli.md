@@ -29,7 +29,7 @@
 - A repository can name one more folder for each user, in `personal_customization_dir` in `.gemini/config.json`. The skills are in `.agents/skills/` inside it. It comes after the CLI-only folders and before the project's.
 - Your skill list gives names and descriptions. When it is too long, the longest entries lose their description. In a file that later sessions read, name a skill by its absolute path.
 - To read a sibling skill, use the folder of the copy that is running.
-- Only the folders directly under `skills/` load, and packages with versions, in `skills/<package>/<version>/SKILL.md`. One version of a package loads: `stable` when the package has it, or else the highest version number.
+- Only the folders directly under `skills/` load, and packages with versions, in `skills/<package>/<version>/SKILL.md`, where `<version>` is a SemVer name such as `1.0.0`. One version of a package loads: `stable` when the package has it, or else the highest SemVer version.
 - A `skills.json` next to `skills/` can name other folders to load. Its `exclude` list hides a skill in every folder except the CLI-only ones.
 - One read returns at most 800 lines or 45 KiB. Read a longer file in parts.
 
