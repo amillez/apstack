@@ -283,10 +283,19 @@ class CheckATest(CheckTest):
         path = "skills/setup-apstack/adapters/forge.md"
         self.repo.declare((path, "adapter"))
         self.repo.mark(path, "added", "forge")
-        self.repo.write(path, "Read the exit code before you use the output.\n")
+        self.repo.write(path, "Read the exit code before you use the output.\n"
+                              "Say which commands ran, what you checked, and which check did not run.\n")
         self.assertPasses("a")
         for line in ["Status: unproven.", "Not run yet: merge.", "Ran a real task in one session.",
-                     "The path was seen here.", "This was not tested.", "Checked on 2026-12-21 with version 2."]:
+                     "The path was seen here.", "This was not tested.", "Checked on 2026-12-21 with version 2.",
+                     "**Did not run.** Merge and a rerun.", "Nobody has checked this adapter from any other chat.",
+                     "## How these commands were checked", "Each section says how its facts were checked.",
+                     "These ran: `status` and `check`.", "The `jq` command ran here on one transcript.",
+                     "**Ran there in another form.**", "**Ran in the form shown.** The install.",
+                     "**Ran with other input.** A broken diagram.", "They ran by hand, from a copy of this file.",
+                     "**Ran against a fake GitHub server only.**", "No server was available, so nothing here ran against one.",
+                     "Their options were matched against the help output.", "These were matched against their help output:",
+                     "Source: docs (`skills`).", "It does not load, as far as the docs say."]:
             with self.subTest(line):
                 self.repo.write(path, f"Use the command.\n{line}\n")
                 self.assertFails("a", f"{path}:2: ", "port/proofs.tsv")

@@ -96,7 +96,10 @@ MODE_NAMES = {"120000": "symlink", "160000": "submodule"}
 GOLDEN_FILE = re.compile(r"skills/statechart/scripts/test/.+\.out")
 GOLDEN_BAN = "pstack"
 
-PROOF_STATUS = re.compile(r"(?i)\b(?:unproven|not run yet|ran a real task|seen here|not tested|20\d\d-\d\d-\d\d)\b")
+# An instruction can say "a check that did not run", so that phrase and "these ran" count only where they open a sentence.
+PROOF_STATUS = re.compile(r"(?i)\b(?:unproven|not run yet|ran a real task|seen here|not tested|20\d\d-\d\d-\d\d|(?-i:Did not run|These ran)"
+                          r"|nobody has checked|nothing here ran|how (?:these commands|its facts) were checked|matched against (?:the|their) help output"
+                          r"|ran (?:here|there|by hand|in the form shown|with other input|against a fake)|source: docs|as far as the docs say)\b")
 
 SKILL_FILE = re.compile(r"skills/[^/]+/SKILL\.md")
 CAPABILITY_SECTION = re.compile(r"^## `([a-z-]+)`$", re.M)
