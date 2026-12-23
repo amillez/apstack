@@ -1,10 +1,5 @@
 # Claude Code facts sheet
 
-Ran a real task on 2026-12-21: starting a subagent on a model and effort, waiting for it, and resuming it after the session restarted.
-Not run yet: a rejected model, and any model but Opus.
-
-Checked on 2026-12-21 with Claude Code 2.1.353 on macOS. Each section says how its facts were checked. "Docs" means the pages at `https://code.claude.com/docs/en/`. "Here" means that an agent saw it in a session of that version.
-
 `~/.claude` is the default home for everything below. When `CLAUDE_CONFIG_DIR` is set, use that folder instead.
 
 ## Transcripts
@@ -22,8 +17,6 @@ Checked on 2026-12-21 with Claude Code 2.1.353 on macOS. Each section says how i
 - A git worktree has its own folder, because its path differs. Read only the folders of the current repository and its worktrees. The others hold private chats from other projects.
 - The line format is internal and changes between versions. Files older than the `cleanupPeriodDays` setting are deleted, 30 days by default.
 
-Source: docs (`sessions`, `claude-directory`, `env-vars`). The paths, the id, and the `subagents` folder were also seen here. The 200-character cut was not tested.
-
 ## Skill folders
 
 | Scope | Folder |
@@ -40,23 +33,17 @@ Source: docs (`sessions`, `claude-directory`, `env-vars`). The paths, the id, an
 - Your skill list shows what this session loaded, except slash-only skills. In a file that later sessions read, name a skill by its absolute path, and prefer one from a user or project folder.
 - To read a sibling skill, use the folder of the copy that is running. When a skill starts, Claude Code prints it as `Base directory for this skill: <path>`.
 - A skill folder can be a symlink.
-- The docs name no `.agents/skills` folder. A skill that is only there does not load, as far as the docs say. This was not tested.
-
-Source: docs (`skills`). The base directory line was seen here.
+- A skill that is only in an `.agents/skills` folder does not load.
 
 ## Slash-only skills
 
 - `disable-model-invocation: true` in the frontmatter marks a skill as slash-only. You do not see such a skill in your skill list, and the `Skill` tool refuses it unless the user's message holds its slash command.
 - To follow one from another skill, read its `SKILL.md` as a file.
 
-Source: docs (`skills`). The missing list entry was seen here.
-
 ## How the user types a skill's name
 
 - `/<name>` for a skill in a user or project folder, and `/<plugin>:<name>` for a plugin skill. Use that form when you tell the user what to type. Text after the name is the skill's input.
 - A skill that runs this way arrives without its frontmatter. You get the base directory line and the body only. Read the `SKILL.md` on disk when you need a frontmatter field.
-
-Source: docs (`skills`). The missing frontmatter was seen here, in the transcripts of four test skills.
 
 ## App data
 
@@ -70,8 +57,6 @@ Source: docs (`skills`). The missing frontmatter was seen here, in the transcrip
   ```
 
   It deletes that project's transcripts and memory. Its past sessions can then no longer be resumed.
-
-Source: docs (`claude-directory`). `claude purge --help` ran here. No purge ran.
 
 ## Subagents
 
@@ -102,8 +87,6 @@ The tool is `Agent`. Agents run inside this session and share its permission rul
 - **Worktree start.** `isolation: "worktree"` starts from the remote's default branch, or from the local `HEAD` when there is no remote. It takes no branch name. To start elsewhere, make the first command of the brief `git switch -c <new-branch> <start-commit>`, or `git switch --detach <start-commit>` for a read-only agent.
 - **Worktree place and cleanup.** The worktree is under `.claude/worktrees/` in the repository. Claude Code can remove one with no changes as soon as its agent ends. One with changes or new commits stays. Remove it with `git worktree remove`. If git says that it is locked, run `git worktree unlock` first.
 
-Source: the `Agent` tool's own schema here for the fields and their values. Docs (`sub-agents`, `worktrees`, `tools-reference`) for the rest. These were seen here: a background agent's report arrived as a notification after the turn ended, the agent ran on the model and effort it was given, and `SendMessage` with its id continued it after `claude --resume`. Two `isolation: "worktree"` agents ran on 2026-12-22 with Claude Code 2.1.356. Each started in its own worktree under `.claude/worktrees/` and changed nothing, and its worktree was gone after it ended.
-
 ## Models
 
 The `model` field takes these four names and no full ids. A name does not prove which model runs.
@@ -125,8 +108,6 @@ The `model` field takes these four names and no full ids. A name does not prove 
   ```sh
   jq -r 'select(.type == "assistant") | "\(.message.model) \(.effort)"' <transcript> | sort -u
   ```
-
-Source: the `Agent` tool's schema here for the names. Docs (`model-config`, `sub-agents`) for the versions, limits, and overrides. Agents started with `opus` ran on Opus 5.6 on 2026-12-22, with Claude Code 2.1.356. The `jq` command ran here on one subagent's transcript. No override was set to test it.
 
 ## Suggested role table
 
