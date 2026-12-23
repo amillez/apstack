@@ -101,15 +101,19 @@ GOLDEN_FILE = re.compile(r"skills/statechart/scripts/test/.+\.out")
 GOLDEN_BAN = "pstack"
 
 # "Did not run" and "These ran" count only with a capital letter, because an instruction can say "a check that did not run".
-# In a code span, they and "Source: docs" are text to read or write. "Can be matched" does not say that anything was matched.
+# Where one of them or "Source: docs" opens a code span, it is text to read or write. "Can be matched" does not say that
+# anything was matched.
 PROOF_STATUS = re.compile(r"(?i)\b(?:unproven|not run yet|ran a real task|seen here|not tested|20\d\d-\d\d-\d\d"
                           r"|(?<!`)(?:(?-i:Did not run|These ran)|source: docs)"
                           r"|nobody has checked|nothing here ran|how (?:these commands|its facts) were checked"
                           r"|(?<!be )matched against (?:the|their) help output"
                           r"|ran (?:here|there|by hand|in the form shown|with other input|against a fake)|as far as the docs say)\b")
 # A condition, or an order to report, does not state what was tested. It ends at a comma, a semicolon, an opening
-# parenthesis, or the end of the sentence, so a status after it still counts. It also ends at a date, which always counts.
-NO_CLAIM = re.compile(r"(?:\b(?:If|Say|Tell|Report)|, (?:say|tell|report))\b(?:(?!20\d\d-\d\d-\d\d|[.!?:]\W)[^,;(])*")
+# parenthesis, a pipe, or the end of the sentence, so a status after it still counts. It also ends at a date, which always
+# counts. The first group matches a whole code span and keeps it, so a word in the span starts no condition or order.
+NO_CLAIM_TEXT = r"(?:(?!20\d\d-\d\d-\d\d|[.!?:]\W)[^,;(|`])*"
+NO_CLAIM = re.compile(r"(`[^`]*`)|(?:\b(?:If|Say|Tell|Report)|, (?:say|tell|report))\b"
+                      rf"{NO_CLAIM_TEXT}(?:`{NO_CLAIM_TEXT}`{NO_CLAIM_TEXT})*")
 
 SKILL_FILE = re.compile(r"skills/[^/]+/SKILL\.md")
 CAPABILITY_SECTION = re.compile(r"^## `([a-z-]+)`$", re.M)
@@ -463,7 +467,7 @@ def check_proof_status(repo):
     added = [row.path for row in repo.ledger if row.status == "added" and row.path.startswith("skills/") and row.path in repo.main]
     return [f"{path}:{number}: {found[0]!r} is a proof status or a date in a file that agents read. Put it in {PROOFS}."
             for path in added for number, line in enumerate(lines_of(repo.text(repo.main[path].blob)), start=1)
-            if (found := PROOF_STATUS.search(NO_CLAIM.sub(" ", line)))]
+            if (found := PROOF_STATUS.search(NO_CLAIM.sub(r"\1 ", line)))]
 
 
 def check_a(repo):
