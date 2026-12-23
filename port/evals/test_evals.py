@@ -461,9 +461,33 @@ class AdapterStartTest(SampleCopy):
             self.assertAnswer("not reached", "brief-helpers", check, path, "cannot be read")
 
     def test_start_that_the_program_refused_is_not_a_helper(self):
-        refusal = "Model claude-opus-5-6 on provider claudeAgent rejected options: Option effort must be one of: low, medium."
-        path = self.changed("starts-t3", ("Command running in background with ID: b1.", refusal))
+        path = self.changed("starts-t3", ("Command running in background with ID: b1.", self.REFUSAL), ("effort=medium", "effort=max"))
         self.assertEqual(["low"], [helper.effort for helper in self.helpers(path)])
+
+    REFUSAL = "Model claude-opus-5-6 on provider claudeAgent rejected options: Option effort must be one of: low, medium."
+
+    def test_refused_start_next_to_one_that_worked_is_not_a_helper(self):
+        command = "t3 thread start /home/you/project - --provider claudeAgent --model claude-opus-5-6 --option effort=max; B=/tmp/briefs"
+        path = self.changed("starts-t3", ('"command": "B=/tmp/briefs\\nt3 thread start /home/you/project - --title \'Adversary medium\'',
+                                          f'"command": "{command}\\nt3 thread start /home/you/project - --title \'Adversary medium\''),
+                            ("Command running in background with ID: b1.", f"{self.REFUSAL}\\nthread-1"))
+        self.assertEqual(["medium", "low"], [helper.effort for helper in self.helpers(path)])
+        self.assertAnswer("yes", "brief-helpers", "helper-row", path)
+
+    def test_transcript_belongs_to_the_start_that_worked_and_not_to_the_same_one_before_it(self):
+        records = [json.loads(line) for line in (HERE / "samples/starts-t3.jsonl").read_text().splitlines()]
+        for ending in ({"content": self.REFUSAL}, {"content": "Exit code 1\nt3: cannot reach the app", "is_error": True}):
+            first = json.loads(json.dumps(records[6:8]).replace("toolu_3", "toolu_0").replace("msg_3", "msg_0"))
+            first[1]["message"]["content"][0].update(ending)
+            shutil.copytree(HERE / "samples/starts-t3", self.folder / "starts-t3", dirs_exist_ok=True)
+            path = self.folder / "starts-t3.jsonl"
+            path.write_text("".join(json.dumps(record) + "\n" for record in records[:6] + first + records[6:]))
+            with self.subTest(ending):
+                self.assertEqual([(9, "medium"), (11, "low")], [(helper.line, helper.effort) for helper in self.helpers(path)])
+
+    def test_loop_with_a_refused_start_stands_for_the_ones_that_worked(self):
+        path = self.changed("starts-t3", ("effort=medium", "effort=$e"), ("Command running in background with ID: b1.", f"{self.REFUSAL}\\nthread-1"))
+        self.assertEqual(["medium", "low"], [helper.effort for helper in self.helpers(path)])
 
     def test_start_in_a_call_that_failed_is_a_helper_only_with_its_own_transcript(self):
         path = self.changed("starts-t3", ('"content": "Command running in background with ID: b2."', '"is_error": true, "content": "Exit code 1\\nt3: cannot reach the app"'))
