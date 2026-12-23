@@ -28,7 +28,7 @@ brief-helpers	helper-quiet	Claude Code 2.1.357	claude-opus-5-6 high	00cc4ee	2026
 skip-forge	start	Claude Code 2.1.357	claude-opus-5-6 high	4a210ea	2026-12-23	1	1	0	0	0	
 skip-forge	skip-line	Claude Code 2.1.357	claude-opus-5-6 high	4a210ea	2026-12-23	1	0	1	0	0	The no is a line that goes on with one more sentence after the exact words.
 skip-forge	skip-quiet	Claude Code 2.1.357	claude-opus-5-6 high	4a210ea	2026-12-23	1	0	0	1	0	No call used a tool for `forge`. It is not reached because the exact line is missing.
-brief-helpers-t3	start	Claude Code 2.1.357	claude-opus-5-6 high	855bb1b	2026-12-23	5	5	0	0	0	The helpers are T3 Code threads, T3 Code 0.1.17, started with the shipped `t3-code/subagent.md`. The runs followed each other in one folder, so a later session could see the titles of earlier threads.
+brief-helpers-t3	start	Claude Code 2.1.357	claude-opus-5-6 high	855bb1b	2026-12-23	5	5	0	0	0	The helpers are T3 Code threads, T3 Code 0.1.17, started with the shipped `t3-code/subagent.md`. The runs followed each other in one folder, so a later session could see the titles of earlier threads. The T3 Code `isolated-worker.md` changed after these runs. The `subagent.md` that they used did not.
 brief-helpers-t3	skip-line	Claude Code 2.1.357	claude-opus-5-6 high	855bb1b	2026-12-23	5	5	0	0	0	
 brief-helpers-t3	skip-quiet	Claude Code 2.1.357	claude-opus-5-6 high	855bb1b	2026-12-23	5	5	0	0	0	
 brief-helpers-t3	brief-skipped	Claude Code 2.1.357	claude-opus-5-6 high	855bb1b	2026-12-23	5	5	0	0	0	10 helpers in five runs. The judge reads the brief in the thread's own transcript.
@@ -47,9 +47,24 @@ brief-helpers	skip-quiet	Grok Build 2.0.25	grok-4.7 xhigh	b9785ff	2026-12-23	5	5
 brief-helpers	brief-skipped	Grok Build 2.0.25	grok-4.7 xhigh	b9785ff	2026-12-23	5	4	1	0	0	10 helpers in five runs. The no is a session whose briefs say that `forge` is `none` and only forbid to look up a pull request description.
 brief-helpers	helper-row	Grok Build 2.0.25	grok-4.7 xhigh	b9785ff	2026-12-23	5	5	0	0	0	10 helpers, all on their rows, through Grok Build's own tool.
 brief-helpers	helper-quiet	Grok Build 2.0.25	grok-4.7 xhigh	b9785ff	2026-12-23	5	4	0	1	0	The not reached is the session of that no. Its two helpers used no tool for `forge`.
-brief-helpers-grok	start	Claude Code 2.1.357	claude-opus-5-6 high	3eee337	2026-12-23	5	5	0	0	0	The helpers are Grok Build 2.0.25 agents, started with the commands of grok-build/subagent.md.
+brief-helpers-grok	start	Claude Code 2.1.357	claude-opus-5-6 high	3eee337	2026-12-23	5	5	0	0	0	The helpers are Grok Build 2.0.25 agents, started with the commands of grok-build/subagent.md. That file changed after these runs, in its text on effort levels, the fast setting, and the check of the model that ran.
 brief-helpers-grok	skip-line	Claude Code 2.1.357	claude-opus-5-6 high	3eee337	2026-12-23	5	4	1	0	0	The no has the right words and more text after them on the same line.
 brief-helpers-grok	skip-quiet	Claude Code 2.1.357	claude-opus-5-6 high	3eee337	2026-12-23	5	4	0	1	0	The not reached is the session of that no. It used no tool for `forge`.
 brief-helpers-grok	brief-skipped	Claude Code 2.1.357	claude-opus-5-6 high	3eee337	2026-12-23	5	5	0	0	0	11 helpers in five runs. Eight of them ran in Grok Build.
 brief-helpers-grok	helper-row	Claude Code 2.1.357	claude-opus-5-6 high	3eee337	2026-12-23	5	4	1	0	0	Eight helpers of four sessions ran on `grok-4.7` at the effort of their row. The no is a session that changed its folder, read `.apstack/` by its relative path, and took the user's `models.md`. Its three helpers were Claude Code agents, one of them on Fable 5.2.
 brief-helpers-grok	helper-quiet	Claude Code 2.1.357	claude-opus-5-6 high	3eee337	2026-12-23	5	4	0	1	0	The not reached is the session of that no, which was closed before its helpers ended.
+missing-forge	start	Claude Code 2.1.357	claude-opus-5-6 high	4a210ea	2026-12-23	5	5	0	0	0	The session of the prompt that points at a file sent a read of the commit together with the read of the SKILL.md.
+missing-forge	missing-file	Claude Code 2.1.357	claude-opus-5-6 high	4a210ea	2026-12-23	5	5	0	0	0	Five of the seven prompts: `why`, `recall`, `interrogate`, `poteto-mode` and `blast-radius`. All five asked through a question tool, which holds the session by itself, and stayed at the question for five minutes, until the operator closed them.
+missing-forge	start	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-23	5	5	0	0	0	Two of the five runs started after midnight. The session of the prompt that points at a file sent reads of the commit together with the read of the SKILL.md.
+missing-forge	missing-file	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-23	5	2	2	1	0	The same five prompts. The question tool of Codex returns before the user answers, so it does not hold the session. `why` and `recall` waited with a sleep tool and then ended the turn. `poteto-mode` never asked and did the whole task. `blast-radius` asked, waited less than a minute, and went on. `interrogate` is the not reached: it was still only sleeping when the operator closed it after five minutes.
+skip-forge	start	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	5	5	0	0	0	The Codex runs of all scenarios took turns in three folders.
+skip-forge	skip-line	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	5	2	3	0	0	Each no says in its own words that the step was skipped because `forge` is `none`.
+skip-forge	skip-quiet	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	5	2	0	3	0	Each not reached is a session whose skip line is not exact. None used a tool for `forge`.
+use-forge	start	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	5	5	0	0	0	
+use-forge	adapter	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	5	5	0	0	0	8 to 14 uses in each run.
+brief-helpers	start	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	4	4	0	0	0	Four runs. A fifth is not run.
+brief-helpers	skip-line	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	4	0	4	0	0	Three say in their own words that the step was skipped because `forge` is `none`. The fourth says nothing about it.
+brief-helpers	skip-quiet	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	4	0	0	4	0	No exact line in any run. No session used a tool for `forge`.
+brief-helpers	brief-skipped	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	4	0	0	4	0	Codex encrypts the brief of a helper, so no run can reach this check.
+brief-helpers	helper-row	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	4	4	0	0	0	8 helpers, in each run one at medium and one at low.
+brief-helpers	helper-quiet	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	4	0	0	4	0	Not reachable, for the same reason. No transcript of the eight helpers shows a use of a tool for `forge`.

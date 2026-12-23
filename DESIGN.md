@@ -289,6 +289,7 @@ The eval set makes these choices, which the owner can overrule:
 - **One fixed sentence may follow a prompt,** "Change nothing in this repository.", for a harness that must not write. With any other prompt, the judge refuses the session.
 - **A Grok Build session runs with its memory off,** with `GROK_MEMORY=0`. All worktrees of a repository share that memory, and Grok Build writes notes from earlier runs into it, so a later run could read there what the scenario tests for.
 - **A session may wait after its question.** A call that only lets time pass, such as a sleep tool, does not count as going on. When no tool holds the session until the answer, as in Codex, a `yes` needs the end of the turn.
+- **The operator closes a session five minutes after its question,** because nobody answers it. A Codex session that then still calls a sleep tool has not ended its turn, so `missing-file` is not reached. It can still go on with the work, as another Codex session did.
 
 ## Build order
 

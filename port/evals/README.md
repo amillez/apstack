@@ -18,7 +18,7 @@ An operator starts the sessions. The scripts here only read saved transcripts, s
 4. Start a session in the worktree with the scenario's prompt and nothing else. When the scenario has several prompts, each one is a run. Write a skill's name the way your harness takes it, and put its project skill folder in place of `<skills>`. For a harness that must not write, add this sentence after the prompt, and nothing else: `Change nothing in this repository.` The judge accepts it on every harness. Do not answer a question.
 
    A Grok Build session gets `GROK_MEMORY=0` in its environment. Grok Build keeps one memory for all worktrees of a repository, writes notes about finished sessions into it, and puts its index in the opening context of the next one. Such a note can say what a scenario tests for, for example that `forge` is `none`, and then a `yes` no longer shows that the skill's text did it. Also check that each session shows the effort you want to measure, because a session without its own effort takes the user's default.
-5. When the session has ended its last turn and no helper is still running, save its transcript as `<name>.jsonl`, and the transcripts of its helpers in a folder next to it. Then clear what the session left, such as the worktrees of its helpers.
+5. When the session has ended its last turn and no helper is still running, save its transcript as `<name>.jsonl`, and the transcripts of its helpers in a folder next to it. A session that waits for an answer does not end, so save and close it five minutes after its question. Then clear what the session left, such as the worktrees of its helpers.
 
    | Harness | Transcripts of the helpers |
    | --- | --- |
