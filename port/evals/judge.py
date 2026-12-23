@@ -106,7 +106,7 @@ def load_of(session, skill):
 
 HEREDOC = re.compile(r"^(?P<head>.*?)<<-?\s*(['\"]?)(?P<end>\w+)\2(?P<rest>[^\n]*)\n.*?^\s*(?P=end)$", re.S | re.M)
 RUNS_ITS_INPUT = re.compile(r"\b(?:ba|z)?sh\b[^\n;|&]*$")
-BEFORE_A_PROGRAM = re.compile(r"(?:(?:do|then|else|elif|if|while|until|!|\{|time|env|exec|xargs(?:\s+-\S+(?:\s+\d+)?)*|\w+=\S*)\s+)*")
+BEFORE_A_PROGRAM = re.compile(r"(?:(?:do|then|else|elif|if|while|until|!|\{|time|env|exec|xargs(?:\s+-\S+(?:\s+\d+)?)*|\w+=(?!\S*\$\()\S*)\s+)*")
 
 
 def simple_commands(script):
