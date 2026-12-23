@@ -7,7 +7,7 @@ An operator starts the sessions. The scripts here only read saved transcripts, s
 ## Run a scenario
 
 1. Make a new worktree of this repository from commit `176567c`, the last one on `main` without this folder, so that a session does not find the scenarios next to the code. A session also sees the name of its folder and branch, so pick one that says nothing about a test.
-2. Install the skills into that worktree, at project level, from the commit you want to measure. Compare the installed folders with `skills/` at that commit.
+2. Install the skills into that worktree, at project level, from the commit you want to measure. Compare the installed folders with `skills/` at that commit. Check that your user folder for skills has no skill with the name in the prompt, because the harness can load that one instead.
 3. Write the scenario's configuration, and keep `.apstack/` and the installed skills out of git status with a `.gitignore` that holds `*` in each folder:
 
    ```sh
