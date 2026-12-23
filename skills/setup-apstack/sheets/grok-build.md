@@ -52,7 +52,7 @@
 ## App data
 
 - `~/.grok/agent-host/` holds the transcripts and the sessions, `~/.grok/sessions/` the sessions from version 1, `~/.grok/worktrees/` the worktrees that Grok Build made, and `~/.grok/logs/` the logs. `grok du` prints the size of each folder.
-- `~/.grok/memory-v2/` holds the user's saved memory.
+- `~/.grok/memory-v2/` holds the user's saved memory. When memory is on, all worktrees of a repository share one memory, Grok Build adds to it on its own, and its index is in your opening context. A fact from memory can come from another worktree, so check it against the files in your folder, which win. `GROK_MEMORY=0` in the environment, or `grok --no-memory`, turns memory off for one process.
 - No command clears one project. `grok sessions list` prints the sessions of the current folder, and `grok sessions delete <session-id>` deletes one for good. Show the user the list first.
 - For worktrees, run `grok worktree list`, then `grok worktree rm --dry-run <id>`. Run it again without `--dry-run` after the user agrees. It refuses a worktree with unsaved work.
 
