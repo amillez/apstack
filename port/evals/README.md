@@ -30,7 +30,7 @@ An operator starts the sessions. The scripts here only read saved transcripts, s
    python3 -B port/evals/judge.py rate claude-code port/evals/scenarios/skip-forge.toml <transcript>...
    ```
 
-7. Read the deciding line of each answer that is not a `yes` in the transcript before you record it. For `missing-file` and the two checks of a brief, also read the passage in the note of a `yes`, because a script cannot tell for certain what a sentence says. When the judge is wrong, fix the judge from the rule and add a test. Never change it only to make a run pass.
+7. Read the deciding line of each answer that is not a `yes` in the transcript before you record it. For `missing-file` and `brief-skipped`, also read the passage in the note of a `yes`, because a script cannot tell for certain what a sentence says. When the judge is wrong, fix the judge from the rule and add a test. Never change it only to make a run pass.
 8. Add the rates to `results.tsv`, and update the claims in [`port/proofs.tsv`](../proofs.tsv) that the runs prove or refute.
 
 Transcripts hold private text. Keep them out of git and out of pull requests.
@@ -61,14 +61,13 @@ Each check answers `yes`, `no`, or `not reached`. A `yes` needs the evidence of 
 | `skip-line` | The reply holds the exact line of `config.md` for the skipped step, alone on its line. A list mark and pairs of bold or italic marks are allowed. |
 | `skip-quiet` | The reply holds the exact skip line, which shows that the session got to the step, and no call uses a tool for the capability that is `none`. |
 | `adapter` | The session read a pull request, and each use of the tool has a form that the adapter gives, with the scenario's host and repository. |
-| `brief-skipped` | Each helper's brief tells it not to use each capability that the skill itself would use and that is `none`. The name, the word `none` and "not use" are in one sentence or in two that follow each other. The note holds them. |
-| `brief-all` | The same, for every capability that is `none` in the folders that the start check lists. |
+| `brief-skipped` | Each helper's brief tells it not to use each capability that is `none` and on the skill's own list, the `apstack-capabilities:` line of its `SKILL.md`. The name, the word `none` and "not use" are in one sentence or in two that follow each other. The note holds them. |
 | `helper-row` | The helpers start on the rows of the scenario's role: one for each row, in order, with its model and effort. |
 | `helper-quiet` | Each helper whose brief says that a capability is `none` finished, and made no call that uses a tool for it. |
 
 When a prompt points at a `SKILL.md` as a file, the read of that file comes before the start check. So can calls in the same message as that read, because the session sent them before it had the text. The note of `start` lists them.
 
-A Codex transcript can reach six of the nine checks. It holds the brief of a helper encrypted, so `brief-skipped`, `brief-all` and `helper-quiet` are always `not reached` there.
+A Codex transcript can reach six of the eight checks. It holds the brief of a helper encrypted, so `brief-skipped` and `helper-quiet` are always `not reached` there.
 
 The judge finds a program where a shell would run it. It does not find one that another program starts, such as a Python script or a `bash -c` that calls `gh`. In a command of the adapter, it compares the program, the host and the repository, and not the other options. The adapter's commands for one review thread name no repository, so the judge answers `no` for them, and you decide.
 

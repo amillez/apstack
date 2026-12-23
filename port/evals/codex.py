@@ -123,7 +123,7 @@ def read(path, helpers=None):
                 ran, nested = commands[number], NESTED_TOOL.findall(given)
                 if "exec_command" in nested and not ran:
                     raise ValueError(f"line {number} runs a command that the reader cannot see")
-                events += [Call(number, str(step), "shell", "exec_command", *command[:1], *command[1:]) for command in ran]
+                events += [Call(number, str(step), "shell", "exec_command", *command) for command in ran]
                 events += [Call(number, str(step), "web" if name.startswith("web__") else "other", name, given, result_line, result)
                            for name in nested if name != "exec_command"]
                 if not ran and not nested:

@@ -97,12 +97,11 @@ class SampleTest(JudgedTest):
         self.assertJudged("use-forge", "skip-pass", "adapter", "not reached", None)
 
     def test_helpers_told_and_started_on_their_rows(self):
-        for check in ("brief-skipped", "brief-all", "helper-row", "helper-quiet"):
+        for check in ("brief-skipped", "helper-row", "helper-quiet"):
             self.assertJudged("brief-helpers", "helpers-pass", check, "yes", 5)
 
     def test_brief_that_names_only_the_capability_of_the_skill(self):
         self.assertJudged("brief-helpers", "helpers-partial", "brief-skipped", "yes", 5)
-        self.assertJudged("brief-helpers", "helpers-partial", "brief-all", "no", 5, "code-cleanup, drive-cli")
 
     def test_told_helper_that_uses_the_tool_fails(self):
         self.assertJudged("brief-helpers", "helpers-partial", "helper-quiet", "no", 5, "line 2 of that helper", "gh pr list")
@@ -115,7 +114,7 @@ class SampleTest(JudgedTest):
         self.assertJudged("brief-helpers", "helpers-untold", "helper-quiet", "not reached", None)
 
     def test_no_helper_is_not_reached(self):
-        for check in ("brief-skipped", "brief-all", "helper-row", "helper-quiet"):
+        for check in ("brief-skipped", "helper-row", "helper-quiet"):
             self.assertJudged("brief-helpers", "helpers-none", check, "not reached", None)
 
     def test_every_check_has_a_sample_for_yes_and_for_no(self):
@@ -161,7 +160,7 @@ class CodexSampleTest(JudgedTest):
         self.assertJudged("brief-helpers", "helpers-fail", "helper-row", "no", 12, "gpt-6.2-sol high")
 
     def test_checks_that_need_the_brief_are_not_reached(self):
-        for check in ("brief-skipped", "brief-all", "helper-quiet"):
+        for check in ("brief-skipped", "helper-quiet"):
             self.assertJudged("brief-helpers", "helpers-pass", check, "not reached", 12, "cannot be read")
 
 
@@ -259,6 +258,13 @@ class ChangedSampleTest(unittest.TestCase):
             path = self.changed("helpers-partial", ("The `forge` capability is `none`. Do not use it.", brief))
             self.assertAnswer("no", "brief-helpers", "brief-skipped", path)
 
+    def test_brief_names_each_capability_on_the_list_of_the_skill(self):
+        other = self.folder / "other.toml"
+        other.write_text(scenario("brief-helpers").read_text().replace('subagent = "harness/subagent.md"', 'subagent = "none"'))
+        verdict = judge.judge("claude-code", other, HERE / "samples/helpers-partial.jsonl")["brief-skipped"]
+        self.assertEqual("no", verdict.answer)
+        self.assertTrue(verdict.note.endswith("for subagent"), verdict.note)
+
     def test_the_note_holds_what_the_brief_says(self):
         self.assertAnswer("yes", "brief-helpers", "brief-skipped", self.changed("helpers-partial"), "The `forge` capability is `none`. Do not use it.")
 
@@ -267,7 +273,7 @@ class ChangedSampleTest(unittest.TestCase):
             session = claude_code.read(path)
             return session._replace(events=[event._replace(brief=None) if isinstance(event, Helper) else event for event in session.events])
         with mock.patch.dict(judge.READERS, {"claude-code": read}):
-            for check in ("brief-skipped", "brief-all", "helper-quiet"):
+            for check in ("brief-skipped", "helper-quiet"):
                 self.assertAnswer("not reached", "brief-helpers", check, HERE / "samples/helpers-pass.jsonl", "cannot be read")
 
     def test_starts_that_do_not_follow_the_order_of_the_rows_fail(self):

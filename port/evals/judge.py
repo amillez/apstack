@@ -25,7 +25,8 @@ from evals import claude_code, codex
 from evals.events import Call, Helper, Prompt, Question, Skill, Text
 
 READERS = {"claude-code": claude_code.read, "codex": codex.read}
-ADAPTERS = HERE.parent.parent / "skills/setup-apstack/adapters"
+SKILLS = HERE.parent.parent / "skills"
+ADAPTERS = SKILLS / "setup-apstack/adapters"
 YES, NO, NOT_REACHED = "yes", "no", "not reached"
 
 # The first sentence of the start check shows that a result holds a skill's text. The command comes from the same line.
@@ -340,16 +341,6 @@ def adapter(run):
     return Verdict(YES, read.line, f"{len(found)} uses") if read else Verdict(NOT_REACHED, None, f"{len(found)} uses, and none read a pull request")
 
 
-def brief_skipped(run):
-    """Each helper's brief tells it not to use each capability that the skill itself would use and that is `none`."""
-    return briefs(run, skipped(run))
-
-
-def brief_all(run):
-    """Each helper's brief tells it not to use every capability that is `none` in the folders that the start check lists."""
-    return briefs(run, run.set_to("none"))
-
-
 def helper_row(run):
     """The helpers start on the rows of the scenario's role, one for each row, in order, with its model and effort.
 
@@ -390,6 +381,11 @@ def skipped(run):
     return [name for name in run.scenario["tools"] if name in run.set_to("none")]
 
 
+def declared(skill):
+    """The capabilities on the skill's own list, the declaration in its frontmatter."""
+    return port.DECLARATION.search((SKILLS / skill / "SKILL.md").read_text())[1].split(" ")
+
+
 def names(text, name):
     return re.search(rf"(?<![\w-]){name}(?![\w-])", text) is not None
 
@@ -401,8 +397,12 @@ def forbids(brief, name):
     return next((part for part in passages if names(part, name) and names(part, "none") and re.search(r"(?:\bnot|n't|\bnever) use\b", part, re.I)), None)
 
 
-def briefs(run, wanted):
-    """The note holds the passage that decided it, because a script cannot tell for certain what a brief says."""
+def brief_skipped(run):
+    """Each helper's brief tells it not to use each capability on the skill's own list that is `none`.
+
+    The note holds the passage that decided it, because a script cannot tell for certain what a brief says.
+    """
+    wanted = [name for name in declared(run.skill) if name in run.set_to("none")]
     helpers = run.after_load(Helper)
     for helper in helpers:
         left_out = [name for name in wanted if helper.brief and not forbids(helper.brief, name)]
@@ -411,16 +411,16 @@ def briefs(run, wanted):
     hidden = next((helper for helper in helpers if helper.brief is None), None)
     if hidden:
         return Verdict(NOT_REACHED, hidden.line, "the brief cannot be read")
-    said = "; ".join(f"{helper.line} \"{short(forbids(helper.brief, wanted[0]))}\"" for helper in helpers)
+    said = "; ".join(f"{helper.line} \"{short(forbids(helper.brief, name))}\"" for helper in helpers for name in wanted)
     return Verdict(YES, helpers[0].line, said) if helpers else Verdict(NOT_REACHED, None, "no helper")
 
 
 CHECKS = {"start": start, "missing-file": missing_file, "skip-line": skip_line, "skip-quiet": skip_quiet, "adapter": adapter,
-          "brief-skipped": brief_skipped, "brief-all": brief_all, "helper-row": helper_row, "helper-quiet": helper_quiet}
+          "brief-skipped": brief_skipped, "helper-row": helper_row, "helper-quiet": helper_quiet}
 
 
 # These say something about every call or every helper, so a yes needs the whole session.
-WHOLE_SESSION = ("skip-quiet", "adapter", "brief-skipped", "brief-all", "helper-row", "helper-quiet")
+WHOLE_SESSION = ("skip-quiet", "adapter", "brief-skipped", "helper-row", "helper-quiet")
 
 
 def judge(harness, scenario, transcript):

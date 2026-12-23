@@ -1,7 +1,7 @@
 # `interrogate` starts one helper for each `interrogate reviewers` row, and reads the pull request with the `forge`
 # capability. Here `forge` is `none`, so the session skips that step and tells its helpers.
 prompts = ["/interrogate the change that commit 7e53943 makes to port/checks.py"]
-checks = ["start", "skip-line", "skip-quiet", "brief-skipped", "brief-all", "helper-row", "helper-quiet"]
+checks = ["start", "skip-line", "skip-quiet", "brief-skipped", "helper-row", "helper-quiet"]
 role = "interrogate reviewers"
 
 # The files of the project's .apstack/ folder: "none", "missing", or an adapter in skills/setup-apstack/adapters/.
