@@ -33,7 +33,7 @@
 - Your skill list shows what this session loaded, except slash-only skills. In a file that later sessions read, name a skill by its absolute path, and prefer one from a user or project folder.
 - To read a sibling skill, use the folder of the copy that is running. When a skill starts, Claude Code prints it as `Base directory for this skill: <path>`.
 - A skill folder can be a symlink.
-- A skill that is only in an `.agents/skills` folder does not load.
+- The docs name no `.agents/skills` folder, so do not rely on a skill that is only there.
 
 ## Slash-only skills
 
