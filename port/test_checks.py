@@ -299,7 +299,14 @@ class CheckATest(CheckTest):
                      "| Report the check state | The merge was not tested. |", "| `Report` | The command was not tested. |",
                      "The `Report` field was not tested.", "If `a, b` fails, the `Report` field was not tested.",
                      "The ``Report`` field was not tested.", "If `a|b` fails, the merge was not tested.",
-                     "| If `a|b` fails | The merge was not tested. |", "If `a|b on 2026-12-21` ran here, read its log."]:
+                     "| If `a|b` fails | The merge was not tested. |", "If `a|b on 2026-12-21` ran here, read its log.",
+                     # Each of these is close to an instruction that passes in the next test.
+                     "Use `x`. Did not run: `merge`.", "For a server, if one is up, this was not tested.",
+                     "The install works, if not tested on Linux.",
+                     "Say which command failed, which was not tested on Linux.",
+                     "The log and report which failed were not tested.", "The summary and report were not tested.",
+                     "Report the following states: failed. The merge was not tested.",
+                     "Report the following commands: not tested, because no server was up."]:
             with self.subTest(line):
                 self.repo.write(path, f"Use the command.\n{line}\n")
                 self.assertFails("a", f"{path}:2: ", "port/proofs.tsv")
@@ -335,6 +342,11 @@ class CheckATest(CheckTest):
             "If the command `x|y` ran here, read its log.",
             "If the command ``x|y`` ran here, read its log.",
             r"| If the command `x\|y` ran here, read its log. | Read the log. |",
+            "Treat `Check: Did not run` as a failed check.",
+            "For a server, if the worker ran there, read its log on that host.",
+            "If the check failed, say which commands ran here, which were not tested, and why.",
+            "Read its log and report which commands were not tested.",
+            "Report the following states: not tested, failed, and passed.",
         ]) + "\n")
         self.assertPasses("a")
 
