@@ -79,7 +79,6 @@ The Pele adapter, `skills/setup-apstack/adapters/pele/`, covers `render-visual`.
 - The line in `statechart/SKILL.md` names the `render-visual` capability. When it is `none`, the skill shows the Mermaid text only.
 - Two tests of `statechart`, `render.test.ts` and `lean-render.test.ts`, read the CSS from `references/render.md` when they load. The path in that one line of each now leads to the moved file, because upstream's tests must still run. Their messages and titles still say `references/render.md`, as upstream wrote them. The new path also holds after an install, where the skill folders are siblings.
 - The adapter pins Pele 1.9.0, as upstream does. It holds a short script that passes upstream's limits and puts upstream's CSS block into the SVG, because Pele has no command line.
-- The adapter ran a real task on 2026-12-22. A Claude Code session rendered two `statechart` charts with it, and then added a background color to each SVG by hand.
 
 Setup can also wrap one of the user's own skills as an adapter. It reads the skill and checks it against the capability's contract. Then it writes an adapter that says what to pass, what comes back, and any gaps.
 
@@ -144,6 +143,7 @@ Some upstream lines start an agent or use a pull request without naming a tool. 
 - **When the capability is optional for the skill's goal**, the line also says what the agent does when the capability is `none`. `figure-it-out` does each unit itself, and `why` answers from the rest of the record. `recall` and `automate-me` read the history themselves. `no-prose` keeps the surviving prose and points to the ablation as the next step.
 - **`forge` covers pull requests and their checks**, so a line that also reads tickets or other CI runs, as in `recall` and `ketchup`, keeps upstream's instruction to check those and names no tool for them.
 - **A principle skill** is advice with no steps. Its plain delegation wording stays as upstream wrote it, with no declaration and no start check. The limit is that a principle skill used on its own does not read the configuration. The skill that reads it applies the advice through its own capabilities.
+- **The judge line of `figure-it-out`**, "Pair delegated work with a judge, started with the `subagent` capability.", stays as it is, by the owner's decision of 2026-12-23. It does not say when the judge runs, and neither does upstream.
 
 ### User docs
 
@@ -167,7 +167,7 @@ The owner decided on 2026-12-22 that these eleven statements stay as upstream wr
 
 | File | Line | The page says | What is true |
 | --- | --- | --- | --- |
-| `01-setup.md` | 27 | "The review panels and swarm workers run at `high`". | At the default `large` budget, a panel seat from a vendor other than the main coding model's targets `xhigh`, or the highest level that its model has below that. A `session` seat has no effort of its own. |
+| `01-setup.md` | 27 | "The review panels and swarm workers run at `high`". | At the default `large` budget, a panel seat from a vendor other than the main coding model's targets `xhigh`, or the highest level that its model has below that. A seat whose model has no effort levels has no effort, and a `session` seat has none of its own. |
 | `03-understand.md` | 23 | `/how` answers with "the key types, and the non-obvious parts". | The brief in `how` asks for neither by name. |
 | `04-design.md` | 61 | The `/interrogate` report lists "what each adversary dropped and why". | The report gives the count of dropped findings for each adversary, and why. The agent that runs the skill drops them, not the adversary. |
 | `05-build-and-clean.md` | 77 | After the short keep list, "Everything else goes." | It also keeps `// prettier-ignore`, and a lint suppression whose rule is faulty, pedantic, or style-only. |
@@ -189,6 +189,7 @@ The owner decided on 2026-12-22 that these eleven statements stay as upstream wr
 - Each capability has one file, copied from a shipped adapter or written by setup.
 - A missing file means ask the user, in one question for every missing file. An agent with nobody to ask treats it as "none" and reports that.
 - A file that says "none" means skip an optional step with one line. On a required step, it means stop and offer to configure the capability.
+- The owner decided on 2026-12-23 that a skill tells its helpers which capabilities are "none". One sentence in `config.md` says so, and no ported skill changes for it.
 - Each skill lists the capabilities it uses in the last two lines of its frontmatter, as `metadata:` and `  apstack-capabilities: forge subagent`. When the vendor frontmatter already has a `metadata:` block, the declaration is one line directly under its `metadata:` line, and the vendor's fields follow it. Before the skill starts, it checks them with one listing of the user and project folders. `setup-apstack` writes these files, so it has no declaration and skips the check.
 - Every `SKILL.md` with a declaration opens its body with the start check, right under its title, followed by a blank line. A body with no title opens with it. It is one exact line, shown in [`port/README.md`](port/README.md#example-port-the-how-skill). Its first command prints the declaration line from the file on disk, matched the way check B reads it, and lists both folders, because some harnesses leave frontmatter out of what they show the agent. The line links to `config.md`. In the live runs of step 2, a link alone let the agent start work before the check.
 - Check B fails a `SKILL.md` with a declaration that does not open with that line. It accepts the inserted line without an exception row, as it does the declaration. It fails the line anywhere else, in any core file, whatever the hunk count.
@@ -197,6 +198,7 @@ The owner decided on 2026-12-22 that these eleven statements stay as upstream wr
 ## Install
 
 - `npx skills add` copies the skill folders into `~/.agents/skills` and `~/.claude/skills`. The user docs give `npx skills add amillez/apstack --skill '*' -g`. It takes every skill, because the skills read each other. A run with version 1.9.0 on 2026-12-22 put the folders in `~/.agents/skills` and symlinks to them in `~/.claude/skills`. Without `-g` it installs into one project and leaves a `skills-lock.json` there. There is no install script, and setup fetches nothing.
+- When a project and the user's folder hold a skill of the same name, the owner wishes that the project's copy wins (2026-12-23). Claude Code runs the user's copy, as its docs (`skills`) said that day. apstack has nothing that changes this.
 - The installer copies only skill folders. So shared files, shipped adapters, facts sheets, and the agent briefs live inside skill folders. Adapters are at `skills/setup-apstack/adapters/<tool>/<capability>.md`, and sheets at `skills/setup-apstack/sheets/<harness>.md`.
 - A slash-only skill carries the `disable-model-invocation` frontmatter key. It also carries a Codex `agents/openai.yaml` file with `allow_implicit_invocation: false`.
 - apstack writes the skills it generates in a project to `.agents/skills/`, with a relative symlink from `.claude/skills/`. Where it cannot make a symlink, it writes a copy, and an update by `automate-me` or `maintain-verification-skill` replaces that copy with the finished skill.
@@ -207,7 +209,8 @@ The owner decided on 2026-12-22 that these eleven statements stay as upstream wr
 - Only the owner merges pull requests of `amillez/apstack`. This is the owner's rule, from the brief of build step 3. The GitHub forge adapter lets a repository's documents forbid merges by agents, and this line does. No agent merges a pull request here or turns on merge when ready.
 - Upstream sits on the `vendor` branch. Each sync is a merge into `main` that lands as a merge commit, never a squash or a rebase, so the next sync keeps the ancestry. The repository allows only merge commits.
 - A version is upstream's version plus a counter, such as `0.15.51-a1`. The owner decided on 2026-12-22 that it lives in a git tag of that form, set at the first release. No file holds it.
-- Each adapter and sheet carries the line `Status: unproven.` near its top until it has run a real task.
+- The owner approved the facts corrections of pull request 13 on 2026-12-23.
+- The owner decided on 2026-12-23 that no file under `skills/` says whether, when, or how something was tested, because agents read those files at run time. [`port/proofs.tsv`](port/proofs.tsv) holds that, one row for each claim. A sentence stays in such a file only when an agent would act differently after reading it. Check A fails when a word of a proof status or a date is in a file that apstack added there. Upstream's own words stay.
 
 These tables grant exemptions from the port checks. The owner reviews every row that a PR adds or changes in them:
 

@@ -1,7 +1,5 @@
 # Isolated worker in a local git worktree
 
-Status: unproven.
-
 Run the worker as a subagent of your own harness, in its own git worktree on this machine. Use this adapter when no other host is available.
 
 **Works when** the project is a git repository, your harness's facts sheet has a **Subagents** section, and you have the tool it names in this session.

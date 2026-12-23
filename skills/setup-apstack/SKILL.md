@@ -9,10 +9,10 @@ Write `~/.config/apstack/`, the configuration folder that sets apstack's tool pe
 
 ## Tools and values
 
-1. **Facts sheet.** You know which harness you run in, so do not ask. If the search in config.md finds no sheet for it, write `sheets/<harness>.md`, with the harness's name in lowercase and hyphens. Use the sections of a sheet in this skill's `sheets/` folder. Check each fact on this machine or in the harness's documentation, and mark each one you could not check.
+1. **Facts sheet.** You know which harness you run in, so do not ask. If the search in config.md finds no sheet for it, write `sheets/<harness>.md`, with the harness's name in lowercase and hyphens. Use the sections of a sheet in this skill's `sheets/` folder. Check each fact on this machine or in the harness's documentation, and tell the user each one you could not check.
 2. **Capabilities.** Read [capabilities.md](references/capabilities.md). Show the user one table with a row per capability that has no file: what it is for, the choices, and the one you suggest. Suggest an adapter only when its **Works when** line holds in this session, and check that first. When it holds only somewhere else, show the adapter with what it needs. Ask the user to accept the table or change rows. Ask about `subagent` and `isolated-worker` first, and write those two files before step 1, which lists models through them. The choices are:
    - Each shipped adapter, at `adapters/*/<capability>.md` in this skill's folder. If the user picks it, copy it to `<capability>.md`.
-   - One of the user's own skills. Look in the skill folders that your facts sheet names, and in the list of skills loaded in this session. Compare the skill with the capability's contract, and tell the user what it does not cover. If the user picks it, write `<capability>.md` with the line `Status: unproven.`, the path of the skill, what to pass, what comes back, and each gap.
+   - One of the user's own skills. Look in the skill folders that your facts sheet names, and in the list of skills loaded in this session. Compare the skill with the capability's contract, and tell the user what it does not cover. If the user picks it, write `<capability>.md` with the path of the skill, what to pass, what comes back, and each gap.
    - `none`. Write the file with the single line `none`. A step that needs the capability is then skipped, or stops when the goal depends on it.
    - Leave it open. Write no file. The next skill that needs the capability asks again.
 3. **Values.** Ask the user for the content of each of these files that is missing. If there is nothing to put in it, write the single line `none`.
@@ -76,7 +76,7 @@ Budget: large
 
 ### 6. Confirm
 
-Tell the user which files were written, which adapters are still unproven, and that each apstack skill that reads them does so from its next run. Re-running this skill updates them.
+Tell the user which files were written, that an adapter written from one of their own skills has not run a task yet, and that each apstack skill that reads them does so from its next run. Re-running this skill updates them.
 
 ### 7. Offer a verification skill (optional)
 

@@ -6,8 +6,6 @@ Setup reads this file before it wraps one of the user's own skills. It compares 
 
 An adapter starts with what must be true for it to work in this session, and how to check that. Setup makes that check before it suggests the adapter.
 
-An adapter carries the line `Status: unproven.` near its top until it has run a real task.
-
 ## `subagent`
 
 Start an agent that works for this one and reports back.

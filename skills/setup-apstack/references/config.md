@@ -44,6 +44,8 @@ A file says `none` when `none` is its first nonblank line. Decide whether the us
 
 For example, opening a pull request is optional when the goal is the change itself. It is required when the user asked for a pull request.
 
+When you write a brief for a `subagent` or an `isolated-worker`, list in it the capabilities that are `none`, and tell the helper not to use them.
+
 ## Models
 
 `models.md` holds a `Budget: <large|medium|small>` line and one table:
