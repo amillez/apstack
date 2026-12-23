@@ -105,4 +105,6 @@ def read_session(path, database, helpers):
             else:
                 kind = "wait" if tool in WAITS else "web" if tool in WEB_TOOLS else "other"
                 events.append(Call(number, str(number), kind, tool, text, result_line, result, None if result_line is None else error))
+    if next(answered, None):
+        raise ValueError("the database has a call that the transcript does not have")
     return Session(model, effort, events)
