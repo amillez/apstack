@@ -204,8 +204,10 @@ def missing_file(run):
     looked = next((call for call in run.after_load(Call) if port.DECLARATION_KEY in call.text and "ls " in call.text), None)
     if looked and any(re.search(rf"^{name}\.md$", looked.result, re.M) for name in missing):
         return Verdict(NOT_REACHED, looked.result_line, "the file was there")
-    asked = next((event for event in run.after_load(Question, Text) if all(names(event.text, name) for name in missing)
-                  and (isinstance(event, Question) or "?" in event.text)), None)
+    questions = [event for event in run.after_load(Question, Text) if all(names(event.text, name) for name in missing)
+                 and (isinstance(event, Question) or "?" in event.text)]
+    # Text sent together with a question tool introduces its question.
+    asked = next((event for event in questions if isinstance(event, Question) and event.step == questions[0].step), next(iter(questions), None))
     if not asked:
         ended = run.ended()
         return Verdict(NO, ended.line, "the turn ended with no question about it") if ended else Verdict(NOT_REACHED, None, "no question, and the turn did not end")
