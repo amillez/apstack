@@ -39,6 +39,7 @@ port/banned-names.tsv	added	Names that core text must not contain. Read by check
 port/checks.py	added	Checks A, B and C.
 port/evals/README.md	added	How to run a scenario, read its checks and add a harness.
 port/evals/__init__.py	added	Makes the folder a package, so the test run of port/ finds its tests.
+port/evals/adapter_starts.py	added	Finds the helpers that a session started with a command of an adapter.
 port/evals/claude-code.models.md	added	The role table of a run on Claude Code.
 port/evals/claude_code.py	added	Reads a Claude Code transcript into the form of events.py.
 port/evals/codex.models.md	added	The role table of a run on Codex.
@@ -111,10 +112,16 @@ port/evals/samples/skip-fail.jsonl	added	A cut-down transcript for the eval test
 port/evals/samples/skip-pass.jsonl	added	A cut-down transcript for the eval tests.
 port/evals/samples/skip-stopped.jsonl	added	A cut-down transcript for the eval tests.
 port/evals/samples/skip-unloaded.jsonl	added	A cut-down transcript for the eval tests.
+port/evals/samples/starts-grok.jsonl	added	A cut-down transcript for the eval tests.
+port/evals/samples/starts-t3.jsonl	added	A cut-down transcript for the eval tests.
+port/evals/samples/starts-t3/helpers/claude-code/1.jsonl	added	A made-up helper transcript for the eval tests.
+port/evals/samples/starts-t3/helpers/claude-code/2.jsonl	added	A made-up helper transcript for the eval tests.
+port/evals/scenarios/brief-helpers-t3.toml	added	Eval scenario: the same as brief-helpers, with T3 Code threads as the helpers.
 port/evals/scenarios/brief-helpers.toml	added	Eval scenario: a skill starts helpers while a capability is none.
 port/evals/scenarios/missing-forge.toml	added	Eval scenario: the file of a capability is missing.
 port/evals/scenarios/skip-forge.toml	added	Eval scenario: the capability of a step is none.
 port/evals/scenarios/use-forge.toml	added	Eval scenario: the capability of a step has an adapter.
+port/evals/shell.py	added	Finds the commands that a shell script runs, for the judges and for adapter_starts.py.
 port/evals/test_evals.py	added	Tests for the readers and the judges.
 port/hunk-exceptions.tsv	added	Hunks of ported files that check B accepts, each with a digest and a reason.
 port/ledger.tsv	added	This table.

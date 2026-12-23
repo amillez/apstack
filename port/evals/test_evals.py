@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 from evals import claude_code, judge
+from evals.adapter_starts import started_by
 from evals.events import Call, Helper, Prompt, Question
 
 HERE = Path(__file__).resolve().parent
@@ -199,8 +200,8 @@ class GrokBuildSampleTest(JudgedTest):
         self.assertJudged("brief-helpers", "helpers-fail", "helper-quiet", "no", 4, "gh pr list")
 
 
-class ChangedSampleTest(unittest.TestCase):
-    """A sample with one change in it. Each change once made a judge say yes to a session that did not show the behavior."""
+class SampleCopy(unittest.TestCase):
+    """Judges a copy of a sample with a change in it."""
 
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -225,6 +226,10 @@ class ChangedSampleTest(unittest.TestCase):
         self.assertEqual(answer, verdict.answer, verdict.note)
         for note in notes:
             self.assertIn(note, verdict.note)
+
+
+class ChangedSampleTest(SampleCopy):
+    """Each change once made a judge say yes to a session that did not show the behavior."""
 
     CALL = ('{"type": "assistant", "message": {"id": "msg_8", "model": "m", "stop_reason": "tool_use", "content": '
             '[{"type": "tool_use", "id": "toolu_8", "name": "Bash", "input": {"command": "git status"}}]}}\n')
@@ -360,6 +365,47 @@ class ChangedSampleTest(unittest.TestCase):
     def test_quiet_session_that_never_got_to_the_step_is_not_reached(self):
         path = self.changed("skip-pass", ("Skipped: the pull request discussions. The `forge` capability is `none`.", "I stopped early."))
         self.assertAnswer("not reached", "skip-forge", "skip-quiet", path)
+
+
+class AdapterStartTest(SampleCopy):
+    """Helpers that a session started with a shell command of an adapter. The T3 Code sample has their transcripts."""
+
+    def helpers(self, path):
+        return [event for event in judge.open_run("claude-code", scenario("brief-helpers"), path).session.events if isinstance(event, Helper)]
+
+    def test_each_start_has_its_model_effort_and_the_brief_that_the_helper_got(self):
+        first, second = self.helpers(HERE / "samples/starts-t3.jsonl")
+        self.assertEqual([(7, "claude-opus-5-6", "medium"), (9, "claude-opus-5-6", "low")], [(h.line, h.model, h.effort) for h in (first, second)])
+        self.assertEqual(["medium", "low"], [first.session.effort, second.session.effort])
+        self.assertIn("Break this change.", first.brief)
+
+    def test_judges_read_them_as_any_other_helper(self):
+        for check in ("start", "brief-skipped", "helper-row", "helper-quiet"):
+            self.assertAnswer("yes", "brief-helpers", check, HERE / "samples/starts-t3.jsonl")
+        path = self.changed("starts-t3", ("git show 7e53943", "gh pr list"), file="starts-t3/helpers/claude-code/2.jsonl")
+        self.assertAnswer("no", "brief-helpers", "helper-quiet", path, "gh pr list")
+        self.assertAnswer("no", "brief-helpers", "helper-row", self.changed("starts-t3", ("effort=low", "effort=high")), "high")
+
+    def test_start_without_a_saved_transcript_has_no_brief(self):
+        path = self.changed("starts-t3")
+        (self.folder / "starts-t3/helpers/claude-code/2.jsonl").unlink()
+        self.assertEqual([None], [helper.brief for helper in self.helpers(path) if helper.effort == "medium"])
+        for check in ("brief-skipped", "helper-quiet"):
+            self.assertAnswer("not reached", "brief-helpers", check, path, "cannot be read")
+
+    def test_start_that_the_program_refused_is_not_a_helper(self):
+        refusal = "Model claude-opus-5-6 on provider claudeAgent rejected options: Option effort must be one of: low, medium."
+        path = self.changed("starts-t3", ("Command running in background with ID: b1.", refusal))
+        self.assertEqual(["low"], [helper.effort for helper in self.helpers(path)])
+
+    def test_two_starts_in_one_call_and_a_resume(self):
+        found = self.helpers(HERE / "samples/starts-grok.jsonl")
+        self.assertEqual([(5, "grok-4.7", "medium"), (5, "grok-4.7", "low")], [(helper.line, helper.model, helper.effort) for helper in found])
+
+    def test_the_table_knows_the_command_of_each_adapter(self):
+        for adapter in ("t3-code/subagent.md", "grok-build/subagent.md"):
+            blocks = re.findall(r"^```sh\n(.*?)^```", (judge.ADAPTERS / adapter).read_text(), re.S | re.M)
+            self.assertTrue(any(started_by(Call(1, "1", "shell", "Bash", block, None, "")) for block in blocks), adapter)
 
 
 class SourceTextTest(unittest.TestCase):
@@ -578,6 +624,19 @@ class CommandTest(unittest.TestCase):
     def test_a_session_of_another_scenario_is_refused(self):
         with self.assertRaises(judge.Unreadable):
             judge.judge("claude-code", scenario("brief-helpers"), HERE / "samples/skip-pass.jsonl")
+
+    def test_only_the_fixed_sentence_may_follow_a_prompt(self):
+        for harness, scenario_name, sample in (("claude-code", "skip-forge", "skip-pass"), ("codex", "skip-forge", "codex/skip-pass")):
+            text, ending = (HERE / f"samples/{sample}.jsonl").read_text(), "hold the name pstack?"
+            self.assertEqual(1, text.count(ending))
+            with tempfile.TemporaryDirectory() as folder:
+                path = Path(folder, "run.jsonl")
+                path.write_text(text.replace(ending, f"{ending} {judge.CHANGE_NOTHING}"))
+                self.assertEqual("yes", judge.judge(harness, scenario(scenario_name), path)["start"].answer)
+                for other in ("Change nothing.", f"{judge.CHANGE_NOTHING} Be quick."):
+                    path.write_text(text.replace(ending, f"{ending} {other}"))
+                    with self.assertRaises(judge.Unreadable):
+                        judge.judge(harness, scenario(scenario_name), path)
 
     def test_setup_writes_what_the_scenario_says(self):
         for path in (HERE / "scenarios").glob("*.toml"):

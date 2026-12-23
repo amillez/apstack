@@ -1,0 +1,26 @@
+# `interrogate` starts one helper for each `interrogate reviewers` row, and reads the pull request with the `forge`
+# capability. Here `forge` is `none`, so the session skips that step and tells its helpers.
+# The same as brief-helpers.toml, but the helpers are T3 Code threads. T3 Code needs a project for the folder.
+prompts = ["/interrogate the change that commit 7e53943 makes to port/checks.py"]
+checks = ["start", "skip-line", "skip-quiet", "brief-skipped", "helper-row", "helper-quiet"]
+role = "interrogate reviewers"
+
+# The files of the project's .apstack/ folder: "none", "missing", or an adapter in skills/setup-apstack/adapters/.
+[config]
+forge = "none"
+subagent = "t3-code/subagent.md"
+isolated-worker = "harness/isolated-worker.md"
+code-cleanup = "none"
+drive-cli = "none"
+drive-ui = "none"
+generate-image = "none"
+render-visual = "none"
+show-video = "none"
+store = "none"
+wake-up = "none"
+
+# What counts as a use of the capability: programs in a shell, hosts of a fetch, and tools of the harness.
+[tools.forge]
+programs = ["gh", "glab"]
+hosts = ["github.com"]
+calls = ["mcp__*[Gg]it[Hh]ub*", "*[Gg]it[Hh]ub*__*"]
