@@ -1,6 +1,6 @@
 ---
 name: setup-apstack
-description: Configure which tools apstack uses per capability, and which models it uses per role and at what reasoning budget. Detects your available models and writes the configuration folder that every apstack skill reads. Use for /setup-apstack, "configure apstack", "configure apstack models", "apstack budget", or changing apstack's tool or model choices.
+description: Configure which tools apstack uses per capability, and which models it uses per role and at what reasoning budget. Detects your available models and writes the configuration folder that some apstack skills read. Use for /setup-apstack, "configure apstack", "configure apstack models", "apstack budget", or changing apstack's tool or model choices.
 ---
 
 # Setup apstack
@@ -76,7 +76,7 @@ Budget: large
 
 ### 6. Confirm
 
-Tell the user which files were written, which adapters are still unproven, and that every apstack skill reads them from its next run. Re-running this skill updates them.
+Tell the user which files were written, which adapters are still unproven, and that each apstack skill that reads them does so from its next run. Re-running this skill updates them.
 
 ### 7. Offer a verification skill (optional)
 

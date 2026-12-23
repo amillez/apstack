@@ -1,7 +1,6 @@
 # Render a visual with Pele
 
-Status: unproven.
-No agent run has rendered a chart with this adapter yet. [How these commands were checked](#how-these-commands-were-checked) says which commands ran.
+Ran a real task on 2026-12-22, in Claude Code: two `statechart` charts rendered to SVG. The session then added a background color to each SVG by hand. [How these commands were checked](#how-these-commands-were-checked) says which commands ran.
 
 **Works when** `node --version` prints 20 or later, `npm --version` prints a version, and `npm view pele@1.9.0 version` prints `1.9.0`. The last command and the install need the network. A render does not.
 

@@ -14,7 +14,7 @@ skills/setup-apstack/SKILL.md	18,5	bdf98dce8427	Drops the first two old-default 
 skills/setup-apstack/SKILL.md	24,5	ff42e849b9d1	Drops the other three old-default rules for the same files. Keeps the last sentence, that every value in an existing file is the user's choice.
 skills/setup-apstack/SKILL.md	46,1	a94b2f18946c	The step writes the role table in models.md. There is no rule file.
 skills/setup-apstack/SKILL.md	51,17	ede3295345ff	Shows the models.md table in place of the rule file. A panel role takes one row per seat, so the table has more lines than the list had.
-skills/setup-apstack/SKILL.md	72,1	fd4e19a6d84d	Setup writes several files that each skill run reads, not one rule that new sessions load.
+skills/setup-apstack/SKILL.md	72,1	b685de1d441d	Setup writes several files, not one rule that new sessions load. Each apstack skill that reads them does so on its next run.
 skills/no-comments/comment-sicko.md	2,1	067e644543c5	Drops the `name` key. Nothing registers the brief as an agent type now, so no reader uses it. The brief keeps only `description` in its frontmatter.
 skills/poteto-mode/poteto-agent.md	2,4	8a5da8f106a6	Drops the `name`, `is_background`, and `model` keys. Nothing registers the brief as an agent type now. The `subagent` capability starts it in the background, and the role rows of `models.md` set its model. The `description` line is rewritten without tool names.
 skills/poteto-mode/SKILL.md	90,3	1c99f4581ed7	Drops the two default models for code, prose, and judgment, and for trivial edits. The role rows of `models.md` set those models now, as the paragraph above says. The panel line stays, rewritten for roles.
@@ -44,8 +44,10 @@ README.md	142,2	4d3f4e8d18f6	Drops the table row of `make-bot-ui`. DESIGN.md def
 README.md	279,7	2c0dcb08865e	Drops the automations section. It sets up the `automations/benny` pack, which DESIGN.md defers. The three lines above it are rewritten in the same hunk: the product name, the role table in place of the rule file, and what a rerun of setup keeps.
 docs/guide/01-setup.md	5,1	7ebe59d75064	The section installs skills. apstack is not a plugin.
 docs/guide/01-setup.md	17,1	f54e204551de	Setup asks for a tool per capability before it asks for models, so the heading names both.
-docs/guide/01-setup.md	43,1	c8172c237b8a	Upstream's models are in a rule that only new chats load. apstack's skills read the configuration folder on each run, so no new chat is needed.
+docs/guide/01-setup.md	25,1	d3ac9fc812ef	Beyond the tool names, changes "every" to "some". Upstream says that every skill reads its rule. Only some apstack skills read the configuration folder.
+docs/guide/01-setup.md	43,1	64aa7d76f0dd	Upstream's models are in a rule that only new chats load. The apstack skills that read the configuration folder read it on each run, so no new chat is needed.
 docs/guide/02-poteto-mode.md	3,3	0711e564af54	Drops the dispatcher image and its blank line. DESIGN.md keeps the guide images out of the repo, so the link would be broken. The paragraph above it changes one word, the task list, in the same hunk.
+docs/guide/02-poteto-mode.md	131,1	879ff5298c38	The owner decided on 2026-12-22 to correct this one upstream statement, because it can cost a user unsaved files. Upstream says that cleanup pauses on any uncommitted work. The playbook pauses on uncommitted edits to tracked files, and it drops untracked files and names them.
 docs/guide/03-understand.md	5,3	914188a452b8	Drops the detective image and its blank line. DESIGN.md keeps the guide images out of the repo, so the link would be broken. The paragraph above it changes the product name in the same hunk.
 docs/guide/04-design.md	7,2	b87d90402a84	Drops the bridge models image and its blank line. DESIGN.md keeps the guide images out of the repo, so the link would be broken.
 docs/guide/06-verify-and-ship.md	7,2	2be9c4144b8f	Drops the prototype plane image and its blank line. DESIGN.md keeps the guide images out of the repo, so the link would be broken.
