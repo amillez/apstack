@@ -11,11 +11,11 @@
   ls ~/.codex/sessions/*/*/*/rollout-*-"$CODEX_THREAD_ID".jsonl
   ```
 
-- The folders go by day, not by project, so there is no transcript folder for one repository. The first line of each file names its working folder in `.payload.cwd`. List the files of one project with:
+- The folders go by day, not by project, so there is no transcript folder for one repository. The first line of each file names its working folder in `.payload.cwd`. So does each `turn_context` line, because a session can go on in another folder. List the files that name no folder but the project's with:
 
   ```sh
   for f in ~/.codex/sessions/*/*/*/rollout-*.jsonl; do
-    head -n 1 "$f" | jq -e --arg dir "<absolute-path>" '.payload.cwd == $dir' >/dev/null && echo "$f"
+    if jq -en --arg dir "<absolute-path>" 'input.payload.cwd == $dir and all(inputs | select(.type == "turn_context"); .payload.cwd == $dir)' "$f" >/dev/null; then echo "$f"; fi
   done
   ```
 
