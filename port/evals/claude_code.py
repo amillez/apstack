@@ -12,7 +12,6 @@ from evals.events import Call, Helper, Prompt, Question, Session, Skill, Text
 SKILL_TEXT = re.compile(r"Base directory for this skill: (\S*?([^/\s]+))\n")
 TYPED_SKILL = re.compile(r"<command-name>(.*?)</command-name>(?:\s*<command-args>(.*?)</command-args>)?", re.S)
 WEB_TOOLS = {"WebFetch", "WebSearch"}
-IN_BACKGROUND = "Command running in background"
 
 
 def blocks(content):
@@ -44,6 +43,9 @@ def read(path):
     answers = [(number, block) for number, record in records for block in blocks(record["message"]["content"]) if block["type"] == "tool_result"]
     results = {block["tool_use_id"]: (number, plain(block.get("content"))) for number, block in answers}
     errors = {block["tool_use_id"] for _, block in answers if block.get("is_error")}
+    # A command can start in the background or move there later. The text of the result says it in several ways.
+    in_background = {block["tool_use_id"] for _, record in records if isinstance(record.get("toolUseResult"), dict) and record["toolUseResult"].get("backgroundTaskId")
+                     for block in record["message"]["content"] if block["type"] == "tool_result"}
     helpers = helper_transcripts(path)
     model = effort = None
     events = []
@@ -66,7 +68,7 @@ def read(path):
                 continue
             tool, given = block["name"], block["input"]
             result_line, result = results.get(block["id"], (None, ""))
-            failed = None if result_line is None or result.startswith(IN_BACKGROUND) else block["id"] in errors
+            failed = None if result_line is None or block["id"] in in_background else block["id"] in errors
             if tool == "AskUserQuestion":
                 events.append(Question(number, step, json.dumps(given, ensure_ascii=False), None if block["id"] in errors else result_line, holds=True))
             elif tool == "Agent" and block["id"] not in errors:
