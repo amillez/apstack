@@ -1,11 +1,8 @@
 # Isolated worker through Orca
 
-Ran a real task on 2026-12-21, from a Claude Code terminal: one `claude` worker on this machine that wrote code in a new worktree, reported back, and was released and removed.
-Not run yet: a paired server, a read-only worker, a rejected model, a `session` row, any model but Opus, `reply`, and `worker-stop`.
-
 Start the worker as an Orca worker in a git worktree that Orca creates, on this machine or on a paired server. A worker is a full session of an agent CLI, so it can run another vendor's model. Commands are from Orca 1.4.316. If yours is different, read `orca skills get orchestration --full` and `orca orchestration <verb> --help` first.
 
-**Works when** `orca status` succeeds and `echo "$ORCA_TERMINAL_HANDLE"` prints a value, which means that Orca started this chat. Orca wakes that chat when a worker reports. Nobody has checked this adapter from any other chat.
+**Works when** `orca status` succeeds and `echo "$ORCA_TERMINAL_HANDLE"` prints a value, which means that Orca started this chat. Orca wakes that chat when a worker reports.
 
 If you are an Orca worker yourself, your brief says whether you may start helpers. Orca also limits how deep they nest.
 
@@ -109,7 +106,3 @@ When the worker's machine dies, its unpushed commits and changed files are on th
    ```
 
    The local branch stays. Add `--delete-branch` to delete it when Orca can prove that it is merged.
-
-## How these commands were checked
-
-Checked on 2026-12-21 with Orca 1.4.316. These ran: `status`, `agent installed`, `agent models`, `repo list`, `host list`, `project setups`, `worktree show`, `worker-start`, `check`, `worker-list`, `worker-show`, `worker-read`, `worker-release`, `worktree rm`, and `skills get`. `send` ran on 2026-12-22. These were matched against their help output: `reply`, `worker-stop`, and `repo add`. What a `send` receipt says, and how a message arrives in an Orca chat, comes from `orca skills get orchestration`. No paired server was available, so nothing here ran against one.
