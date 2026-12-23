@@ -2,7 +2,7 @@
 
 Start the worker as a Grok Build cloud agent with the `grok` command. When the cloud cannot be used, run it in a local git worktree. Use this adapter in a chat of any harness. In a chat of Grok Build itself, `adapters/harness/isolated-worker.md` is the local way. Commands are from Grok Build 2.0.25. If yours is different, read `grok cloud send --help` first.
 
-**Works when** `grok --version` prints a version that starts with `2.`, and `grok cloud list --format text` succeeds in the repository. The repository needs an `origin` remote, and the user's Grok Build account needs access to it and a plan with cloud agents. When only the cloud part fails, use the local worktree below.
+**Works when** `grok --version` prints a version that starts with `2.`, and then `grok cloud list --format text` succeeds in the repository. Run them in that order. Version 1 has no `cloud` command, so it takes the words as a prompt and starts an agent. The repository needs an `origin` remote, and the user's Grok Build account needs access to it and a plan with cloud agents. When only the cloud part fails, use the local worktree below.
 
 ## Where the worker runs
 

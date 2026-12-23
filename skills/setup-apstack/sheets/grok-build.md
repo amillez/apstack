@@ -116,4 +116,4 @@ These are the defaults at the `large` budget.
 | interrogate reviewers | session | | | no |
 | interrogate reviewers | session | | | no |
 
-A subagent takes no effort here, so `session` is the honest value for a Grok model. When `grok models` lists models from other vendors, suggest one from a different vendor for the second and the third row of `arena runners` and of `interrogate reviewers`, and add a row for each to `arena cross-judge pool`. Without one, the pool has no judge from another vendor, so Arena skips the judge. When the user's `subagent.md` can pass an effort, suggest `grok-4.7` at `xhigh` for the first five rows and at `high` for the others.
+A subagent takes no effort here, so every row is `session`. When `grok models` lists models from other vendors, suggest one from a different vendor for the second and the third row of `arena runners` and of `interrogate reviewers`, and add a row for each to `arena cross-judge pool`. Without one, the pool has no judge from another vendor, so Arena skips the judge. When the user's `subagent.md` can pass an effort, suggest `grok-4.7` at `xhigh` for the first five rows and at `high` for the others.

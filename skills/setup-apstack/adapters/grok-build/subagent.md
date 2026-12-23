@@ -2,7 +2,7 @@
 
 Start each agent as one run of the `grok` command on this machine. Use this adapter in a chat of another harness. In a chat of Grok Build itself, use `adapters/harness/subagent.md` with the Grok Build facts sheet. Commands are from Grok Build 2.0.25. If yours is different, read `grok --help` first.
 
-**Works when** `grok --version` prints a version that starts with `2.` and `grok whoami` prints an account. When it prints `Not logged in`, ask the user to sign in.
+**Works when** `grok --version` prints a version that starts with `2.`, and then `grok whoami` does not print `Not logged in`. Run them in that order. Version 1 has no `whoami` and no `cloud` command, so it takes the words as a prompt and starts an agent.
 
 ## Choose the model
 
@@ -24,7 +24,7 @@ Write the brief to a file, and make an id for the run with `uuidgen`. The id is 
 grok --prompt-file <brief.md> --session-id <uuid> --cwd <folder> -m <model> --reasoning-effort <level> --always-approve --output-format json > <result.json> 2> <errors.txt>
 ```
 
-- **Brief.** It stands alone. Give absolute paths, the limits, and what to report. The agent cannot ask a question, so say what to do when something is unclear.
+- **Brief.** It stands alone. Give absolute paths, the limits, and what to report. The agent cannot ask a question.
 - **Folder.** `--cwd` takes an absolute path. Agents that edit the same files need their own worktrees, which is the isolated worker's job.
 - **Permissions.** The run cannot ask for an approval. Without `--always-approve`, it refuses each call that needs one, goes on, and still exits 0.
 - **Read-only.** Add `--sandbox read-only`. The agent keeps all its tools, but it can write only to `~/.grok` and the temporary folders, so it cannot edit or commit. On macOS a command can still reach the network. Also write "change no files, branches, or remotes" in the brief, and check `git status` when the agent ends.
