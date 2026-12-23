@@ -30,7 +30,7 @@ orca agent models --agent <agent> --json
 - `<agent>` is the CLI that runs the model. Take the one that lists the model in `orca agent models`. For example, `claude` runs Anthropic models, `codex` runs OpenAI models, and `grok` runs xAI models. For a server, add `--environment <server-id>`.
 - The JSON form gives each model's effort levels in `efforts`, and the full id behind a short name in `resolvedModel`.
 - Pass the row's model as `--model` and its effort as `--effort`. `--effort` needs `--model`. When the row has no effort, as in a `session` row, leave `--effort` out, unless the skill you are running sets one.
-- With `--agent grok`, always leave `--effort` out, because Grok Build 2 saves the effort of a worker start from a terminal as the user's default. If the row has an effort, say in your reply that it was not used.
+- With `--agent grok`, always leave `--effort` out, because Grok Build 2 can save the effort of a start as the user's default. If the row has an effort, say in your reply that it was not passed.
 - For `session`, pass the id of the model you run on, and your own agent. Without `--model`, the worker runs on its CLI's own default, which can be a different model.
 - A short family name that the list lacks, such as `fable`, stands for the newest listed model of that family.
 - When the list lacks the row's model in any other way, the model is rejected. Do not pass it, because Orca may accept a wrong id, and do not pick another one here. Follow the fallback rule of the skill you are running. If it has none, report the rejected model and stop. A worker that runs on `session` after a rejection never counts as the judge from another vendor.
@@ -40,7 +40,7 @@ orca agent models --agent <agent> --json
 
 1. Make the start commit reachable. A worker on this machine can start from any local branch or commit. A worker on a server needs it pushed. Uncommitted changes never come along.
 2. Write the brief to a file. Give the task a title with `--task-title`, or the brief's first line becomes it. Tell a worker that may write to commit, to push its branch if the repository has a remote, and to report the branch, the last commit, and what it ran. Tell a read-only worker to change no files, branches, or remotes. Orca tells the worker to report in three sentences, so ask for a file when you need more, and have the worker pass its path with `--report-path`.
-3. Start it. `--base-branch` takes the branch or ref to start from, such as `origin/<branch>`. Without it, Orca uses the repository's default base.
+3. Start it. `--base-branch` takes the branch or ref to start from, such as `origin/<branch>`. Without it, Orca uses the repository's default base. With `--agent grok`, or without an effort, drop `--effort <level>` from the command.
 
    On this machine:
 
@@ -56,7 +56,7 @@ orca agent models --agent <agent> --json
    orca orchestration worker-start --on <server> --repo id:<repoId> --spec-file <brief.md> --worktree new-child --name <short-name> --base-branch <ref> --agent <agent> --model <id> --effort <level> --json
    ```
 
-The receipt holds `dispatchId`, `taskId`, `runId`, the `workspace` that Orca created, and the `model` and `effort` that it used. Keep the `dispatchId` and the workspace. If `model` is neither the id you passed nor its `resolvedModel`, stop the worker and treat the row's model as rejected. If `effort` is not the one you passed, say so in your reply. Orca names the new branch from `--name` and may add the user's prefix, so take the branch from the worker's report or from `orca worktree show --worktree id:<workspace> --json`. For a server, add `--environment <server-id>`.
+The receipt holds `dispatchId`, `taskId`, `runId`, the `workspace` that Orca created, and the `model` and `effort` that it used. Keep the `dispatchId` and the workspace. If `model` is neither the id you passed nor its `resolvedModel`, stop the worker and treat the row's model as rejected. If the row or the skill sets an effort and `effort` is another one, say so in your reply. Orca names the new branch from `--name` and may add the user's prefix, so take the branch from the worker's report or from `orca worktree show --worktree id:<workspace> --json`. For a server, add `--environment <server-id>`.
 
 The project's Orca setup script runs in a new worktree when the project runs it by default. Orca skips a script from a shared `orca.yaml` until the user approves it for the repository, and the receipt then holds a `warning`. A `.apstack/` folder that is not in git then does not reach the worker. Pass `--setup skip` to leave it out.
 
