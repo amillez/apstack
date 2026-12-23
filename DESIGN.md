@@ -103,7 +103,7 @@ The Grok Build adapters, `skills/setup-apstack/adapters/grok-build/`, and the Gr
 
 The Orca adapters, `skills/setup-apstack/adapters/orca/`, make this detail choice, which the owner can overrule:
 
-- They leave `--effort` out for Grok Build, decided on 2026-12-23. Grok Build 2 saves the effort of a worker start from a terminal as the user's default. An adapter gives plain commands and states its limits, so these two add no step that puts the setting back. A row's effort is then not used for Grok Build, and the agent says so in its reply.
+- They leave `--effort` out for Grok Build, decided on 2026-12-23. Grok Build 2 can save the effort of a start as the user's default. That was measured for a worker start from a terminal in the current worktree. Its guide says the same of the model, which a worker needs, so the adapters still pass that. An adapter gives plain commands and states its limits, so these two add no step that puts the setting back. A row's effort is then not passed to Grok Build, and the agent says so in its reply.
 
 Setup can also wrap one of the user's own skills as an adapter. It reads the skill and checks it against the capability's contract. Then it writes an adapter that says what to pass, what comes back, and any gaps.
 
