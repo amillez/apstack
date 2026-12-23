@@ -415,6 +415,43 @@ class ProductionTableTest(CheckTest):
         self.assertFails("a", "notes.md:1: banned name skill by bold name")
 
 
+class GoldenFileTest(CheckTest):
+    """The golden TLC output of the statechart tests, which holds upstream's own paths. DESIGN.md: Names that stay in core."""
+
+    GOLDEN = "skills/statechart/scripts/test/corpus/Counter/ChartRun.out"
+    LINE = "Parsing file /agent/repos/plugins/pstack/skills/statechart/scripts/test/corpus/Counter/Counter.tla\n"
+
+    def setUp(self):
+        super().setUp()
+        self.repo.use_production_tables()
+
+    def upstream(self, path, text, status):
+        self.vendor_skill(text, path)
+        self.repo.mark(path, status)
+
+    def test_golden_file_may_hold_an_upstream_path_while_it_equals_vendor(self):
+        self.upstream(self.GOLDEN, self.LINE, "verbatim")
+        self.assertPasses("a")
+        self.assertPasses("b")
+        self.repo.write(self.GOLDEN, self.LINE + "Read the pstack guide.\n")
+        self.assertFails("b", f"{self.GOLDEN}: verbatim but differs from vendor")
+
+    def test_ported_golden_file_fails(self):
+        self.upstream(self.GOLDEN, self.LINE, "ported")
+        self.assertFails("a", f"{self.GOLDEN}:1: banned name pstack in a ported file")
+
+    def test_another_banned_name_in_a_golden_file_fails(self):
+        self.upstream(self.GOLDEN, self.LINE + "Open the Cursor settings.\n", "verbatim")
+        self.assertFails("a", f"{self.GOLDEN}:2: banned name Cursor in a verbatim file")
+
+    def test_any_other_file_with_an_upstream_path_fails(self):
+        for path in ["skills/statechart/scripts/test/corpus.test.ts", "skills/statechart/scripts/run.out",
+                     "skills/demo/scripts/test/corpus/Counter/ChartRun.out"]:
+            with self.subTest(path=path):
+                self.upstream(path, self.LINE, "verbatim")
+                self.assertFails("a", f"{path}:1: banned name pstack in a verbatim file")
+
+
 class CheckBTest(CheckTest):
     def setUp(self):
         super().setUp()

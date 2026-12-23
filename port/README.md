@@ -87,4 +87,6 @@ PY
 | A new adapter or facts-sheet file | `port/adapters-and-sheets.tsv`, one row per file |
 | A pattern that one ban must let through everywhere | `port/allowed-names.tsv`, one row per ban |
 
+The golden `.out` files of the `statechart` tests need no row for the upstream `pstack` paths in them. Check A lets that one name through while their ledger status is `verbatim`.
+
 The owner reviews every row in these tables.

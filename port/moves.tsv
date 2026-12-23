@@ -7,3 +7,4 @@ skills/poteto-mode/scripts/bun.lock	skills/setup-apstack/adapters/github/bun.loc
 skills/poteto-mode/scripts/package.json	skills/setup-apstack/adapters/github/package.json	DESIGN.md: the watch-pr script moves into the GitHub forge adapter. bootstrap.ts installs from it in its own folder, and its test and typecheck scripts run watch-pr from there.
 skills/poteto-mode/scripts/watch-pr/	skills/setup-apstack/adapters/github/watch-pr/	DESIGN.md: the watch-pr script moves into the GitHub forge adapter.
 skills/setup-pstack/	skills/setup-apstack/	DESIGN.md: setup-pstack becomes setup-apstack.
+skills/statechart/references/render.md	skills/setup-apstack/adapters/pele/render.md	DESIGN.md: upstream's rendering text for statechart moves whole into the Pele adapter for render-visual, the way watch-pr moved into the GitHub adapter.
