@@ -479,7 +479,7 @@ class SourceTextTest(unittest.TestCase):
                 text = (judge.ADAPTERS / found["config"][name]).read_text()
                 given = "\n".join(re.findall(r"^```sh\n(.*?)^```", text, re.S | re.M) + re.findall(r"`(gh [^`]+)`", text))
                 for form in tool["reads"] + tool["forms"]:
-                    self.assertTrue(any(judge.fits(form, command, {}) for command in judge.simple_commands(given)), form)
+                    self.assertTrue(any(judge.fits(form, command, {}, tool["short_names"]) for command in judge.simple_commands(given)), form)
                 self.assertIn(f"Do not use `{' '.join(tool['ruled_out'][0])}`", text)
 
 

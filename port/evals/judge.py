@@ -138,11 +138,12 @@ def is_own_file(run, path):
     return path == own or path.endswith(f"/{own}") or own.endswith(f"/{path}")
 
 
-def fits(form, command, target):
-    """The command starts with the first part of the form and holds each other part, on this target."""
+def fits(form, command, target, short_names):
+    """The command starts with the first part of the form and holds each other part, on this target. `short_names` has
+    the long name of each short option."""
     for name, value in target.items():
         form = [part.replace(f"<{name}>", value) for part in form]
-    text = f" {words(command)} "
+    text = f" {' '.join(short_names.get(word, word) for word in words(command).split(' '))} "
     return text.startswith(f" {form[0]} ") and all(re.search(rf" /?{re.escape(part)}[ /=]", text) for part in form[1:])
 
 
@@ -272,7 +273,7 @@ def adapter(run):
     found = [(event, command, tool) for tool in run.scenario["tools"].values() for event, command in uses(run.after_load(Call), tool)]
 
     def has_form(command, tool, *kinds):
-        return any(fits(form, command, run.scenario["target"]) for kind in kinds for form in tool[kind])
+        return any(fits(form, command, run.scenario["target"], tool["short_names"]) for kind in kinds for form in tool[kind])
 
     other = [(event, command) for event, command, tool in found if has_form(command, tool, "ruled_out") or not has_form(command, tool, "reads", "forms")]
     if other:
