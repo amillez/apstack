@@ -17,3 +17,5 @@ skills/setup-apstack/adapters/orca/subagent.md	adapter	Instructions for one capa
 skills/setup-apstack/sheets/claude-code.md	sheet	Facts about one harness, Claude Code, that an agent cannot guess.
 skills/setup-apstack/adapters/pele/render.md	adapter	Part of the Pele `render-visual` adapter. Upstream's rendering text for statechart charts. It names Pele, its package, and its CSS variables.
 skills/setup-apstack/adapters/pele/render-visual.md	adapter	Instructions for one capability, `render-visual`, with Pele. It points to `render.md` for the limits and colors of the `statechart` charts.
+skills/setup-apstack/adapters/t3-code/isolated-worker.md	adapter	Instructions for one capability, `isolated-worker`, with T3 Code commands.
+skills/setup-apstack/adapters/t3-code/subagent.md	adapter	Instructions for one capability, `subagent`, with T3 Code commands.

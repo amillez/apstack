@@ -80,6 +80,16 @@ The Pele adapter, `skills/setup-apstack/adapters/pele/`, covers `render-visual`.
 - Two tests of `statechart`, `render.test.ts` and `lean-render.test.ts`, read the CSS from `references/render.md` when they load. The path in that one line of each now leads to the moved file, because upstream's tests must still run. Their messages and titles still say `references/render.md`, as upstream wrote them. The new path also holds after an install, where the skill folders are siblings.
 - The adapter pins Pele 1.9.0, as upstream does. It holds a short script that passes upstream's limits and puts upstream's CSS block into the SVG, because Pele has no command line.
 
+The T3 Code adapters, `skills/setup-apstack/adapters/t3-code/`, cover `subagent` and `isolated-worker`. They make these detail choices:
+
+- They use T3 Code's own command line, `t3 thread`, and not the tools that T3 Code gives the agents it starts. So they also work in a chat that T3 Code did not start. They name three of those tools, for listing the models, stopping a thread, and starting agents from an agent, because the command line cannot list or stop.
+- A start uses `--wait` without `--json`. That form prints the thread's id at once, and the exit code says how the run ended. With `--json`, the id comes only at the end.
+- A worker starts from a commit id and not from a branch name, because T3 Code starts a branch that is also on the remote from the remote's copy. So a start commit does not have to be pushed.
+- A subagent works in the project's folder. A caller that works in another git worktree gives that path in the brief, because T3 Code has no flag for the folder.
+- **The limits.** T3 Code cannot make an agent read-only, start a worker on another machine, or archive or delete a thread from the command line. The adapters say so where the agent has to act on it.
+- The agent asks the user before it adds a project to T3 Code, because the project then stays in the user's app.
+- The adapters suggest about four agents at once, as the Orca adapters do. T3 Code sets no limit.
+
 Setup can also wrap one of the user's own skills as an adapter. It reads the skill and checks it against the capability's contract. Then it writes an adapter that says what to pass, what comes back, and any gaps.
 
 ### Names that stay in core

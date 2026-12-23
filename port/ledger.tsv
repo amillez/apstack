@@ -198,6 +198,8 @@ skills/setup-apstack/adapters/orca/isolated-worker.md	added	Adapter for isolated
 skills/setup-apstack/adapters/orca/subagent.md	added	Adapter for subagents through Orca.
 skills/setup-apstack/adapters/pele/render-visual.md	added	The Pele adapter for the render-visual capability. DESIGN.md lists it as a shipped adapter.
 skills/setup-apstack/adapters/pele/render.md	verbatim	
+skills/setup-apstack/adapters/t3-code/isolated-worker.md	added	Adapter for isolated workers through T3 Code.
+skills/setup-apstack/adapters/t3-code/subagent.md	added	Adapter for subagents through T3 Code.
 skills/setup-apstack/references/capabilities.md	added	One contract per capability. Check B reads the known capability names from its sections.
 skills/setup-apstack/references/config.md	added	The configuration rules for every skill run that uses the folder.
 skills/setup-apstack/sheets/claude-code.md	added	Facts sheet for Claude Code.

@@ -13,7 +13,7 @@ Start each agent as a T3 Code thread in the project's folder. A thread is a full
 - No command lists the providers, the models, or their effort levels. When you need the list, ask the user. If T3 Code started this chat, which `echo "$T3CODE_THREAD_ID"` shows by printing a value, your `orchestrator_capabilities` tool lists them.
 - T3 Code refuses a model that the provider does not list, and starts no thread. The model is then rejected. Do not pick another one here. Follow the fallback rule of the skill you are running. If it has none, report the rejected model and stop. An agent that runs on `session` after a rejection never counts as the judge from another vendor.
 - T3 Code also refuses an effort that the model lacks. The message names the levels that it has.
-- There is no fast flag. When the row says `yes`, say once in your reply that the adapter ignored it.
+- When the row's `fast` is `yes`, add `--option fastMode=true` for Claude, or `--option serviceTier=priority` for Codex. A model that lacks the option refuses it, starts no thread, and names the options that it has. Then start without it, and say so once in your reply.
 
 ## Start an agent
 
