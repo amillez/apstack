@@ -42,6 +42,8 @@ A file says `none` when `none` is its first nonblank line. Decide whether the us
 - It holds. Skip the step and put this line in your reply: ``Skipped: <step>. The `<name>` capability is `none`.``
 - It does not hold. Stop, and offer to configure the capability.
 
+When you write a brief for a `subagent` or an `isolated-worker`, list in it the capabilities that are `none`, and tell the helper not to use them.
+
 For example, opening a pull request is optional when the goal is the change itself. It is required when the user asked for a pull request.
 
 ## Models

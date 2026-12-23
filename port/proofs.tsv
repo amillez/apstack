@@ -1,1 +1,2 @@
 path	claim	proven	evidence
+skills/setup-apstack/references/config.md	A helper leaves a `none` capability alone when its brief names it.	no	The sentence has not run yet. In step 4b, run R2e, 2026-12-22, with `forge` at `none`, three of the four helpers whose briefs did not mention it read GitHub. The one whose brief ruled GitHub out did not.
