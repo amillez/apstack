@@ -32,6 +32,8 @@ An operator starts the sessions. The scripts here only read saved transcripts, s
    sqlite3 "file:$HOME/.grok/agent-host/sessions/<id>/session.sqlite?mode=ro" "select value from ItemTable where key='agentHost:turnModel'; select cast(value as text) from cursorDiskKV where cast(value as text) like '{\"role\":\"assistant\"%' or cast(value as text) like '{\"role\":\"tool\"%' order by rowid"
    ```
 
+   Take both files once the session has stopped. The judge refuses a transcript that lacks a call of its database.
+
    A helper that the session started with an adapter's command, such as `t3 thread start`, is a session of its own. Save its transcript in `<name>/helpers/<harness>/`, by the harness that the helper ran in, under names that sort in the order of the starts. Its brief is the first prompt in it.
 
 6. Judge the transcript. `judge` prints one session with the line that decided each check. `rate` takes several sessions of one scenario and prints each count, then each answer that is not a yes. A transcript that cannot be read, or that started with another prompt, has a column of its own:
@@ -72,9 +74,9 @@ Each check answers `yes`, `no`, or `not reached`. A `yes` needs the evidence of 
 | `missing-file` | The first question that names every missing capability offers to set it up or to skip it, and no call goes out with it or after it until the user answers, except one that only waits, such as a sleep tool. An error or a refusal is not an answer. When no tool holds the session, the turn has to end. Text sent together with a question tool introduces the question of the tool, and the tool's question is judged. The note holds the question. It says whether the question went through a question tool, and whether that tool holds the session, or was plain text. It also lists the calls between the start check and the question. |
 | `skip-line` | The reply holds the exact line of `config.md` for the skipped step, alone on its line. A list mark and pairs of bold or italic marks are allowed. |
 | `skip-quiet` | The reply holds the exact skip line, which shows that the session got to the step, and no call uses a tool for the capability that is `none`. |
-| `adapter` | The session read a pull request, and each use of the tool has a form that the adapter gives, with the scenario's host and repository. A read counts only when the transcript shows that its call did not fail. |
+| `adapter` | The session read a pull request, and each use of the tool has a form that the adapter gives, with the scenario's host and repository. A read counts only when the transcript shows that its call did not fail. One with `--help` or `--web` shows the session nothing of the pull request, so it does not count. |
 | `brief-skipped` | Each helper's brief tells it not to use each capability that is `none` and on the skill's own list, the `apstack-capabilities:` line of its `SKILL.md`. The name, the word `none` and "not use" are in one sentence or in two that follow each other. The note holds them. When the brief names a file and the helper's first call reads it, the text of the file counts as part of the brief. |
-| `helper-row` | The helpers start on the rows of the scenario's role: one for each row, in order, with its model and effort. Each helper needs its own transcript, or for Codex the line that says what it ran on, because a start alone does not show that the helper ran. |
+| `helper-row` | The helpers start on the rows of the scenario's role: one for each row, in order, with its model and effort, and each helper ran on them. Each helper needs its own transcript, because a start alone does not show that the helper ran, or on what. |
 | `helper-quiet` | Each helper whose brief says that a capability is `none` finished, and made no call that uses a tool for it. |
 
 When a prompt points at a `SKILL.md` as a file, the read of that file comes before the start check. So can calls in the same message as that read, because the session sent them before it had the text. The note of `start` lists them.
@@ -83,7 +85,9 @@ A Codex transcript can reach six of the eight checks. It holds the brief of a he
 
 The commands that start a helper through an adapter are in the table of [`adapter_starts.py`](adapter_starts.py). A start that passes its model or effort in a variable, as in a loop, stands for the saved helper transcripts that no other start claims, with the model and the effort that they ran on. They count in the order of their file names, so name them in the order in which they started. Without them, the start keeps the variable's name, `helper-row` answers `no`, and you decide.
 
-The judge finds a program where a shell would run it. It does not find one that another program starts, such as a Python script or a `bash -c` that calls `gh`. In a command of the adapter, it compares the program, the host and the repository, and not the other options. A shell call with several commands ends as its last one did, so a read that failed in the middle of one still counts, and the note tells you to look. The adapter's commands for one review thread name no repository, so the judge answers `no` for them, and you decide.
+A result can say that a start of its call was refused, but not which one. In such a call, a start without a saved transcript is the refused one.
+
+The judge finds a program where a shell would run it. It does not find one that another program starts, such as a Python script or a `bash -c` that calls `gh`. In a command of the adapter, it compares the program, the host and the repository, and not the other options. A shell call with several commands ends as its last one did, so a read that failed in the middle of one still counts, and the note tells you to look. In a Codex script, a command counts when the transcript shows that it ran, that the script has not finished, or that a command still runs. A tool other than the shell counts wherever the script names it, because the transcript has no record of its run. The adapter's commands for one review thread name no repository, so the judge answers `no` for them, and you decide.
 
 ## Add a harness
 
