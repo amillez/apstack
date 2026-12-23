@@ -167,7 +167,7 @@ The owner decided on 2026-12-22 that these eleven statements stay as upstream wr
 
 | File | Line | The page says | What is true |
 | --- | --- | --- | --- |
-| `01-setup.md` | 27 | "The review panels and swarm workers run at `high`". | At the default `large` budget, a panel seat from a vendor other than the main coding model's targets `xhigh`, or the highest level that its model has below that. A `session` seat has no effort of its own. |
+| `01-setup.md` | 27 | "The review panels and swarm workers run at `high`". | At the default `large` budget, a panel seat from a vendor other than the main coding model's targets `xhigh`, or the highest level that its model has below that. A seat whose model has no effort levels has no effort, and a `session` seat has none of its own. |
 | `03-understand.md` | 23 | `/how` answers with "the key types, and the non-obvious parts". | The brief in `how` asks for neither by name. |
 | `04-design.md` | 61 | The `/interrogate` report lists "what each adversary dropped and why". | The report gives the count of dropped findings for each adversary, and why. The agent that runs the skill drops them, not the adversary. |
 | `05-build-and-clean.md` | 77 | After the short keep list, "Everything else goes." | It also keeps `// prettier-ignore`, and a lint suppression whose rule is faulty, pedantic, or style-only. |
