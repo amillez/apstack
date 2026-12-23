@@ -488,11 +488,21 @@ class SourceTextTest(unittest.TestCase):
         self.assertRegex(config, r"(?m)^- Set it up now\.")
         self.assertRegex(config, r"(?m)^- Skip it from now on\.")
 
+    # Commands of an adapter that need no form: they write, name one review thread and no repository, or stand for any command.
+    NO_FORM = re.compile(r"gh (?:pr (?:create|edit|comment|merge)|run rerun|<command>) |gh api graphql --hostname <host> (?:--paginate )?-f thread=")
+
     def changed_forms(self, tool, text):
-        """The forms of a scenario that no command of the adapter's text fits."""
+        """The forms of a scenario that no command of the adapter's text fits, and the commands of the text that fit no form."""
         given = "\n".join(re.findall(r"^```sh\n(.*?)^```", text, re.S | re.M) + re.findall(r"`(gh [^`]+)`", text))
         commands = judge.simple_commands(given)
-        return [form for form in tool["reads"] + tool["forms"] if not any(judge.fits(form, command, {}, tool["short_names"]) for command in commands)]
+        forms = tool["reads"] + tool["forms"]
+        need_a_form = [command for command in commands if command.split()[0] in tool["programs"] and "<" in command and not self.NO_FORM.match(command)]
+
+        def fits(form, command):
+            return judge.fits(form, command, {}, tool["short_names"])
+
+        return [form for form in forms if not any(fits(form, command) for command in commands)] \
+            + [command for command in need_a_form if not any(fits(form, command) for form in forms)]
 
     def adapters(self):
         for path in (HERE / "scenarios").glob("*.toml"):
