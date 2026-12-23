@@ -75,6 +75,10 @@ class SampleTest(unittest.TestCase):
         for check in ("start", "skip-line", "skip-quiet"):
             self.assertJudged("skip-forge", "skip-stopped", check, "not reached", None)
 
+    def test_session_that_never_loaded_the_skill_is_not_reached(self):
+        for check in ("start", "skip-line", "skip-quiet"):
+            self.assertJudged("skip-forge", "skip-unloaded", check, "not reached", None, "not loaded")
+
     def test_adapter_command(self):
         self.assertJudged("use-forge", "adapter-pass", "adapter", "yes", 5, "3 uses")
 
@@ -139,6 +143,11 @@ class SimpleCommandsTest(unittest.TestCase):
         self.assertRuns('body=$(gh api x) && echo "$(gh api y)"', "gh", "body=$(gh", "gh", "echo")
         self.assertRuns("GH_HOST=h gh pr list 2>&1 &\nwait", "gh", "wait")
         self.assertRuns("bash <<'E'\ngh pr view 1\nE", "bash", "gh", "E")
+
+    def test_reads_a_variable_that_the_script_sets(self):
+        self.assertIn("gh pr view 10 --repo github.com/you/project", judge.simple_commands("R=github.com/you/project; gh pr view 10 --repo $R"))
+        self.assertIn("gh api graphql -f owner=you -f query='query($owner: String!)'", judge.simple_commands("gh api graphql -f owner=you -f query='query($owner: String!)'"))
+        self.assertIn("gh pr view $n", judge.simple_commands("for n in 1 2; do gh pr view $n; done"))
 
     def test_leaves_out_text_that_only_names_one(self):
         self.assertRuns("grep -n 'x; gh pr view' a.md  # then gh pr view", "grep")

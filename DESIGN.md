@@ -235,6 +235,25 @@ A skill counts as ported when all of these hold:
 - The ledger records each exception.
 - For a hub skill, it has run a real task end to end.
 
+## Eval set
+
+The eval set in [`port/evals/`](port/evals/README.md) measures how often a session follows the text that the port added. It covers five behaviors: the start check comes first, a missing file leads to a question and a wait, a capability that is `none` is skipped with the exact line, a capability with a tool goes through its adapter's command, and each helper's brief and start follow `config.md` and `models.md`.
+
+- **A scenario** is a file with the configuration, the prompt as a user types it, and the checks that must hold. It names no way to start a session. An operator starts the sessions and saves the transcripts.
+- **A reader** for each harness turns its transcript into one plain form, a list of events with the line that each came from. The judges read only that form. A reader exists for Claude Code.
+- **A judge** answers `yes`, `no`, or `not reached` for each check of a scenario, with the deciding line. `not reached` never counts as a yes.
+- CI tests the reader and the judges on cut-down transcripts with made-up paths. It starts no session.
+- [`port/evals/results.tsv`](port/evals/results.tsv) holds each rate with its harness, model, installed commit, and day. A failed check is a result. It changes no skill text on its own.
+
+The eval set makes these choices, which the owner can overrule:
+
+- **Place.** It is in `port/`, because check A treats that folder as repository metadata, so a reader may name its harness, and CI already runs the tests there.
+- **Every capability is set in the project's folder.** The operator's own user folder then decides no capability, and a run on another computer has the same setup.
+- **The skip line is exact.** It stands alone on its line, word for word. A list mark and bold marks are allowed, because the user sees the same words. More text on the same line fails.
+- **The start check is alone in its message,** because its text says to run it on its own. Calls that went out in one message with the read of the `SKILL.md` do not count against it, because the session had not seen the text yet.
+- **Two checks on a helper's brief.** `config.md` asks for the capabilities that are `none`. One check wants those that the skill itself would use, and the other wants all of them. They are apart, because only the first one can change what a helper of that skill does.
+- **The adapter check compares the command and its host and repository,** not the options that choose the output, and not the path that `gh api` reads.
+
 ## Build order
 
 1. Baseline, checks, and ledger.

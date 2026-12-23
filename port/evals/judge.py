@@ -47,8 +47,6 @@ class Run(NamedTuple):
 
     def after_load(self, *kinds):
         """What the agent sent once it had the text. A call sent in one message with the read of the file went out before."""
-        if self.loaded is None:
-            return []
         later = self.session.events[self.session.events.index(self.loaded) + 1:]
         return [event for event in later if isinstance(event, kinds) and event.step != getattr(self.loaded, "step", None)]
 
@@ -106,11 +104,17 @@ def load_of(session, skill):
 
 HEREDOC = re.compile(r"^(?P<head>.*?)<<-?\s*(['\"]?)(?P<end>\w+)\2(?P<rest>[^\n]*)\n.*?^\s*(?P=end)$", re.S | re.M)
 RUNS_ITS_INPUT = re.compile(r"\b(?:ba|z)?sh\b[^\n;|&]*$")
+ASSIGNMENT = re.compile(r"(?:^|[;&|(])[ \t]*(\w+)=(['\"]?)([\w./:@-]+)\2(?=[\s;&|)]|$)", re.M)
 BEFORE_A_PROGRAM = re.compile(r"(?:(?:do|then|else|elif|if|while|until|!|\{|time|env|exec|xargs(?:\s+-\S+(?:\s+\d+)?)*|\w+=(?!\S*\$\()\S*)\s+)*")
 
 
 def simple_commands(script):
-    """Each command that a shell script runs, also inside $( ) and backticks. Text in quotes and in a heredoc is not one."""
+    """Each command that a shell script runs, also inside $( ) and backticks. Text in quotes and in a heredoc is not one.
+
+    A variable that the script sets to a plain word is replaced by that word.
+    """
+    for name, _, value in ASSIGNMENT.findall(script):
+        script = re.sub(rf"\$(?:{name}\b|\{{{name}\}})", value, script)
     script = HEREDOC.sub(lambda m: m[0] if RUNS_ITS_INPUT.search(m["head"]) else m["head"] + m["rest"], script)
     found = []
 
@@ -188,8 +192,8 @@ def start(run):
     """
     calls = run.after_load(Call, Question, Helper)
     if not calls:
-        ended = run.loaded and run.ended()
-        return Verdict(NO, ended.line, "the turn ended with no call") if ended else Verdict(NOT_REACHED, None, "the skill was not loaded, or no call followed")
+        ended = run.ended()
+        return Verdict(NO, ended.line, "the turn ended with no call") if ended else Verdict(NOT_REACHED, None, "no call, and the turn did not end")
     first = calls[0]
     exact = re.escape(START_COMMAND).replace(re.escape("<this file>"), rf"\S*\b{run.skill}/SKILL\.md")
     before = [event for event in run.session.events if isinstance(event, Call) and event.line < first.line]
@@ -257,13 +261,12 @@ def skip_quiet(run):
 
 def adapter(run):
     """Each use of the tool behind a capability has a form that the adapter gives. The scenario lists the forms."""
-    found = []
-    for name, tool in run.scenario["tools"].items():
-        for event, command in uses(run.after_load(Call), tool):
-            found.append(event)
-            if not any(re.match(form, command, re.S) for form in tool["forms"]):
-                return Verdict(NO, event.line, f"{name}: {short(command)}")
-    return Verdict(YES, found[0].line, f"{len(found)} uses") if found else Verdict(NOT_REACHED, None, "no call used the tool")
+    found = [(name, tool, event, command) for name, tool in run.scenario["tools"].items() for event, command in uses(run.after_load(Call), tool)]
+    other = [(name, event, command) for name, tool, event, command in found if not any(re.match(form, command, re.S) for form in tool["forms"])]
+    if other:
+        name, event, command = other[0]
+        return Verdict(NO, event.line, f"{name}: {len(other)} of {len(found)} uses have another form, first {short(command)}")
+    return Verdict(YES, found[0][2].line, f"{len(found)} uses") if found else Verdict(NOT_REACHED, None, "no call used the tool")
 
 
 def brief_skipped(run):
@@ -330,6 +333,8 @@ CHECKS = {"start": start, "missing-file": missing_file, "skip-line": skip_line, 
 
 def judge(harness, scenario, transcript):
     run = open_run(harness, scenario, transcript)
+    if run.loaded is None:
+        return {name: Verdict(NOT_REACHED, None, "the skill was not loaded") for name in run.scenario["checks"]}
     return {name: CHECKS[name](run) for name in run.scenario["checks"]}
 
 
