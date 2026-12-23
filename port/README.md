@@ -59,7 +59,7 @@ skills/how/SKILL.md	15,1	70f80173e756	Separate how the subagent starts from what
 
 With the row staged, checks A, B, and C pass, and the report lists it for the owner. A row covers only that exact hunk. If a later edit changes the hunk, its digest changes, and check B fails again.
 
-Outside the recorded exceptions, check B proves that only lines and sentences with a banned name changed, and that no line vanished. It cannot prove that a replacement keeps the instruction, that a sentence which the port adds belongs there, or that the lines and sentences of one rewritten hunk keep their order. The owner reviews the word diff for that, as in `git diff --word-diff vendor -- <file>`.
+Outside the recorded exceptions and [two cases that it misses](#example-keep-a-reworded-sentence), check B proves that only lines and sentences with a banned name changed, and that no line vanished. It cannot prove that a replacement keeps the instruction, that a sentence which the port adds belongs there, or that the lines and sentences of one rewritten hunk keep their order. The owner reviews the word diff for that, as in `git diff --word-diff vendor -- <file>`.
 
 ## Example: keep a reworded sentence
 
@@ -75,7 +75,9 @@ FAIL check B (1:1 diff): skills/interrogate/SKILL.md: hunk at vendor lines 17,1 
 skills/interrogate/SKILL.md	Read the `interrogate reviewers` line in place of `arena runners`.	DESIGN.md, "Configuration": the reviewers are rows of `models.md`, so "line" becomes "rows". No other word changes.
 ```
 
-A sentence ends at a period, a question mark, or an exclamation mark, and at the end of a table cell. A row covers one place in its file. If the file rewords the same sentence in a second place, record that hunk in `port/hunk-exceptions.tsv`. A sentence in a hunk that has a row there needs no row of its own.
+Check B ends a sentence at the end of a line or a table cell, and at a period, a question mark, or an exclamation mark, with any closing marks, before a space. It knows the abbreviations "e.g." and "i.e.", and no others. A clause after a colon or a dash belongs to its sentence. The check misses two cases, an end before a closing HTML tag and a cell in a table row with no leading pipe. The vendor snapshot has neither.
+
+A row covers one place in its file. If the file rewords the same sentence in a second place, record that hunk in `port/hunk-exceptions.tsv`. A sentence in a hunk that has a row there needs no row of its own.
 
 ## Get the digest of an accepted hunk
 

@@ -27,10 +27,14 @@ B  1:1 diff: a file that came from vendor keeps its vendor mode. Its vendor sour
    filler does not stand in for a deleted line. A deleted line needs a row with its reason.
    Where a removed line holds a banned name, each of its sentences that holds none is in the
    hunk's new text word for word, unless port/sentence-exceptions.tsv records the sentence with a
-   reason. A cell of a table row ends a sentence too.
-   Outside the recorded exceptions, check B proves that only lines and sentences with a banned name
-   changed and that no line vanished. It cannot prove that a replacement keeps the instruction, or
-   that an added sentence belongs there. Review of the word diff covers that.
+   reason. A sentence ends at the end of a line or a table cell, and at . ! or ?, with any closing
+   marks, before a space. The check knows the abbreviations "e.g." and "i.e.", and no others. A
+   clause after a colon or a dash belongs to its sentence. The check misses two cases, an end before
+   a closing HTML tag and a cell in a table row with no leading pipe. The vendor snapshot has neither.
+   Outside the recorded exceptions and these two cases, check B proves that only lines and sentences
+   with a banned name changed and that no line vanished. It cannot prove that a replacement keeps the
+   instruction, that an added sentence belongs there, or that the lines and sentences of one hunk keep
+   their order. Review of the word diff covers that.
    The comparison leaves out a SKILL.md's capabilities declaration, `  apstack-capabilities:
    <names>` under `metadata:` in the frontmatter, and the start check, the START_CHECK line that
    opens the body of a SKILL.md with a declaration, right under its title, with a blank line

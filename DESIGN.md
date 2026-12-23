@@ -222,7 +222,9 @@ These tables grant exemptions from the port checks. The owner reviews every row 
 - `port/sentence-exceptions.tsv` records each sentence with no banned name that a port rewords or drops, on a line that holds a banned name. A row holds the path, upstream's sentence, and the reason, which names the rule or the section of this document that asks for the change. A row fails when the sentence is back, when `port/hunk-exceptions.tsv` records its hunk, when it is a duplicate, and when it has no reason.
 - The `deferred` and `removed` rows of `port/ledger.tsv`, and each row that goes back to `unported`.
 
-Outside the recorded exceptions, check B proves that only lines and sentences with a banned name changed, and that no line vanished. It cannot prove that a replacement keeps the instruction, that a sentence which the port adds belongs there, or that the lines and sentences of one rewritten hunk keep their order. The owner's review of the word diff covers that.
+Check B ends a sentence at the end of a line or a table cell, and at a period, a question mark, or an exclamation mark, with any closing marks, before a space. It knows the abbreviations "e.g." and "i.e.", and no others. A clause after a colon or a dash belongs to its sentence. The check misses two cases, an end before a closing HTML tag and a cell in a table row with no leading pipe. The vendor snapshot has neither.
+
+Outside the recorded exceptions and these two cases, check B proves that only lines and sentences with a banned name changed, and that no line vanished. It cannot prove that a replacement keeps the instruction, that a sentence which the port adds belongs there, or that the lines and sentences of one rewritten hunk keep their order. The owner's review of the word diff covers that.
 
 `python3 port/checks.py report` lists those rows against `main`, plus every ban a PR adds, drops, or changes. CI prints the list on every PR. [`port/README.md`](port/README.md) shows how a port PR records its exceptions.
 
