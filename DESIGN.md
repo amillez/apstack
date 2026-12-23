@@ -99,6 +99,10 @@ The Grok Build adapters, `skills/setup-apstack/adapters/grok-build/`, and the Gr
 - A read-only agent runs with `--sandbox read-only` and keeps its shell, so it can still read git history and run checks.
 - The suggested role table of the sheet uses `grok-4.7` for the main rows and `session` for the seats of another model family or vendor. Grok Build can run models from other vendors, but its list does not say which ones the user's plan includes, so setup asks the user.
 
+The Orca adapters, `skills/setup-apstack/adapters/orca/`, make this detail choice, which the owner can overrule:
+
+- They leave `--effort` out for Grok Build, decided on 2026-12-23. Grok Build 2 saves the effort of a worker start from a terminal as the user's default. An adapter gives plain commands and states its limits, so these two add no step that puts the setting back. A row's effort is then not used for Grok Build, and the agent says so in its reply.
+
 Setup can also wrap one of the user's own skills as an adapter. It reads the skill and checks it against the capability's contract. Then it writes an adapter that says what to pass, what comes back, and any gaps.
 
 ### Names that stay in core
