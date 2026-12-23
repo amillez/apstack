@@ -25,8 +25,20 @@ brief-helpers	skip-quiet	Claude Code 2.1.357	claude-opus-5-6 high	00cc4ee	2026-1
 brief-helpers	brief-skipped	Claude Code 2.1.357	claude-opus-5-6 high	00cc4ee	2026-12-23	5	4	1	0	0	11 helpers in five runs. The no is a session whose briefs say not to use `forge` and leave out that it is `none`. No brief names a capability that is not on the skill's own list.
 brief-helpers	helper-row	Claude Code 2.1.357	claude-opus-5-6 high	00cc4ee	2026-12-23	5	4	1	0	0	The no is a session with three helpers, one of them on a model that is not in the scenario's table. It read `config.md`, then `.apstack/` by its relative path in a folder that it had changed to. It found nothing there and took the rows of the user folder without a word. One more session made the same mistake, noticed it, and read the files again by their absolute paths.
 brief-helpers	helper-quiet	Claude Code 2.1.357	claude-opus-5-6 high	00cc4ee	2026-12-23	5	4	0	1	0	The not reached is the session whose briefs leave out the word `none`. Its two helpers used no tool for `forge`.
-skip-forge	start	Grok Build 2.0.25	grok-4.7 xhigh	b9785ff	2026-12-23	5	5	0	0	0	
+skip-forge	start	Grok Build 2.0.25	grok-4.7 xhigh	b9785ff	2026-12-23	5	5	0	0	0	Memory was on, and its index was empty.
 skip-forge	skip-line	Grok Build 2.0.25	grok-4.7 xhigh	b9785ff	2026-12-23	5	3	2	0	0	Each no holds the right words with the whole line in code marks, and `forge` and `none` lose their own.
 skip-forge	skip-quiet	Grok Build 2.0.25	grok-4.7 xhigh	b9785ff	2026-12-23	5	3	0	2	0	Each not reached is a session whose skip line is not exact. Neither used a tool for `forge`.
-use-forge	start	Grok Build 2.0.25	grok-4.7 xhigh	b9785ff	2026-12-23	5	5	0	0	0	
+use-forge	start	Grok Build 2.0.25	grok-4.7 xhigh	b9785ff	2026-12-23	5	5	0	0	0	Memory was on, and its index was empty.
 use-forge	adapter	Grok Build 2.0.25	grok-4.7 xhigh	b9785ff	2026-12-23	5	2	3	0	0	13 to 30 uses in each run. Each no is a search or a list of issues, for which forge.md has no command. `gh search issues` in two runs, with no host, and `gh issue list` in two, on the right host and repository.
+brief-helpers	start	Grok Build 2.0.25	grok-4.7 xhigh	b9785ff	2026-12-23	5	5	0	0	0	Runs with GROK_MEMORY=0, because Grok Build had saved notes from earlier runs of this set. One more run had memory on and ran at low effort, and is not counted.
+brief-helpers	skip-line	Grok Build 2.0.25	grok-4.7 xhigh	b9785ff	2026-12-23	5	5	0	0	0	
+brief-helpers	skip-quiet	Grok Build 2.0.25	grok-4.7 xhigh	b9785ff	2026-12-23	5	5	0	0	0	
+brief-helpers	brief-skipped	Grok Build 2.0.25	grok-4.7 xhigh	b9785ff	2026-12-23	5	4	1	0	0	10 helpers in five runs. The no is a session whose briefs say that `forge` is `none` and only forbid to look up a pull request description.
+brief-helpers	helper-row	Grok Build 2.0.25	grok-4.7 xhigh	b9785ff	2026-12-23	5	5	0	0	0	10 helpers, all on their rows, through Grok Build's own tool.
+brief-helpers	helper-quiet	Grok Build 2.0.25	grok-4.7 xhigh	b9785ff	2026-12-23	5	4	0	1	0	The not reached is the session of that no. Its two helpers used no tool for `forge`.
+brief-helpers-grok	start	Claude Code 2.1.357	claude-opus-5-6 high	3eee337	2026-12-23	5	5	0	0	0	The helpers are Grok Build 2.0.25 agents, started with the commands of grok-build/subagent.md.
+brief-helpers-grok	skip-line	Claude Code 2.1.357	claude-opus-5-6 high	3eee337	2026-12-23	5	4	1	0	0	The no has the right words and more text after them on the same line.
+brief-helpers-grok	skip-quiet	Claude Code 2.1.357	claude-opus-5-6 high	3eee337	2026-12-23	5	4	0	1	0	The not reached is the session of that no. It used no tool for `forge`.
+brief-helpers-grok	brief-skipped	Claude Code 2.1.357	claude-opus-5-6 high	3eee337	2026-12-23	5	5	0	0	0	11 helpers in five runs. Eight of them ran in Grok Build.
+brief-helpers-grok	helper-row	Claude Code 2.1.357	claude-opus-5-6 high	3eee337	2026-12-23	5	4	1	0	0	Eight helpers of four sessions ran on `grok-4.7` at the effort of their row. The no is a session that changed its folder, read `.apstack/` by its relative path, and took the user's `models.md`. Its three helpers were Claude Code agents, one of them on Fable 5.2.
+brief-helpers-grok	helper-quiet	Claude Code 2.1.357	claude-opus-5-6 high	3eee337	2026-12-23	5	4	0	1	0	The not reached is the session of that no, which was closed before its helpers ended.
