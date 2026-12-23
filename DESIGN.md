@@ -82,6 +82,14 @@ The Pele adapter, `skills/setup-apstack/adapters/pele/`, covers `render-visual`.
 
 Setup can also wrap one of the user's own skills as an adapter. It reads the skill and checks it against the capability's contract. Then it writes an adapter that says what to pass, what comes back, and any gaps.
 
+The Grok Build adapters, `skills/setup-apstack/adapters/grok-build/`, and the Grok Build facts sheet make these detail choices:
+
+- The owner decided on 2026-12-23 that they describe Grok Build 2 only. Upstream's isolated worker is a cloud agent, and only version 2 has a command that starts one.
+- A chat in Grok Build starts subagents with its own tool, through the harness adapters and the sheet. The Grok Build adapters are for a chat in another harness, which starts a Grok Build agent with the `grok` command. A cloud worker is the exception. A chat in Grok Build starts it through `grok-build/isolated-worker.md` too.
+- `isolated-worker.md` gives the cloud first, as upstream does, and a local git worktree for the case where the cloud cannot be used. It starts a cloud worker from a new worktree, because `grok cloud send` uploads the uncommitted and untracked files of the folder it runs in.
+- A read-only agent runs with `--sandbox read-only` and keeps its shell, so it can still read git history and run checks.
+- The suggested role table of the sheet has `session` in every row, because a Grok Build subagent takes no effort. It has no row for `arena cross-judge pool` or `escalation`.
+
 ### Names that stay in core
 
 These names stay in the core text:
