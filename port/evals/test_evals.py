@@ -363,6 +363,23 @@ class ChangedSampleTest(SampleCopy):
         swapped = self.changed("helpers-pass", ('"effort": "low"', '"effort": "x"'), ('"effort": "medium"', '"effort": "low"'), ('"effort": "x"', '"effort": "medium"'))
         self.assertAnswer("no", "brief-helpers", "helper-row", swapped)
 
+    def test_helper_that_ran_on_something_else_than_its_row_fails(self):
+        for other in (('"effort": "low"', '"effort": "xhigh"'), ('"model": "claude-opus-5-6"', '"model": "claude-haiku-5-5"')):
+            path = self.changed("helpers-pass", other, file="helpers-pass/subagents/agent-2.jsonl")
+            self.assertAnswer("no", "brief-helpers", "helper-row", path, "ran on")
+
+    def test_helper_on_a_session_row_runs_on_the_model_of_the_chat(self):
+        rows = {"interrogate reviewers": [("session", None)]}
+        path = self.changed("helpers-untold", (', "effort": "medium"', ""))
+        helper = self.folder / "helpers-untold/subagents/agent-1.jsonl"
+        helper.parent.mkdir(parents=True)
+        shutil.copy(HERE / "samples/helpers-pass/subagents/agent-1.jsonl", helper)
+        shutil.copy(HERE / "samples/helpers-pass/subagents/agent-1.meta.json", helper.parent)
+        with mock.patch.object(judge, "role_rows", return_value=rows):
+            self.assertAnswer("yes", "brief-helpers", "helper-row", path)
+            helper.write_text(helper.read_text().replace("claude-opus-5-6", "claude-haiku-5-5"))
+            self.assertAnswer("no", "brief-helpers", "helper-row", path, "ran on")
+
     def test_refused_start_does_not_count_as_a_helper(self):
         path = self.changed("helpers-untold", ('"tool_use_id": "toolu_2", "content": ', '"tool_use_id": "toolu_2", "is_error": true, "content": '))
         self.assertAnswer("not reached", "brief-helpers", "helper-row", path, "no helper")
