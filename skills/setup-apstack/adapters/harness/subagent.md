@@ -1,8 +1,5 @@
 # Subagents of your own harness
 
-Ran a real task on 2026-12-21, in Claude Code: one subagent that wrote code in the background on its role's model and effort, and was resumed after the session restarted.
-Not run yet: a rejected model, and any model but Opus.
-
 Start subagents with the tool that your harness gives you. **Works when** your harness's facts sheet has a **Subagents** section and you have the tool it names in this session.
 
 The **Subagents** and **Models** sections of your harness's facts sheet name the tool, its fields, the models it takes, and its limits. Read both before the first start. The "Facts sheet" section of the `setup-apstack` skill's `references/config.md` says where the sheet is.

@@ -16,6 +16,8 @@ A  banned names: a core file whose status is ported, verbatim or added is UTF-8 
    two bans on a skill's name, in backticks or in bold, do not apply to them. All others do.
    The golden test files of statechart, the .out files under skills/statechart/scripts/test/, may
    hold the name pstack while their status is verbatim, because check B then holds them equal to vendor.
+   A file under skills/ whose status is added, an adapter or a sheet too, holds no word of a
+   proof status and no date. Agents read these files, and port/proofs.tsv holds the status.
 B  1:1 diff: a file that came from vendor keeps its vendor mode. Its vendor source is its
    own path, or the source of an approved move in port/moves.tsv. An unported or verbatim
    file equals its vendor source. A ported file differs from it in text hunks. In each hunk,
@@ -57,6 +59,7 @@ NAME_EXCEPTIONS = "port/name-exceptions.tsv"
 SENTENCE_EXCEPTIONS = "port/sentence-exceptions.tsv"
 BANNED = "port/banned-names.tsv"
 ALLOWED = "port/allowed-names.tsv"
+PROOFS = "port/proofs.tsv"
 SNAPSHOT = "port/vendor-snapshot"
 CAPABILITIES = "skills/setup-apstack/references/capabilities.md"
 VENDOR_REFS = ["origin/vendor", "vendor"]
@@ -88,6 +91,8 @@ MODE_NAMES = {"120000": "symlink", "160000": "submodule"}
 # The saved TLC output of the statechart tests holds upstream's own paths. DESIGN.md exempts it from this one ban.
 GOLDEN_FILE = re.compile(r"skills/statechart/scripts/test/.+\.out")
 GOLDEN_BAN = "pstack"
+
+PROOF_STATUS = re.compile(r"(?i)\b(?:unproven|not run yet|ran a real task|seen here|not tested|20\d\d-\d\d-\d\d)\b")
 
 SKILL_FILE = re.compile(r"skills/[^/]+/SKILL\.md")
 CAPABILITY_SECTION = re.compile(r"^## `([a-z-]+)`$", re.M)
@@ -437,8 +442,15 @@ class Repo:
                      [b[1:] for b in body if b[0] == "+"]) for lines, body in found]
 
 
+def check_proof_status(repo):
+    added = [row.path for row in repo.ledger if row.status == "added" and row.path.startswith("skills/") and row.path in repo.main]
+    return [f"{path}:{number}: {found[0]!r} is a proof status or a date in a file that agents read. Put it in {PROOFS}."
+            for path in added for number, line in enumerate(lines_of(repo.text(repo.main[path].blob)), start=1)
+            if (found := PROOF_STATUS.search(line))]
+
+
 def check_a(repo):
-    problems = []
+    problems = check_proof_status(repo)
     unused = {}
     for row in repo.name_exceptions:
         unused.setdefault((row.path, row.name, row.digest), []).append(row)

@@ -1,9 +1,89 @@
 path	claim	proven	evidence
-skills/setup-apstack/references/config.md	A helper leaves a `none` capability alone when its brief names it.	no	The sentence has not run yet. In step 4b, run R2e, 2026-12-22, with `forge` at `none`, three of the four helpers whose briefs did not mention it read GitHub. The one whose brief ruled GitHub out did not.
+skills/setup-apstack/adapters/github/forge.md	The adapter runs a real task.	yes	Step 3, 2026-12-22, from a Claude Code session that Orca started, on the adapter's own open pull request, with `gh` 2.108.0 and Bun 1.4.2 on macOS. The pull request had one GitHub Actions check and one pull request stacked on it. Its base had no branch protection, no ruleset, and no merge queue.
+skills/setup-apstack/adapters/github/forge.md	Every read runs in the form shown.	yes	Step 3, 2026-12-22, on the adapter's own pull request.
+skills/setup-apstack/adapters/github/forge.md	The push, the body edit, the comment, the reply in a thread, and its resolve run in the form shown.	yes	Step 3, 2026-12-22, on the adapter's own pull request.
+skills/setup-apstack/adapters/github/forge.md	The reads before a push also run for a protected branch.	yes	Step 3, 2026-12-22, on a branch of a public repository.
+skills/setup-apstack/adapters/github/forge.md	The merge answers give `yes` for each question where it applies, and `unknown` for all three with the head commit of another pull request.	yes	Step 3, 2026-12-22. The `yes` answers came from public pull requests.
+skills/setup-apstack/adapters/github/forge.md	`gh pr create` opens a pull request.	yes	Step 3, 2026-12-22, on the adapter's own pull request. It ran without `--repo`.
+skills/setup-apstack/adapters/github/forge.md	`gh pr create` opens a pull request in the form shown, with `--repo`.	no	Step 3, 2026-12-22, on the adapter's own pull request. With `--repo`, it only answered that the pull request already exists.
+skills/setup-apstack/adapters/github/forge.md	The edits of the title and the base run in the form shown.	no	Step 3, 2026-12-22, on the adapter's own pull request. They ran without the host in `--repo`, and set the current values.
+skills/setup-apstack/adapters/github/forge.md	The watcher runs with `--pr`, `--status-only`, and `--stack`. It exits 3 while a thread is open, and 0 once it is resolved.	yes	Step 3, 2026-12-22, on the adapter's own pull request. It ran on Bun 1.4.2.
+skills/setup-apstack/adapters/github/forge.md	The watcher runs with `--queued-stack` for one status pass.	yes	Step 3, 2026-12-22, on the adapter's own pull request.
+skills/setup-apstack/adapters/github/forge.md	The watcher watches a stack with `--queued-stack` until it lands.	no	Not run.
+skills/setup-apstack/adapters/github/forge.md	`READY` can come with the open cases that the adapter lists after the exit codes.	yes	Step 3, 2026-12-22, with the watcher's own code and a fake GitHub reader.
+skills/setup-apstack/adapters/github/forge.md	Partial reads, and values that GitHub does not list, are handled as described.	yes	Step 3, 2026-12-22, against a fake GitHub server only.
+skills/setup-apstack/adapters/github/forge.md	The push sends nothing when the remote has two addresses.	yes	Step 3, 2026-12-22, on local repositories.
+skills/setup-apstack/adapters/github/forge.md	Merge, merge when ready, and a rerun of a failed check work as described.	read	Not run. Their options were matched against the help output. The repository of the step 3 run allowed merge commits only and had auto-merge off, so merge when ready is `unsupported` there.
+skills/setup-apstack/adapters/github/forge.md	`--auto` merges at once when GitHub already allows the merge.	read	The source of `gh` 2.108.0.
+skills/setup-apstack/adapters/github/forge.md	What a merge takes with it, how a queue delays it, and what each merge state means.	read	GitHub's documentation and its GraphQL schema.
+skills/setup-apstack/adapters/github/forge.md	The list shows a draft and a closed pull request with the right state.	no	Not run.
+skills/setup-apstack/adapters/github/forge.md	The commands work with a merge queue.	no	Not run.
+skills/setup-apstack/adapters/github/forge.md	A push to a fork or to a protected branch works as described.	no	Not run.
+skills/setup-apstack/adapters/github/forge.md	The commands work on a host other than github.com.	no	Not run.
+skills/setup-apstack/adapters/github/forge.md	A copy of the file in the configuration folder finds the watcher through the facts sheet.	no	Not run.
+skills/setup-apstack/adapters/github/forge.md	Setup offers the adapter for one project and writes an exact copy.	yes	A person answered the setup dialogue on 2026-12-22 and picked it. The copy was equal to the file as it was that day, and setup changed no other file.
+skills/setup-apstack/adapters/github/forge.md	`approvalMissing` can trust the merge state where `reviewDecision` is `null`.	yes	On 2026-12-22, 156 of 813 open pull requests read in 43 public repositories were in a state that allows the merge. None of the 156 had `REVIEW_REQUIRED`. Of those with no approval, only the ones in one repository had a ruleset that asks for a review, from code owners. There, each pull request that changed an owned file was `BLOCKED` or `DIRTY`.
+skills/setup-apstack/adapters/github/forge.md	`approvalMissing` is right for an account that can bypass the rules.	no	Not tested.
+skills/setup-apstack/adapters/harness/isolated-worker.md	The adapter runs a real task.	no	Not run.
+skills/setup-apstack/adapters/harness/subagent.md	The adapter runs a real task. A subagent writes code in the background on its role's model and effort, and is resumed after the session restarted.	yes	Step 2, 2026-12-21, in Claude Code.
+skills/setup-apstack/adapters/harness/subagent.md	A read-only agent, several agents at once, and a `session` row work as described.	yes	Step 4b, 2026-12-22, in Claude Code. Runs V1 and R1b.
+skills/setup-apstack/adapters/harness/subagent.md	A rejected model is handled as described.	no	Not run.
+skills/setup-apstack/adapters/harness/subagent.md	The adapter runs a model other than Opus.	no	Not run.
 skills/setup-apstack/adapters/orca/isolated-worker.md	Orca skips a setup script from a shared `orca.yaml` until the user approves it for the repository, and the receipt holds a `warning`.	yes	Step 4b, run W1, 2026-12-22. The help of `worker-start` in Orca 1.4.321 says the same, read on 2026-12-23.
 skills/setup-apstack/adapters/orca/isolated-worker.md	When Orca skips the script, a `.apstack/` folder that is not in git does not reach the worker.	yes	Step 4b, run W1, 2026-12-22. The coordinator had to send both workers the folder's path.
-skills/setup-apstack/adapters/orca/isolated-worker.md	The setup script runs when the project runs it by default, and `--setup run` runs it without the approval.	read	The help of `worker-start` in Orca 1.4.321, read on 2026-12-23. No other command of the adapter was checked on that version.
-skills/setup-apstack/sheets/claude-code.md	A `general-purpose` agent gets the text of the `AGENTS.md` that the chat started with, also with `isolation: "worktree"` and after the file changed on disk.	yes	Step 4b, the two `no-prose` runs on the `rates` project, 2026-12-22, Claude Code 2.1.356. Eight agents got the old text, two of them in a worktree of their own.
+skills/setup-apstack/adapters/orca/isolated-worker.md	The setup script runs in a new worktree when the project runs it by default.	read	The help of `worker-start` in Orca 1.4.321, read on 2026-12-23. No other command of the adapter was checked on that version.
+skills/setup-apstack/adapters/orca/isolated-worker.md	The adapter runs a real task.	yes	Step 2, 2026-12-21, Orca 1.4.316. From a Claude Code terminal, one `claude` worker on the same machine wrote code in a new worktree, reported back, and was released and removed.
+skills/setup-apstack/adapters/orca/isolated-worker.md	`status`, `agent installed`, `agent models`, `repo list`, `host list`, `project setups`, `worktree show`, `worker-start`, `check`, `worker-list`, `worker-show`, `worker-read`, `worker-release`, `worktree rm`, and `skills get` run.	yes	Step 2, 2026-12-21, Orca 1.4.316.
+skills/setup-apstack/adapters/orca/isolated-worker.md	`send` reaches a worker.	yes	Step 4b, run W1, 2026-12-22. Both workers received a message.
+skills/setup-apstack/adapters/orca/isolated-worker.md	Several workers run at the same time.	yes	Step 4b, run W1, 2026-12-22, with two workers.
+skills/setup-apstack/adapters/orca/isolated-worker.md	`reply`, `worker-stop`, and `repo add` work as described.	read	Matched against the help output of Orca 1.4.316 on 2026-12-21. Not run.
+skills/setup-apstack/adapters/orca/isolated-worker.md	What a `send` receipt says, and how a message arrives in an Orca chat.	read	`orca skills get orchestration` in Orca 1.4.316.
+skills/setup-apstack/adapters/orca/isolated-worker.md	The adapter runs a worker on a paired server.	no	Not run. No paired server was available.
+skills/setup-apstack/adapters/orca/isolated-worker.md	A read-only worker, a rejected model, and a `session` row work as described.	no	Not run.
+skills/setup-apstack/adapters/orca/isolated-worker.md	The adapter runs a model other than Opus.	no	Not run.
+skills/setup-apstack/adapters/orca/isolated-worker.md	The adapter works from a chat that Orca did not start.	no	Nobody has checked it.
+skills/setup-apstack/adapters/orca/subagent.md	The adapter runs a real task.	no	Not run.
+skills/setup-apstack/adapters/orca/subagent.md	`status`, `agent installed`, `agent models`, `check`, `worker-list`, `worker-show`, `worker-read`, `worker-release`, and `skills get` run.	yes	Step 2, 2026-12-21, Orca 1.4.316.
+skills/setup-apstack/adapters/orca/subagent.md	`worker-start` runs with `--worktree current`.	no	Step 2, 2026-12-21, Orca 1.4.316. It ran with a new worktree only.
+skills/setup-apstack/adapters/orca/subagent.md	`send`, `reply`, and `worker-stop` work as described.	read	Matched against the help output of Orca 1.4.316 on 2026-12-21. Not run.
+skills/setup-apstack/adapters/orca/subagent.md	What a `send` receipt says, and how a message arrives in an Orca chat.	read	`orca skills get orchestration` in Orca 1.4.316.
+skills/setup-apstack/adapters/orca/subagent.md	The adapter works from a chat that Orca did not start.	no	Nobody has checked it.
+skills/setup-apstack/adapters/pele/render-visual.md	The adapter runs a real task.	yes	Step 4b, the `statechart` run, 2026-12-22, in Claude Code. It rendered two `statechart` charts to SVG. The session then added a background color to each SVG by hand.
+skills/setup-apstack/adapters/pele/render-visual.md	The three commands under **Works when**, the install, and the script run in the form shown.	yes	By hand, 2026-12-22, with Node 22.24.0, npm 10.9.9, and Pele 1.9.0 on macOS. They ran from a copy of the file in the `.apstack/` folder of a scratch project.
+skills/setup-apstack/adapters/pele/render-visual.md	The render draws a chart that the `statechart` command wrote, with its marks in the light and the dark colors.	yes	By hand, 2026-12-22, with Node 22.24.0, npm 10.9.9, and Pele 1.9.0 on macOS. The chart came from one spec of the test corpus, and a WebKit view showed it.
+skills/setup-apstack/adapters/pele/render-visual.md	The render draws every other TLA+ and Lean chart in the two test corpora of `statechart`.	yes	By hand, 2026-12-22, with Node 22.24.0, npm 10.9.9, and Pele 1.9.0 on macOS. Each SVG was valid XML.
+skills/setup-apstack/adapters/pele/render-visual.md	A broken diagram prints a `PeleError`, exits 1, and leaves no file.	yes	By hand, 2026-12-22, with Node 22.24.0, npm 10.9.9, and Pele 1.9.0 on macOS.
+skills/setup-apstack/adapters/pele/render-visual.md	An `xychart` with numbers gives an SVG.	yes	By hand, 2026-12-22, with Node 22.24.0, npm 10.9.9, and Pele 1.9.0 on macOS. It had three numbers.
+skills/setup-apstack/adapters/pele/render-visual.md	Pele has the default limits in the table, and the raised `outputLimit` works.	yes	By hand, 2026-12-22, with Node 22.24.0, npm 10.9.9, and Pele 1.9.0 on macOS. Small scripts met each limit.
+skills/setup-apstack/adapters/pele/render-visual.md	The raised `limit` and `maxEdges` hold up to their own ends.	no	Not run.
+skills/setup-apstack/adapters/pele/render-visual.md	Pele supports every diagram type built into Mermaid 12.1.0.	read	The README of Pele 1.9.0. Only the types in the rows above ran.
+skills/setup-apstack/references/config.md	A helper leaves a `none` capability alone when its brief names it.	no	The sentence has not run yet. In step 4b, run R2e, 2026-12-22, with `forge` at `none`, three of the four helpers whose briefs did not mention it read GitHub. The one whose brief ruled GitHub out did not.
+skills/setup-apstack/sheets/claude-code.md	A `general-purpose` agent gets the text of the `AGENTS.md` that the chat started with, also with `isolation: "worktree"` and after the file changed on disk.	yes	Step 4b, the two `no-prose` runs on the `rates` project, 2026-12-22, Claude Code 2.1.356. Eight agents got the text from the start of the chat, two of them in a worktree of their own.
 skills/setup-apstack/sheets/claude-code.md	An `Explore` agent gets no `AGENTS.md`.	yes	Step 4b, the second `no-prose` run on the `rates` project, 2026-12-22, Claude Code 2.1.356. One agent was asked, and no `Explore` transcript of that run holds the file. The docs (`sub-agents`) say the same, read on 2026-12-23.
 skills/setup-apstack/sheets/claude-code.md	The newest versions behind the four names are Opus 5.6, Fable 5.2, Sonnet 5.6, and Haiku 5.5.	read	Docs (`model-config`), read on 2026-12-23, for the Anthropic API. On the other providers in that table, `haiku` is Haiku 4.5 or set by a gateway.
 skills/setup-apstack/sheets/claude-code.md	When the same skill name is in the user and the project folder, the user copy runs, and an organization's copy wins over both.	read	Docs (`skills`), read on 2026-12-23. No transcript of steps 4 and 4b shows a skill started by name while both folders held it.
+skills/setup-apstack/sheets/claude-code.md	An agent starts a subagent on a model and an effort, waits for it, and resumes it after the session restarted.	yes	Step 2, 2026-12-21, Claude Code 2.1.353 on macOS.
+skills/setup-apstack/sheets/claude-code.md	`Explore`, several agents at once, and a `session` row work as described.	yes	Step 4b, 2026-12-22, Claude Code 2.1.356. Runs V1 and R1b.
+skills/setup-apstack/sheets/claude-code.md	A rejected model is handled as described.	no	Not run.
+skills/setup-apstack/sheets/claude-code.md	A subagent runs a model other than Opus.	no	Not run.
+skills/setup-apstack/sheets/claude-code.md	The facts under Transcripts.	read	Docs (`sessions`, `claude-directory`, `env-vars`), read on 2026-12-21.
+skills/setup-apstack/sheets/claude-code.md	The transcript paths, the session's id, and the `subagents` folder.	yes	Seen in a session on 2026-12-21, Claude Code 2.1.353 on macOS.
+skills/setup-apstack/sheets/claude-code.md	A folder name over 200 characters is cut and gets a hash.	read	Docs (`sessions`, `claude-directory`, `env-vars`), read on 2026-12-21. Not tested.
+skills/setup-apstack/sheets/claude-code.md	The facts under Skill folders.	read	Docs (`skills`), read on 2026-12-21.
+skills/setup-apstack/sheets/claude-code.md	Claude Code prints the base directory when a skill starts.	yes	Seen in a session on 2026-12-21, Claude Code 2.1.353 on macOS.
+skills/setup-apstack/sheets/claude-code.md	A skill that is only in an `.agents/skills` folder does not load.	read	The docs (`skills`), read on 2026-12-21, name no such folder. Not tested.
+skills/setup-apstack/sheets/claude-code.md	The facts under Slash-only skills.	read	Docs (`skills`), read on 2026-12-21.
+skills/setup-apstack/sheets/claude-code.md	A slash-only skill is missing from the skill list.	yes	Seen in a session on 2026-12-21, Claude Code 2.1.353 on macOS.
+skills/setup-apstack/sheets/claude-code.md	The forms under How the user types a skill's name.	read	Docs (`skills`), read on 2026-12-21.
+skills/setup-apstack/sheets/claude-code.md	A skill that the user starts by name arrives without its frontmatter.	yes	Seen in a session on 2026-12-21, Claude Code 2.1.353 on macOS, in the transcripts of four test skills.
+skills/setup-apstack/sheets/claude-code.md	The facts under App data.	read	Docs (`claude-directory`), read on 2026-12-21.
+skills/setup-apstack/sheets/claude-code.md	`claude purge` takes a project path and `--dry-run`.	read	`claude purge --help`, run on 2026-12-21, Claude Code 2.1.353 on macOS. No purge ran.
+skills/setup-apstack/sheets/claude-code.md	The `Agent` tool takes the fields and the values under Subagents, and the four model names.	yes	The tool's own schema in a session on 2026-12-21, Claude Code 2.1.353 on macOS.
+skills/setup-apstack/sheets/claude-code.md	The other facts under Subagents.	read	Docs (`sub-agents`, `worktrees`, `tools-reference`), read on 2026-12-21.
+skills/setup-apstack/sheets/claude-code.md	A background agent's report arrives as a notification after the turn ended.	yes	Seen in a session on 2026-12-21, Claude Code 2.1.353 on macOS.
+skills/setup-apstack/sheets/claude-code.md	An agent runs on the model and the effort that it was given.	yes	Seen in a session on 2026-12-21, Claude Code 2.1.353 on macOS.
+skills/setup-apstack/sheets/claude-code.md	`SendMessage` with an agent's id continues it after `claude --resume`.	yes	Seen in a session on 2026-12-21, Claude Code 2.1.353 on macOS.
+skills/setup-apstack/sheets/claude-code.md	An `isolation: "worktree"` agent starts in its own worktree under `.claude/worktrees/`, and a worktree with no changes is gone after the agent ended.	yes	Step 4b, 2026-12-22, Claude Code 2.1.356, with two agents.
+skills/setup-apstack/sheets/claude-code.md	The limits and the overrides under Models.	read	Docs (`model-config`, `sub-agents`), read on 2026-12-21. No override was set to test it.
+skills/setup-apstack/sheets/claude-code.md	Agents started with `opus` run on Opus 5.6.	yes	Step 4b, 2026-12-22, Claude Code 2.1.356.
+skills/setup-apstack/sheets/claude-code.md	The `jq` command prints the model and the effort that ran.	yes	Run on one subagent's transcript on 2026-12-21, Claude Code 2.1.353 on macOS.

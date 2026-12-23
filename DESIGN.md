@@ -79,7 +79,6 @@ The Pele adapter, `skills/setup-apstack/adapters/pele/`, covers `render-visual`.
 - The line in `statechart/SKILL.md` names the `render-visual` capability. When it is `none`, the skill shows the Mermaid text only.
 - Two tests of `statechart`, `render.test.ts` and `lean-render.test.ts`, read the CSS from `references/render.md` when they load. The path in that one line of each now leads to the moved file, because upstream's tests must still run. Their messages and titles still say `references/render.md`, as upstream wrote them. The new path also holds after an install, where the skill folders are siblings.
 - The adapter pins Pele 1.9.0, as upstream does. It holds a short script that passes upstream's limits and puts upstream's CSS block into the SVG, because Pele has no command line.
-- The adapter ran a real task on 2026-12-22. A Claude Code session rendered two `statechart` charts with it, and then added a background color to each SVG by hand.
 
 Setup can also wrap one of the user's own skills as an adapter. It reads the skill and checks it against the capability's contract. Then it writes an adapter that says what to pass, what comes back, and any gaps.
 
@@ -211,7 +210,7 @@ The owner decided on 2026-12-22 that these eleven statements stay as upstream wr
 - Upstream sits on the `vendor` branch. Each sync is a merge into `main` that lands as a merge commit, never a squash or a rebase, so the next sync keeps the ancestry. The repository allows only merge commits.
 - A version is upstream's version plus a counter, such as `0.15.51-a1`. The owner decided on 2026-12-22 that it lives in a git tag of that form, set at the first release. No file holds it.
 - The owner approved the facts corrections of pull request 13 on 2026-12-23.
-- Each adapter and sheet carries the line `Status: unproven.` near its top until it has run a real task.
+- The owner decided on 2026-12-23 that no file under `skills/` says whether, when, or how something was tested, because agents read those files at run time. [`port/proofs.tsv`](port/proofs.tsv) holds that, one row for each claim. A sentence stays in such a file only when an agent would act differently after reading it. Check A fails when a word of a proof status or a date is in a file that apstack added there. Upstream's own words stay.
 
 These tables grant exemptions from the port checks. The owner reviews every row that a PR adds or changes in them:
 
