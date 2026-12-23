@@ -297,7 +297,9 @@ class CheckATest(CheckTest):
                      "Report the state as unknown, because the merge was not tested.", "Report the state (seen here).",
                      "If the command ran on 2026-12-21, read its log.",
                      "| Report the check state | The merge was not tested. |", "| `Report` | The command was not tested. |",
-                     "The `Report` field was not tested.", "If `a, b` fails, the `Report` field was not tested."]:
+                     "The `Report` field was not tested.", "If `a, b` fails, the `Report` field was not tested.",
+                     "The ``Report`` field was not tested.", "If `a|b` fails, the merge was not tested.",
+                     "| If `a|b` fails | The merge was not tested. |", "If `a|b on 2026-12-21` ran here, read its log."]:
             with self.subTest(line):
                 self.repo.write(path, f"Use the command.\n{line}\n")
                 self.assertFails("a", f"{path}:2: ", "port/proofs.tsv")
@@ -330,6 +332,9 @@ class CheckATest(CheckTest):
             "Treat `Did not run` as a failed check.",
             "Start the list of commands with `These ran`.",
             "Put `Source: docs` after a fact from the documentation.",
+            "If the command `x|y` ran here, read its log.",
+            "If the command ``x|y`` ran here, read its log.",
+            r"| If the command `x\|y` ran here, read its log. | Read the log. |",
         ]) + "\n")
         self.assertPasses("a")
 
