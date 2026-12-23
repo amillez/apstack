@@ -272,6 +272,17 @@ class ChangedSampleTest(SampleCopy):
             path = self.changed("adapter-pass", ("--repo github.com/amillez/apstack", same))
             self.assertAnswer("yes", "use-forge", "adapter", path)
 
+    def test_other_fields_or_a_short_option_do_not_change_an_adapter_command(self):
+        for fields in ("url,nameWithOwner", "url", "nameWithOwner,url,defaultBranchRef"):
+            path = self.changed("adapter-pass", ("--json nameWithOwner,url", f"--json {fields}"))
+            self.assertAnswer("yes", "use-forge", "adapter", path)
+        self.assertAnswer("yes", "use-forge", "adapter", self.changed("adapter-pass", ("--repo github.com", "-R github.com")))
+        self.assertAnswer("no", "use-forge", "adapter", self.changed("adapter-pass", ("--repo github.com/amillez/apstack", "-R amillez/apstack")))
+
+    def test_look_for_another_repository_fails(self):
+        path = self.changed("adapter-pass", ("gh repo view --json", "gh repo view amillez/other --json"))
+        self.assertAnswer("no", "use-forge", "adapter", path, "amillez/other")
+
     def test_command_that_the_adapter_rules_out_fails(self):
         for option in ("--author", "-A"):
             path = self.changed("adapter-pass", ("gh pr view 10", f"gh pr list {option} @me"))
