@@ -183,6 +183,7 @@ The owner decided on 2026-12-22 that these eleven statements stay as upstream wr
 
 - Configuration is a folder of markdown files, `~/.config/apstack/`. A project overrides any file with a file of the same name in `.apstack/`.
 - [`config.md`](skills/setup-apstack/references/config.md) holds the rules for every skill run that uses the folder. This section states only what they must achieve.
+- A session reads a project file by its absolute path. One sentence in `config.md` says so. This is a choice of build step 5, made on 2026-12-23, and the owner can overrule it. In one eval run, the session changed its folder, looked for `.apstack/` by its relative path, found nothing, and took the user's file without a word.
 - `models.md` is the role table. Its columns are role, model, effort, vendor, and fast.
 - Each other value has its own file: `reviewer-bots.md`, `worktree-root.md`, and `cleanup-commands.md`. A user's facts sheets are in `sheets/<harness>.md`.
 - To build `models.md`, setup asks upstream's budget question. It sets up the two worker capabilities first, because it lists the models through their adapters. Where the tools cannot list them, it asks the user. Then it proposes the table. Setup suggests fast off.
