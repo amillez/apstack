@@ -2,13 +2,14 @@
 
 The checks in `port/checks.py` hold each port to the rules in [`DESIGN.md`](../DESIGN.md#upkeep). Follow these steps to port one file and record any change the checks do not accept on their own.
 
-1. Edit the file. Change only the lines that name a tool, product, or bot, and the lines that [delegate in plain words](../DESIGN.md#lines-that-delegate-in-plain-words). A command that the agent runs itself, and that no capability covers, stays as upstream wrote it. Add its name to the list in [`DESIGN.md`](../DESIGN.md#names-that-stay-in-core). A line that you delete with no replacement needs a row with the reason, as in step 5. A comment, or a line with no letter or digit, is not a replacement. In the [user docs](../DESIGN.md#user-docs), which are `README.md`, `docs/guide/`, and `skills/poteto-help/`, a skill's name in backticks or in bold stays as upstream wrote it. The checks skip those two bans there, and no others.
+1. Edit the file. Change only the lines that name a tool, product, or bot, and the lines that [delegate in plain words](../DESIGN.md#lines-that-delegate-in-plain-words). One upstream line is often a whole paragraph. On a line that you change, keep each sentence that names no tool byte for byte, unless a rule in `DESIGN.md` asks to change it. A command that the agent runs itself, and that no capability covers, stays as upstream wrote it. Add its name to the list in [`DESIGN.md`](../DESIGN.md#names-that-stay-in-core). A line that you delete with no replacement needs a row with the reason, as in step 5. A comment, or a line with no letter or digit, is not a replacement. In the [user docs](../DESIGN.md#user-docs), which are `README.md`, `docs/guide/`, and `skills/poteto-help/`, a skill's name in backticks or in bold stays as upstream wrote it. The checks skip those two bans there, and no others.
 2. Set the file's row in `port/ledger.tsv` to `ported`.
 3. Stage your changes. The checks read the Git index.
 4. Run `python3 -B port/checks.py`.
 5. For each hunk that check B rejects and that you mean to keep, add a row to `port/hunk-exceptions.tsv`. Copy the path, the vendor lines, and the digest from the failure, and write the reason. A changed line that delegates in plain words needs a row even when check B accepts its hunk. [This script](#get-the-digest-of-an-accepted-hunk) prints the vendor lines and the digest of such a hunk.
-6. Stage the table and run the checks again.
-7. Run `python3 -B port/checks.py report`. Check that it lists only the rows you meant to add.
+6. For each sentence that check B prints as reworded or dropped, put upstream's sentence back. If a rule in `DESIGN.md` asks for the change, keep only the words that the rule changes, and add a row to `port/sentence-exceptions.tsv`. Copy the path and the sentence from the failure. The reason names the rule or the section and accounts for every changed word. That a sentence reads better, or means the same, is not a reason.
+7. Stage the tables and run the checks again.
+8. Run `python3 -B port/checks.py report`. Check that it lists only the rows you meant to add.
 
 ## Example: port the `how` skill
 
@@ -58,7 +59,23 @@ skills/how/SKILL.md	15,1	70f80173e756	Separate how the subagent starts from what
 
 With the row staged, checks A, B, and C pass, and the report lists it for the owner. A row covers only that exact hunk. If a later edit changes the hunk, its digest changes, and check B fails again.
 
-Check B proves that only lines with a banned name changed and that none vanished. It cannot prove that a replacement keeps the instruction, or that the lines of one rewritten hunk keep their order. The owner reviews the word diff for that, as in `git diff --word-diff vendor -- <file>`.
+Outside the recorded exceptions, check B proves that only lines and sentences with a banned name changed, and that no line vanished. It cannot prove that a replacement keeps the instruction, that a sentence which the port adds belongs there, or that the lines and sentences of one rewritten hunk keep their order. The owner reviews the word diff for that, as in `git diff --word-diff vendor -- <file>`.
+
+## Example: keep a reworded sentence
+
+The port of `skills/interrogate/SKILL.md` changes a line that names a tool. The same line holds a sentence that names none, and the port changes one word of it. Check B prints upstream's sentence at the end of the failure:
+
+```
+FAIL check B (1:1 diff): skills/interrogate/SKILL.md: hunk at vendor lines 17,1 (digest b8f15ee1d75a) rewords or drops a sentence with no banned name. Put it back word for word, or record it in port/sentence-exceptions.tsv with a reason: Read the `interrogate reviewers` line in place of `arena runners`.
+```
+
+`DESIGN.md` moves the roles from lines in a rule file to rows in `models.md`, so the sentence stays changed, with this row:
+
+```
+skills/interrogate/SKILL.md	Read the `interrogate reviewers` line in place of `arena runners`.	DESIGN.md, "Configuration": the reviewers are rows of `models.md`, so "line" becomes "rows". No other word changes.
+```
+
+A sentence ends at a period, a question mark, or an exclamation mark, and at the end of a table cell. A row covers one place in its file. If the file rewords the same sentence in a second place, record that hunk in `port/hunk-exceptions.tsv`. A sentence in a hunk that has a row there needs no row of its own.
 
 ## Get the digest of an accepted hunk
 
@@ -82,6 +99,7 @@ PY
 | --- | --- |
 | A hunk that check B rejects, a deleted line included | `port/hunk-exceptions.tsv`, one row per hunk |
 | A changed line that delegates in plain words | `port/hunk-exceptions.tsv`, one row for its hunk |
+| A sentence with no banned name that a rule asks to change, on a line that names a tool | `port/sentence-exceptions.tsv`, one row per sentence |
 | One line of core text that must keep a banned name | `port/name-exceptions.tsv`, one row per line |
 | A file that moves to a new path | `port/moves.tsv`, one row per file or folder |
 | A new adapter or facts-sheet file | `port/adapters-and-sheets.tsv`, one row per file |

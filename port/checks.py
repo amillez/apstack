@@ -25,8 +25,12 @@ B  1:1 diff: a file that came from vendor keeps its vendor mode. Its vendor sour
    lines as it removes, unless port/hunk-exceptions.tsv records that exact hunk. A replacement
    line holds a letter or a digit, and a hunk opens no more HTML comments than it removes, so
    filler does not stand in for a deleted line. A deleted line needs a row with its reason.
-   Check B proves that only lines with a banned name changed and that none vanished. It cannot
-   prove that a replacement keeps the instruction. Review of the word diff covers that.
+   Where a removed line holds a banned name, each of its sentences that holds none is in the
+   hunk's new text word for word, unless port/sentence-exceptions.tsv records the sentence with a
+   reason. A cell of a table row ends a sentence too.
+   Outside the recorded exceptions, check B proves that only lines and sentences with a banned name
+   changed and that no line vanished. It cannot prove that a replacement keeps the instruction, or
+   that an added sentence belongs there. Review of the word diff covers that.
    The comparison leaves out a SKILL.md's capabilities declaration, `  apstack-capabilities:
    <names>` under `metadata:` in the frontmatter, and the start check, the START_CHECK line that
    opens the body of a SKILL.md with a declaration, right under its title, with a blank line
