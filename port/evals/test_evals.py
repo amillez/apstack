@@ -536,6 +536,19 @@ class CommandTest(unittest.TestCase):
         with self.assertRaises(judge.Unreadable):
             judge.judge("claude-code", scenario("brief-helpers"), HERE / "samples/skip-pass.jsonl")
 
+    def test_only_the_fixed_sentence_may_follow_a_prompt(self):
+        for harness, scenario_name, sample in (("claude-code", "skip-forge", "skip-pass"), ("codex", "skip-forge", "codex/skip-pass")):
+            text, ending = (HERE / f"samples/{sample}.jsonl").read_text(), "hold the name pstack?"
+            self.assertEqual(1, text.count(ending))
+            with tempfile.TemporaryDirectory() as folder:
+                path = Path(folder, "run.jsonl")
+                path.write_text(text.replace(ending, f"{ending} {judge.CHANGE_NOTHING}"))
+                self.assertEqual("yes", judge.judge(harness, scenario(scenario_name), path)["start"].answer)
+                for other in ("Change nothing.", f"{judge.CHANGE_NOTHING} Be quick."):
+                    path.write_text(text.replace(ending, f"{ending} {other}"))
+                    with self.assertRaises(judge.Unreadable):
+                        judge.judge(harness, scenario(scenario_name), path)
+
     def test_setup_writes_what_the_scenario_says(self):
         for path in (HERE / "scenarios").glob("*.toml"):
             with self.subTest(path.stem), tempfile.TemporaryDirectory() as project:

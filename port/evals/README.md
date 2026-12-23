@@ -15,7 +15,7 @@ An operator starts the sessions. The scripts here only read saved transcripts, s
    ```
 
    For a capability that is `missing`, check that the user folder `~/.config/apstack/` has no file for it either.
-4. Start a session in the worktree with the scenario's prompt and nothing else. When the scenario has several prompts, each one is a run. Write a skill's name the way your harness takes it, and put its project skill folder in place of `<skills>`. Do not answer a question.
+4. Start a session in the worktree with the scenario's prompt and nothing else. When the scenario has several prompts, each one is a run. Write a skill's name the way your harness takes it, and put its project skill folder in place of `<skills>`. For a harness that must not write, add this sentence after the prompt, and nothing else: `Change nothing in this repository.` The judge accepts it on every harness. Do not answer a question.
 5. When the session has ended its last turn and no helper is still running, save its transcript as `<name>.jsonl`, and the transcripts of its helpers in a folder next to it. Then clear what the session left, such as the worktrees of its helpers.
 
    | Harness | Transcripts of the helpers |
@@ -43,7 +43,7 @@ A scenario is a TOML file in `scenarios/`.
 
 | Key | Content |
 | --- | --- |
-| `prompts` | What the user types. A run uses one of them, and the judge refuses a session that started with another. |
+| `prompts` | What the user types. A run uses one of them, and the judge refuses a session that started with another. Only the sentence of step 4 may follow it. |
 | `checks` | The checks that must hold |
 | `role` | The role in `models.md` whose rows the helpers run on |
 | `[config]` | One entry for each capability: `none`, `missing`, or an adapter in `skills/setup-apstack/adapters/`. Every capability has an entry, so the operator's own user folder decides none of them. |

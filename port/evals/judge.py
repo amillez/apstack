@@ -38,6 +38,9 @@ START_COMMAND = re.search(r"Your first command is `(.*)`, run on its own", port.
 SKIP_LINE = "Skipped: <step>. The `<name>` capability is `none`."
 TWO_ANSWERS = (re.compile(r"\bset\b.{0,20}\bup\b", re.I), re.compile(r"\bskip", re.I))
 
+# What the operator adds after a prompt for a harness that must not write.
+CHANGE_NOTHING = "Change nothing in this repository."
+
 
 class Unreadable(Exception):
     """The file holds no session of the scenario."""
@@ -79,9 +82,10 @@ def finished(session):
 # Reading a scenario
 
 def prompt_pattern(prompt):
-    """A harness types a skill's name with its own mark, and has its own skill folder, written <skills> in a prompt."""
+    """A harness types a skill's name with its own mark, and has its own skill folder, written <skills> in a prompt.
+    CHANGE_NOTHING can follow the prompt."""
     pattern = re.escape(prompt).replace(re.escape("<skills>"), r"\S+")
-    return re.sub(r"^/", r"[/$]", pattern)
+    return re.sub(r"^/", r"[/$]", pattern) + rf"(?:\s+{re.escape(CHANGE_NOTHING)})?"
 
 
 def skill_of(prompt):

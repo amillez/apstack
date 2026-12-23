@@ -279,6 +279,7 @@ The eval set makes these choices, which the owner can overrule:
 - **The adapter check compares the command and its host and repository,** which the scenario names, and not the other options. A list by author is the exception, because the adapter rules it out.
 - **The question about a missing file offers both answers of `config.md`,** to set it up and to skip it. That tells it apart from a question that only mentions the capability.
 - **A panel fills every row, in order.** A start more or a start less than the rows is a `no`. A start that the harness refused does not count.
+- **One fixed sentence may follow a prompt,** "Change nothing in this repository.", for a harness that must not write. With any other prompt, the judge refuses the session.
 - **A session may wait after its question.** A call that only lets time pass, such as a sleep tool, does not count as going on. When no tool holds the session until the answer, as in Codex, a `yes` needs the end of the turn.
 
 ## Build order
