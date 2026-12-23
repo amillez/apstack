@@ -706,6 +706,36 @@ class CheckBTest(CheckTest):
         self.assertPasses("b")
 
 
+class SentenceTest(CheckTest):
+    """One upstream line is often a whole paragraph. Its sentences with no banned name stay word for word."""
+
+    PATH = "skills/demo/SKILL.md"
+    # The port of poteto-mode reworded this sentence on a line that names a tool. bda37df put it back.
+    CAP = "No role runs above xhigh."
+
+    def setUp(self):
+        super().setUp()
+        self.repo.mark(self.PATH, "ported")
+
+    def port(self, text):
+        self.repo.write(self.PATH, text + "\n")
+
+    def assertLost(self, sentence, lines="1,1"):
+        """Check B fails for this one sentence of the hunk and prints it, so that the author can copy it."""
+        self.assertFails("b", f"{self.PATH}: hunk at vendor lines {lines} ")
+        _, out = self.repo.run("b")
+        self.assertEqual([line.rsplit(": ", 1)[1] for line in out.splitlines() if "rewords or drops" in line], [sentence], out)
+
+    def test_sentence_beside_a_banned_name_stays_word_for_word(self):
+        self.vendor_skill(f"Start a worker with the `Task` tool. {self.CAP} Say so.\n")
+        self.port("Start a subagent. No role runs above xhigh unless its row says so. Say so.")
+        self.assertLost(self.CAP)
+        self.port("Start a subagent. Say so.")
+        self.assertLost(self.CAP)
+        self.port(f"Start a subagent. Give it a brief. {self.CAP} Say so.")
+        self.assertPasses("b")
+
+
 class DeclarationTest(CheckTest):
     """The capabilities declaration that check B accepts in a SKILL.md without an exception row."""
 
