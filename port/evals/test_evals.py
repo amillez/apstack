@@ -603,11 +603,12 @@ class CodexReaderTest(unittest.TestCase):
         self.assertEqual(["low"], [helper.effort for helper in self.events("helpers-pass", Helper)])
         self.assertIn("spawn_agent", [call.tool for call in self.events("helpers-pass", Call)])
 
-    def test_helper_without_a_transcript_still_says_what_it_ran_on(self):
+    def test_helper_without_a_transcript_does_not_show_that_it_ran(self):
         (self.folder / "helpers-pass/adversary_2.jsonl").unlink()
         first, second = self.events("helpers-pass", Helper)
-        self.assertEqual(("gpt-6.2-sol", "low", []), second.session[:3])
         self.assertTrue(first.session.events)
+        self.assertIsNone(second.session)
+        self.assertEqual("not reached", judge.judge("codex", scenario("brief-helpers"), self.folder / "helpers-pass.jsonl")["helper-row"].answer)
 
     def test_history_that_a_helper_was_started_with_is_not_its_own(self):
         def change(records):
