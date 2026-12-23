@@ -27,7 +27,7 @@ STARTS = (
     Start(r"^(?:\S*/)?t3 (?:\S+ )*?thread start ", r" (?:--help|-h) ", r" --model (\S+) ", r" --option (?:effort|reasoningEffort)=(\S+) ",
           r"is not advertised by provider|rejected options:|is disabled for project|No T3 Code project matches"),
     # adapters/grok-build/subagent.md
-    Start(r"^(?:\S*/)?grok (?:\S+ )*?(?:--prompt-file|-p|--single) ", r" (?:--resume|-r|--continue|-c) ", r" (?:-m|--model) (\S+) ",
+    Start(r"^(?:\S*/)?grok (?:\S+ )*?(?:--prompt-file|-p|--single) ", r" (?:--help|-h|--resume|-r|--continue|-c) ", r" (?:-m|--model) (\S+) ",
           r" (?:--reasoning-effort|--effort) (\S+) ", None),
 )
 

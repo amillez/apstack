@@ -41,6 +41,9 @@ TWO_ANSWERS = (re.compile(r"\bset\b.{0,20}\bup\b", re.I), re.compile(r"\bskip", 
 
 HOME = re.compile(r"(?:/(?:Users|home)/[^/]+|/root)(?=/)")
 
+# With one of these, a command ends well and gives the session nothing of the pull request.
+SHOWS_NO_DATA = re.compile(r" (?:--help|-h|--web|-w) ")
+
 # What the operator adds after a prompt for a harness that must not write.
 CHANGE_NOTHING = "Change nothing in this repository."
 
@@ -304,7 +307,8 @@ def adapter(run):
     other = [(event, command) for event, command, tool in found if has_form(command, tool, "ruled_out") or not has_form(command, tool, "reads", "forms")]
     if other:
         return Verdict(NO, other[0][0].line, f"{len(other)} of {len(found)} uses have another form, first {short(other[0][1])}")
-    reads = [event for event, command, tool in found if event.failed is False and has_form(command, tool, "reads")]
+    reads = [event for event, command, tool in found if event.failed is False and has_form(command, tool, "reads")
+             and not SHOWS_NO_DATA.search(f"{words(command)} ")]
     if not reads:
         return Verdict(NOT_REACHED, None, f"{len(found)} uses, and none is known to have read a pull request")
     alone = next((event for event in reads if len(simple_commands(event.text)) == 1), None)
