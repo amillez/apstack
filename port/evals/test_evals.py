@@ -488,15 +488,29 @@ class SourceTextTest(unittest.TestCase):
         self.assertRegex(config, r"(?m)^- Set it up now\.")
         self.assertRegex(config, r"(?m)^- Skip it from now on\.")
 
-    def test_forms_of_an_adapter(self):
+    def changed_forms(self, tool, text):
+        """The forms of a scenario that no command of the adapter's text fits."""
+        given = "\n".join(re.findall(r"^```sh\n(.*?)^```", text, re.S | re.M) + re.findall(r"`(gh [^`]+)`", text))
+        commands = judge.simple_commands(given)
+        return [form for form in tool["reads"] + tool["forms"] if not any(judge.fits(form, command, {}, tool["short_names"]) for command in commands)]
+
+    def adapters(self):
         for path in (HERE / "scenarios").glob("*.toml"):
             found = tomllib.loads(path.read_text())
             for name, tool in found["tools"].items() if "adapter" in found["checks"] else ():
-                text = (judge.ADAPTERS / found["config"][name]).read_text()
-                given = "\n".join(re.findall(r"^```sh\n(.*?)^```", text, re.S | re.M) + re.findall(r"`(gh [^`]+)`", text))
-                for form in tool["reads"] + tool["forms"]:
-                    self.assertTrue(any(judge.fits(form, command, {}, tool["short_names"]) for command in judge.simple_commands(given)), form)
-                self.assertIn(f"Do not use `{' '.join(tool['ruled_out'][0])}`", text)
+                yield tool, (judge.ADAPTERS / found["config"][name]).read_text()
+
+    def test_forms_of_an_adapter(self):
+        for tool, text in self.adapters():
+            self.assertEqual([], self.changed_forms(tool, text))
+            self.assertIn(f"Do not use `{' '.join(tool['ruled_out'][0])}`", text)
+
+    def test_change_in_one_command_of_an_adapter_is_found(self):
+        for tool, text in self.adapters():
+            commands = re.findall(r"gh pr (?:view|list|checks) [^`\n]*--repo <[^`\n]*", text)
+            self.assertTrue(commands)
+            for command in commands:
+                self.assertNotEqual([], self.changed_forms(tool, text.replace(command, command.replace("--repo", "--in"))), command)
 
 
 class ReaderTest(unittest.TestCase):
