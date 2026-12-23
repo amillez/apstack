@@ -51,6 +51,7 @@ TABLES = {
     "port/hunk-exceptions.tsv": "path\tvendor_lines\tdigest\treason\n",
     "port/moves.tsv": MOVES,
     "port/name-exceptions.tsv": "path\tname\tdigest\treason\n",
+    "port/sentence-exceptions.tsv": "path\tsentence\treason\n",
 }
 
 # path: (status, note)
@@ -760,6 +761,50 @@ class SentenceTest(CheckTest):
         self.port("Start a subagent. Say so.")
         self.assertPasses("b")
 
+    def record(self, *rows):
+        self.repo.write("port/sentence-exceptions.tsv", "path\tsentence\treason\n" + "".join("\t".join(row) + "\n" for row in rows))
+
+    def test_row_with_a_reason_accepts_its_sentence_and_no_other(self):
+        self.vendor_skill(f"Start a worker with the `Task` tool. {self.CAP} Say so.\n")
+        self.port("Start a subagent. Say so.")
+        self.record((self.PATH, self.CAP, "The user sets the cap."))
+        self.assertPasses("b")
+        self.port("Start a subagent. Tell them.")
+        self.assertLost("Say so.")
+
+    def test_row_fails_once_its_file_no_longer_rewords_the_sentence(self):
+        self.vendor_skill(f"Start a worker with the `Task` tool. {self.CAP}\n")
+        self.record((self.PATH, self.CAP, "The user sets the cap."))
+        stale = f"port/sentence-exceptions.tsv:2: {self.PATH} does not reword this sentence"
+        self.port(f"Start a subagent. {self.CAP}")
+        self.assertFails("b", stale)
+        self.port("Start a subagent.")
+        self.assertPasses("b")
+        # A hunk exception records the sentence too, so the file needs only one of the two rows.
+        self.record()
+        self.repo.exception(self.PATH, "1,1", "The user sets the cap.")
+        self.assertPasses("b")
+        self.record((self.PATH, self.CAP, "The user sets the cap."))
+        self.assertFails("b", stale)
+
+    def test_row_covers_one_place(self):
+        line = f"Start a worker with the `Task` tool. {self.CAP}"
+        self.vendor_skill(f"{line}\n\nThen wait.\n\n{line}\n")
+        self.record((self.PATH, self.CAP, "The user sets the cap."))
+        self.port(f"Start a subagent.\n\nThen wait.\n\nStart a subagent. {self.CAP}")
+        self.assertPasses("b")
+        self.port("Start a subagent.\n\nThen wait.\n\nStart a subagent.")
+        self.assertLost(self.CAP, "5,1")
+
+    def test_duplicate_row_or_empty_reason_fails(self):
+        self.vendor_skill(f"Start a worker with the `Task` tool. {self.CAP}\n")
+        self.port("Start a subagent.")
+        row = (self.PATH, self.CAP, "The user sets the cap.")
+        self.record(row, row)
+        self.assertFails("b", "port/sentence-exceptions.tsv:3: duplicate exception")
+        self.record((self.PATH, self.CAP, " "))
+        self.assertFails("b", "port/sentence-exceptions.tsv:2: exception needs a reason")
+
 
 class DeclarationTest(CheckTest):
     """The capabilities declaration that check B accepts in a SKILL.md without an exception row."""
@@ -1093,6 +1138,7 @@ class PolicyReportTest(CheckTest):
             "allowed-names.tsv": "TLA+ release\tGitHub\thttps://github\\.com/tlaplus/\\S+\tApproved download.",
             "name-exceptions.tsv": "notes.md\tCursor\t0123456789ab\tThe text cursor.",
             "hunk-exceptions.tsv": "skills/demo/SKILL.md\t9,1\t0123456789ab\tSplit a paragraph.",
+            "sentence-exceptions.tsv": "skills/demo/SKILL.md\tSay so.\tThe step has no counterpart here.",
         }
         for name, row in rows.items():
             self.repo.write(f"port/{name}", before[name] + row + "\n")
