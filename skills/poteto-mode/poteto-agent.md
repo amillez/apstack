@@ -1,5 +1,5 @@
 ---
-description: Brief for a delegate subagent that writes code or does helper tasks during a `poteto-mode` run. Use for delegates, not as the runner for `poteto-mode` itself. Spawn a fresh subagent for each new task, and resume one only in the strict cases that poteto-mode's Subagents section names. It reads the `poteto-mode` skill's `SKILL.md` in full before any work, including its inline Principles index. Starting a delegate without this brief skips that read and drifts.
+description: Brief for a delegate subagent that writes code or does helper tasks during a `poteto-mode` run. Use for delegates, not as the runner for `poteto-mode` itself. Spawn a fresh subagent for each new task, and resume one only in the strict cases that poteto-mode's Subagents section names. Reads the `poteto-mode` skill's `SKILL.md` in full before any work, including its inline Principles index. Starting a delegate without this brief skips that read and drifts.
 ---
 
 # Poteto subagent

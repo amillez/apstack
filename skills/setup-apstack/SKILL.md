@@ -9,7 +9,7 @@ Write `~/.config/apstack/`, the configuration folder that sets apstack's tool pe
 
 ## Tools and values
 
-1. **Facts sheet.** You know which harness you run in, so do not ask. If the search in config.md finds no sheet for it, write `sheets/<harness>.md`, with the harness's name in lowercase and hyphens. Use the sections of a sheet in this skill's `sheets/` folder. Check each fact on this machine or in the harness's documentation, and tell the user each one you could not check.
+1. **Facts sheet.** You know which harness you run in, so do not ask. If the search in config.md finds no sheet for it, write `sheets/<harness>.md`, with the harness's name in lowercase and hyphens. Use the sections of a sheet in this skill's `sheets/` folder. Check each fact on this machine or in the harness's documentation, and tell the user each one you could not check. Then look for user-level skills that take the place of apstack's. Resolve the symlinks of this skill's folder, and list the skill folders next to it. Compare each one with the folder of the same name in the user skill folder that the facts sheet names. That folder is apstack's copy when it resolves to the same folder, or when it holds the same files, installed packages aside. If any is not, tell the user the names, and which copy the facts sheet says runs. Only warn. Change nothing, and ask no question about it.
 2. **Capabilities.** Read [capabilities.md](references/capabilities.md). Show the user one table with a row per capability that has no file: what it is for, the choices, and the one you suggest. Suggest an adapter only when its **Works when** line holds in this session, and check that first. When it holds only somewhere else, show the adapter with what it needs. Ask the user to accept the table or change rows. Ask about `subagent` and `isolated-worker` first, and write those two files before step 1, which lists models through them. The choices are:
    - Each shipped adapter, at `adapters/*/<capability>.md` in this skill's folder. If the user picks it, copy it to `<capability>.md`.
    - One of the user's own skills. Look in the skill folders that your facts sheet names, and in the list of skills loaded in this session. Compare the skill with the capability's contract, and tell the user what it does not cover. If the user picks it, write `<capability>.md` with the path of the skill, what to pass, what comes back, and each gap.
@@ -28,7 +28,7 @@ Enumerate the model slugs you can pass to a subagent in this session, the way th
 
 ### 2. Load current state
 
-The default role-to-model mapping is the suggested role table in your harness's facts sheet, in the shape shown in step 5 below. If `models.md` already exists, read it and treat its `Budget` line and its role rows as the current choices. Otherwise start from those defaults. A row whose role is not in step 5 is from a retired role. Drop it.
+The default role-to-model mapping is the suggested role table in your harness's facts sheet, in the shape shown in step 5 below. If `models.md` already exists, read it and treat its `Budget` line and its role rows as the current choices. Otherwise start from those defaults. A row whose role is not in step 5, such as `hardest tasks`, `architect runners`, `reflect tooling`, or `why investigators`, is from a retired role. Drop it.
 
 Every value in an existing `models.md` is the user's choice and stays, including every `session` value.
 
@@ -76,7 +76,7 @@ Budget: large
 
 ### 6. Confirm
 
-Tell the user which files were written, that an adapter written from one of their own skills has not run a task yet, and that each apstack skill that reads them does so from its next run. Re-running this skill updates them.
+Tell the user which files were written, and that each apstack skill that reads them does so from its next run. Re-running this skill updates them.
 
 ### 7. Offer a verification skill (optional)
 
