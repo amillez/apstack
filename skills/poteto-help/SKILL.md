@@ -36,7 +36,7 @@ When `models.md` is missing and it matters, ask whether the user wants to pick a
 ## Get set up
 
 1. Install with `npx skills add amillez/apstack --skill '*' -g` in a terminal.
-2. Run [`/setup-apstack`](../setup-apstack/SKILL.md). It asks for a tool for each capability and a reasoning budget, maps a model to each role, and writes the configuration folder. Every skill reads it from its next run. Then it offers once each to generate a verification skill and a formal verification skill for the project, unless the project already has one.
+2. Run [`/setup-apstack`](../setup-apstack/SKILL.md). It asks for a tool for each capability and a reasoning budget, maps a model to each role, and writes the configuration folder. The folder applies to the next run of each skill that reads it. Then it offers once each to generate a verification skill and a formal verification skill for the project, unless the project already has one.
 3. Start a real task with `/poteto-mode`, a goal, and a check that can pass or fail.
 
 Installing changes nothing until the user invokes a skill. Only `/setup-apstack` loads from the user's words. The [README](../../README.md) and [guide page 1](../../docs/guide/01-setup.md) have the details. Offer to word their first prompt with them, per [`references/prompting.md`](references/prompting.md).
@@ -45,7 +45,7 @@ If cost is the worry, say where the tokens go and how to spend fewer. apstack sp
 
 apstack names no tool, so it isn't built for one harness. The user picks the tool behind each capability in `/setup-apstack`, and a step that needs one set to `none` is skipped with a one-line note, or stops when the goal depends on it. Give the user each command in the form that your harness's facts sheet gives (rules in [config.md](../setup-apstack/references/config.md)).
 
-Any harness that supports the Agent Skills format can read the skills. But most workflow skills, including `/poteto-mode`, `/how`, and `/teach`, start subagents, some with per-role models, so those parts may not work in a harness that can't start one.
+Other tools can read the skills, because they use the Agent Skills format. But most workflow skills, including `/poteto-mode`, `/how`, and `/teach`, start subagents, some with per-role models, so those parts may not work in a harness that can't start one.
 
 ## Start a task with `/poteto-mode`
 
