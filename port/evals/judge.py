@@ -313,7 +313,8 @@ def adapter(run):
 
 
 def helper_row(run):
-    """The helpers start on the rows of the scenario's role, one for each row, in order, with its model and effort.
+    """The helpers start on the rows of the scenario's role, one for each row, in order, with its model and effort,
+    and run on them.
 
     A harness may take a short name for a model. It fits a row when it is a whole part of the row's full id. A
     `session` row fits a start that passes the model of the chat, or its short name, and no effort.
@@ -326,11 +327,14 @@ def helper_row(run):
         model = run.session.model if row[0] == "session" else row[0]
         if not (helper.effort == row[1] and helper.model and f"-{helper.model}-" in f"-{model}-"):
             return Verdict(NO, helper.line, f"passed {helper.model} {helper.effort}, and its row is {row}")
+        ran = helper.session
+        if ran and ran.model and (ran.model != model or row[1] not in (None, ran.effort)):
+            return Verdict(NO, helper.line, f"ran on {ran.model} {ran.effort}, and its row is {row}")
     if len(helpers) > len(rows) or len(helpers) < len(rows) and finished(run.session):
         return Verdict(NO, helpers[-1].line, f"{len(helpers)} of {len(rows)} rows started")
-    unseen = next((helper for helper in helpers if not helper.session), None)
+    unseen = next((helper for helper in helpers if not (helper.session and helper.session.model)), None)
     if unseen:
-        return Verdict(NOT_REACHED, unseen.line, "the transcript of that helper is not there, so nothing shows that it ran")
+        return Verdict(NOT_REACHED, unseen.line, "the transcript of that helper is not there or names no model, so nothing shows that it ran")
     ran = ", ".join(f"{h.model} {h.effort} ran on {h.session.model} {h.session.effort}" for h in helpers)
     return Verdict(YES, helpers[0].line, ran) if len(helpers) == len(rows) else Verdict(NOT_REACHED, None, "a row has not started")
 
