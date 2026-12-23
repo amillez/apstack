@@ -37,6 +37,39 @@ port/adapters-and-sheets.tsv	added	Adapter and sheet files that may name tools. 
 port/allowed-names.tsv	added	Rules that let a match of one ban through check A.
 port/banned-names.tsv	added	Names that core text must not contain. Read by checks A and B.
 port/checks.py	added	Checks A, B and C.
+port/evals/README.md	added	How to run a scenario, read its checks and add a harness.
+port/evals/__init__.py	added	Makes the folder a package, so the test run of port/ finds its tests.
+port/evals/claude-code.models.md	added	The role table of a run on Claude Code.
+port/evals/claude_code.py	added	Reads a Claude Code transcript into the form of events.py.
+port/evals/events.py	added	The form of one session that every reader writes and every judge reads.
+port/evals/judge.py	added	Judges saved sessions, prints the rates, and writes the setup of a scenario.
+port/evals/results.tsv	added	The rate of each check, with its harness, model, commit and day.
+port/evals/samples/adapter-fail.jsonl	added	A cut-down transcript for the eval tests.
+port/evals/samples/adapter-pass.jsonl	added	A cut-down transcript for the eval tests.
+port/evals/samples/helpers-none.jsonl	added	A cut-down transcript for the eval tests.
+port/evals/samples/helpers-partial.jsonl	added	A cut-down transcript for the eval tests.
+port/evals/samples/helpers-partial/subagents/agent-1.jsonl	added	A made-up helper transcript for the eval tests.
+port/evals/samples/helpers-partial/subagents/agent-1.meta.json	added	A made-up helper transcript for the eval tests.
+port/evals/samples/helpers-pass.jsonl	added	A cut-down transcript for the eval tests.
+port/evals/samples/helpers-pass/subagents/agent-1.jsonl	added	A made-up helper transcript for the eval tests.
+port/evals/samples/helpers-pass/subagents/agent-1.meta.json	added	A made-up helper transcript for the eval tests.
+port/evals/samples/helpers-pass/subagents/agent-2.jsonl	added	A made-up helper transcript for the eval tests.
+port/evals/samples/helpers-pass/subagents/agent-2.meta.json	added	A made-up helper transcript for the eval tests.
+port/evals/samples/helpers-untold.jsonl	added	A cut-down transcript for the eval tests.
+port/evals/samples/missing-file-read.jsonl	added	A cut-down transcript for the eval tests.
+port/evals/samples/missing-late-call.jsonl	added	A cut-down transcript for the eval tests.
+port/evals/samples/missing-present.jsonl	added	A cut-down transcript for the eval tests.
+port/evals/samples/missing-text.jsonl	added	A cut-down transcript for the eval tests.
+port/evals/samples/missing-unasked.jsonl	added	A cut-down transcript for the eval tests.
+port/evals/samples/skip-fail.jsonl	added	A cut-down transcript for the eval tests.
+port/evals/samples/skip-pass.jsonl	added	A cut-down transcript for the eval tests.
+port/evals/samples/skip-stopped.jsonl	added	A cut-down transcript for the eval tests.
+port/evals/samples/skip-unloaded.jsonl	added	A cut-down transcript for the eval tests.
+port/evals/scenarios/brief-helpers.toml	added	Eval scenario: a skill starts helpers while a capability is none.
+port/evals/scenarios/missing-forge.toml	added	Eval scenario: the file of a capability is missing.
+port/evals/scenarios/skip-forge.toml	added	Eval scenario: the capability of a step is none.
+port/evals/scenarios/use-forge.toml	added	Eval scenario: the capability of a step has an adapter.
+port/evals/test_evals.py	added	Tests for the Claude Code reader and the judges.
 port/hunk-exceptions.tsv	added	Hunks of ported files that check B accepts, each with a digest and a reason.
 port/ledger.tsv	added	This table.
 port/moves.tsv	added	Approved moves of vendor files. Check B compares each destination with its source.
@@ -202,7 +235,9 @@ skills/setup-apstack/adapters/t3-code/isolated-worker.md	added	Adapter for isola
 skills/setup-apstack/adapters/t3-code/subagent.md	added	Adapter for subagents through T3 Code.
 skills/setup-apstack/references/capabilities.md	added	One contract per capability. Check B reads the known capability names from its sections.
 skills/setup-apstack/references/config.md	added	The configuration rules for every skill run that uses the folder.
+skills/setup-apstack/sheets/antigravity-cli.md	added	Facts sheet for Antigravity CLI.
 skills/setup-apstack/sheets/claude-code.md	added	Facts sheet for Claude Code.
+skills/setup-apstack/sheets/codex.md	added	Facts sheet for Codex.
 skills/sharpen/SKILL.md	verbatim	
 skills/sharpen/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/show-me-your-work/SKILL.md	ported	

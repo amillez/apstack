@@ -21,7 +21,7 @@ apstack, short for "abstract pstack", is a 1:1 port of the pstack plugin. Its co
 Core text names no tool, product, or bot outside [Names that stay in core](#names-that-stay-in-core). A name leaves the text in one of three ways.
 
 1. Plain wording covers what every harness does with its own tools, such as "ask the user", "your task list", and "write a skill".
-2. A facts sheet per harness covers what an agent cannot guess: the transcript location, the skill folders, the slash-only marker, how the user types a skill's name, and app-data cleanup. Sheets ship for Claude Code, Codex, Grok Build, and Gemini. Setup writes a sheet for any other harness. The running agent picks its own sheet. A user's sheet wins over a shipped one.
+2. A facts sheet per harness covers what an agent cannot guess: the transcript location, the skill folders, the slash-only marker, how the user types a skill's name, and app-data cleanup. Sheets ship for Claude Code, Codex, Grok Build, and Antigravity CLI. Setup writes a sheet for any other harness. The running agent picks its own sheet. A user's sheet wins over a shipped one.
 3. An adapter covers what is the user's choice. An adapter is a short markdown file of instructions for one capability.
 
 ### Capabilities
@@ -222,6 +222,9 @@ The owner decided on 2026-12-22 that these eleven statements stay as upstream wr
 - The owner approved the facts corrections of pull request 13 on 2026-12-23.
 - The owner decided on 2026-12-23 that the 1:1 check compares sentences, not only lines. When the port changes an upstream line, each sentence on it that names no tool, and that no rule in this document asks to change, equals upstream's sentence byte for byte. Any other sentence that names no tool has a recorded reason.
 - The owner decided on 2026-12-23 that no file under `skills/` says whether, when, or how something was tested, because agents read those files at run time. [`port/proofs.tsv`](port/proofs.tsv) holds that, one row for each claim. A sentence stays in such a file only when an agent would act differently after reading it. Check A fails when a word of a proof status or a date is in a file that apstack added there. Upstream's own words stay.
+- The owner decided on 2026-12-23 that the fourth facts sheet describes Antigravity CLI and not Gemini CLI. Gemini CLI [stopped serving individual users](https://developers.googleblog.com/en/an-important-update-transitioning-gemini-cli-to-antigravity-cli/) on 18 June 2026. The sheet comes from Google's documentation only, so each of its rows in `port/proofs.tsv` says `read` or `no`.
+- The Codex sheet has a section on questions to the user, which the Claude Code sheet does not have. A question in Codex returns without its answer, and `config.md` tells the agent to ask and wait.
+- Antigravity CLI takes no model for a subagent, so every row of its suggested role table is `session`, and `arena cross-judge pool` has no row.
 
 These tables grant exemptions from the port checks. The owner reviews every row that a PR adds or changes in them:
 
@@ -245,10 +248,29 @@ A skill counts as ported when all of these hold:
 - The ledger records each exception.
 - For a hub skill, it has run a real task end to end.
 
+## Eval set
+
+The eval set in [`port/evals/`](port/evals/README.md) measures how often a session follows the text that the port added. It covers five behaviors: the start check comes first, a missing file leads to a question and a wait, a capability that is `none` is skipped with the exact line, a capability with a tool goes through its adapter's command, and each helper's brief and start follow `config.md` and `models.md`.
+
+- **A scenario** is a file with the configuration, the prompt as a user types it, and the checks that must hold. It names no way to start a session. An operator starts the sessions and saves the transcripts.
+- **A reader** for each harness turns its transcript into one plain form, a list of events with the line that each came from. The judges read only that form. A reader exists for Claude Code.
+- **A judge** answers `yes`, `no`, or `not reached` for each check of a scenario, with the deciding line. `not reached` never counts as a yes.
+- CI tests the reader and the judges on cut-down transcripts with made-up paths. It starts no session.
+- [`port/evals/results.tsv`](port/evals/results.tsv) holds each rate with its harness, model, installed commit, and day. A failed check is a result. It changes no skill text on its own.
+
+The eval set makes these choices, which the owner can overrule:
+
+- **Place.** It is in `port/`, because check A treats that folder as repository metadata, so a reader may name its harness, and CI already runs the tests there.
+- **Every capability is set in the project's folder.** The operator's own user folder then decides no capability, and a run on another computer has the same setup.
+- **The skip line is exact.** It stands alone on its line, word for word. A list mark and bold marks are allowed, because the user sees the same words. More text on the same line fails.
+- **The start check is alone in its message,** because its text says to run it on its own. Calls that went out in one message with the read of the `SKILL.md` do not count against it, because the session had not seen the text yet.
+- **Two checks on a helper's brief.** `config.md` asks for the capabilities that are `none`. One check wants those that the skill itself would use, and the other wants all of them. They are apart, because only the first one can change what a helper of that skill does.
+- **The adapter check compares the command and its host and repository,** not the options that choose the output, and not the path that `gh api` reads.
+
 ## Build order
 
 1. Baseline, checks, and ledger.
 2. The hub: `poteto-mode` with its playbooks and worker rules, `setup-apstack`, `models.md`, and the worker adapters for Orca and for a harness's own subagents.
 3. Proof of the hub. First build the GitHub forge adapter and move upstream's `watch-pr` script into it, with the files the script needs to run. Then port the first batch of remaining skills in this repo through Orca.
 4. The remaining skills, in batches.
-5. The T3 Code and Grok Build adapters, and the Codex, Grok Build, and Gemini sheets.
+5. The T3 Code and Grok Build adapters, and the Codex, Grok Build, and Antigravity CLI sheets.
