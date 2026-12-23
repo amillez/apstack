@@ -278,6 +278,24 @@ class CheckATest(CheckTest):
         self.assertFails("a", "skills/setup-apstack/adapters/internal/core.md:1: banned name Cursor",
                          "skills/setup-apstack/sheets/internal/core.md:1: banned name Cursor")
 
+    def test_proof_status_in_an_added_skill_file_fails(self):
+        path = "skills/setup-apstack/adapters/forge.md"
+        self.repo.declare((path, "adapter"))
+        self.repo.mark(path, "added", "forge")
+        self.repo.write(path, "Read the exit code before you use the output.\n")
+        self.assertPasses("a")
+        for line in ["Status: unproven.", "Not run yet: merge.", "Ran a real task in one session.",
+                     "The path was seen here.", "This was not tested.", "Checked on 2026-12-21 with version 2."]:
+            with self.subTest(line):
+                self.repo.write(path, f"Use the command.\n{line}\n")
+                self.assertFails("a", f"{path}:2: ", "port/proofs.tsv")
+
+    def test_proof_words_of_upstream_and_outside_skills_pass(self):
+        self.vendor_skill(SKILL + "\nCall a claim unproven until a check ran.\n")
+        self.repo.write("notes.md", "Checked on 2026-12-21. Not tested.\n")
+        self.repo.mark("notes.md", "added", "notes")
+        self.assertPasses("a")
+
     def test_core_file_must_be_text(self):
         # Round 2 review: a NUL byte made git treat a file as binary.
         self.repo.write("notes.md", "Open the settings.\n\0")
