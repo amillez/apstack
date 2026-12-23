@@ -2,8 +2,8 @@
 
 A reader sees only the harness's own tool. This module adds a Helper after each Call whose command starts one. The operator
 saves the helper's own transcript under <name>/helpers/<harness>/, by the harness that the helper ran in, under any file name.
-Its first prompt is the brief, as the helper got it. Without that transcript the brief cannot be read, and a call that
-failed started no helper.
+Its first prompt is the brief, as the helper got it. Without that transcript the brief cannot be read, and a start that
+was refused or that failed is no helper.
 """
 import re
 from typing import NamedTuple, Optional
@@ -33,16 +33,19 @@ STARTS = (
 
 
 def started_by(call):
-    """The (model, effort) that each start in a shell call passed. A call whose starts were all refused has none."""
-    found, refusals = [], 0
+    """The (model, effort) that each start in a shell call passed."""
+    found = []
     for command in simple_commands(call.text):
         text = f"{words(command)} "
         for start in STARTS:
             if re.search(start.command, text) and not re.search(start.other, text):
                 model, effort = (re.search(pattern, text) for pattern in (start.model, start.effort))
                 found.append((model and model[1], effort and effort[1]))
-                refusals = len(re.findall(start.refused, call.result)) if start.refused else 0
-    return found if refusals < len(found) else []
+    return found
+
+
+def refusals(call):
+    return sum(len(re.findall(start.refused, call.result)) for start in STARTS if start.refused)
 
 
 def saved_sessions(folder, readers):
@@ -56,19 +59,26 @@ def saved_sessions(folder, readers):
 
 def with_started(session, folder, readers):
     """The session with a Helper for each start. A saved transcript belongs to the first start that passed what it ran on. A
-    start that passed a variable, as in a loop, stands for the transcripts that no other start claims, by file name."""
+    start that passed a variable, as in a loop, stands for the transcripts that no other start claims, by file name.
+
+    A result does not say which start of its call was refused or failed. So a call with one claims its transcripts last, and
+    a start that is left without one started no helper."""
     saved = list(saved_sessions(folder, readers))
-    starts = [(event, start) for event in session.events if isinstance(event, Call) and event.kind == "shell" for start in started_by(event)]
+    calls = [event for event in session.events if isinstance(event, Call) and event.kind == "shell"]
+    starts = [(event, start) for event in sorted(calls, key=lambda call: bool(call.failed or refusals(call))) for start in started_by(event)]
     owned = []
     for event, (model, effort) in starts:
         own = next((one for one in saved if (one.model, one.effort) == (model, effort)), None)
         if own:
             saved.remove(own)
         owned.append((event, model, effort, own))
-    helpers = {}
+    helpers, refused = {}, {id(event): refusals(event) for event in calls}
     for event, model, effort, own in owned:
         several = saved if own is None and "$" in f"{model}{effort}" else []
-        for ran in list(several) or ([own] if own or not event.failed else []):
+        for ran in list(several) or [own]:
+            if ran is None and (event.failed or refused[id(event)]):
+                refused[id(event)] -= 1
+                continue
             brief = next((prompt.text for prompt in ran.events if isinstance(prompt, Prompt)), None) if ran else None
             passed = (ran.model, ran.effort) if several else (model, effort)
             helpers.setdefault(id(event), []).append(Helper(event.line, event.step, brief, *passed, ran))
