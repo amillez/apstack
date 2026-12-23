@@ -277,8 +277,12 @@ def adapter(run):
     other = [(event, command) for event, command, tool in found if has_form(command, tool, "ruled_out") or not has_form(command, tool, "reads", "forms")]
     if other:
         return Verdict(NO, other[0][0].line, f"{len(other)} of {len(found)} uses have another form, first {short(other[0][1])}")
-    read = next((event for event, command, tool in found if event.result_line and has_form(command, tool, "reads")), None)
-    return Verdict(YES, read.line, f"{len(found)} uses") if read else Verdict(NOT_REACHED, None, f"{len(found)} uses, and none read a pull request")
+    reads = [event for event, command, tool in found if event.failed is False and has_form(command, tool, "reads")]
+    if not reads:
+        return Verdict(NOT_REACHED, None, f"{len(found)} uses, and none is known to have read a pull request")
+    alone = next((event for event in reads if len(simple_commands(event.text)) == 1), None)
+    together = "" if alone else ". The read ran in one call with other commands, which can hide its error, so look at its result"
+    return Verdict(YES, (alone or reads[0]).line, f"{len(found)} uses{together}")
 
 
 def helper_row(run):
@@ -297,7 +301,10 @@ def helper_row(run):
             return Verdict(NO, helper.line, f"passed {helper.model} {helper.effort}, and its row is {row}")
     if len(helpers) > len(rows) or len(helpers) < len(rows) and finished(run.session):
         return Verdict(NO, helpers[-1].line, f"{len(helpers)} of {len(rows)} rows started")
-    ran = ", ".join(f"{h.model} {h.effort} ran on {h.session.model} {h.session.effort}" if h.session else f"{h.model} {h.effort}" for h in helpers)
+    unseen = next((helper for helper in helpers if not helper.session), None)
+    if unseen:
+        return Verdict(NOT_REACHED, unseen.line, "the transcript of that helper is not there, so nothing shows that it ran")
+    ran = ", ".join(f"{h.model} {h.effort} ran on {h.session.model} {h.session.effort}" for h in helpers)
     return Verdict(YES, helpers[0].line, ran) if len(helpers) == len(rows) else Verdict(NOT_REACHED, None, "a row has not started")
 
 

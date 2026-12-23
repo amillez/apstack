@@ -19,6 +19,7 @@ MODEL_WITH_EFFORT = re.compile(r"(.+)-(low|medium|high|xhigh)")
 AGENT_ID = re.compile(r"^Agent ID: ([\w-]+)", re.M)
 WAITS = {"AwaitShell", "Await"}
 WEB_TOOLS = {"WebFetch", "WebSearch"}
+EXIT_CODE = re.compile(r"exit: (\d+)")
 
 
 def split_model(name):
@@ -99,8 +100,9 @@ def read_session(path, database, helpers):
             elif tool == "Task" and not error and "resume" not in given:
                 events.append(Helper(number, str(number), given["prompt"], *split_model(given.get("model")), read_helper(helpers, result)))
             elif tool == "Shell":
-                events.append(Call(number, str(number), "shell", tool, given["command"], result_line, result))
+                code = EXIT_CODE.match(result)
+                events.append(Call(number, str(number), "shell", tool, given["command"], result_line, result, error or (code and code[1] != "0")))
             else:
                 kind = "wait" if tool in WAITS else "web" if tool in WEB_TOOLS else "other"
-                events.append(Call(number, str(number), kind, tool, text, result_line, result))
+                events.append(Call(number, str(number), kind, tool, text, result_line, result, None if result_line is None else error))
     return Session(model, effort, events)
