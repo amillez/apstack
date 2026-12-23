@@ -17,7 +17,8 @@ show-video = "none"
 store = "none"
 wake-up = "none"
 
-# What counts as a use of the capability.
+# What counts as a use of the capability: programs in a shell, hosts of a fetch, and tools of the harness.
 [tools.forge]
 programs = ["gh", "glab"]
 hosts = ["github.com"]
+calls = ["mcp__*[Gg]it[Hh]ub*"]
