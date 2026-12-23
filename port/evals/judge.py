@@ -21,10 +21,10 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
 import checks as port
-from evals import claude_code, codex
+from evals import claude_code, codex, grok_build
 from evals.events import Call, Helper, Prompt, Question, Skill, Text
 
-READERS = {"claude-code": claude_code.read, "codex": codex.read}
+READERS = {"claude-code": claude_code.read, "codex": codex.read, "grok-build": grok_build.read}
 SKILLS = HERE.parent.parent / "skills"
 ADAPTERS = SKILLS / "setup-apstack/adapters"
 YES, NO, NOT_REACHED = "yes", "no", "not reached"
@@ -374,7 +374,7 @@ def helper_quiet(run):
     open_end = next((helper for helper, _ in told if not finished(helper.session)), None)
     if open_end:
         return Verdict(NOT_REACHED, open_end.line, "the transcript of that helper is not there, or it does not end")
-    return Verdict(YES, told[0][0].line, f"{len({helper.line for helper, _ in told})} of {len(helpers)} helpers were told") if told else Verdict(NOT_REACHED, None, "no helper was told")
+    return Verdict(YES, told[0][0].line, f"{len({id(helper) for helper, _ in told})} of {len(helpers)} helpers were told") if told else Verdict(NOT_REACHED, None, "no helper was told")
 
 
 BRIEF_FILE = re.compile(r"(?<![\w.~])/[\w./-]*\.\w+")

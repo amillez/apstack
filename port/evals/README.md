@@ -22,6 +22,13 @@ An operator starts the sessions. The scripts here only read saved transcripts, s
    | --- | --- |
    | Claude Code | `<name>/subagents/`, with the file names that Claude Code gives them |
    | Codex | `<name>/`, under any name. Codex keeps them in the folder of the day, `~/.codex/sessions/<YYYY>/<MM>/<DD>/`. Take each file whose first line has the session's id in `.payload.parent_thread_id`. |
+   | Grok Build | `<name>/subagents/`, with the file names of the folder `subagents/` next to the transcript, `<agent-id>.jsonl`. Leave out the folders in it, which hold second copies. |
+
+   A Grok Build transcript holds no tool results, no model and no effort. Save them from the database of the session as `<name>/database.jsonl`, and from the one of each helper as `<name>/subagents/<agent-id>.database.jsonl`:
+
+   ```sh
+   sqlite3 "file:$HOME/.grok/agent-host/sessions/<id>/session.sqlite?mode=ro" "select value from ItemTable where key='agentHost:turnModel'; select cast(value as text) from cursorDiskKV where cast(value as text) like '{\"role\":\"assistant\"%' or cast(value as text) like '{\"role\":\"tool\"%' order by rowid"
+   ```
 
 6. Judge the transcript. `judge` prints one session with the line that decided each check. `rate` takes several sessions of one scenario and prints each count, then each answer that is not a yes. A transcript that cannot be read, or that started with another prompt, has a column of its own:
 

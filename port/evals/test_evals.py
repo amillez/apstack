@@ -164,6 +164,41 @@ class CodexSampleTest(JudgedTest):
             self.assertJudged("brief-helpers", "helpers-pass", check, "not reached", 12, "cannot be read")
 
 
+class GrokBuildSampleTest(JudgedTest):
+    """The same for Grok Build, whose transcript needs an extract of its database next to it."""
+    harness, samples = "grok-build", HERE / "samples/grok-build"
+
+    def test_start_check(self):
+        self.assertJudged("skip-forge", "skip-pass", "start", "yes", 2)
+        self.assertJudged("skip-forge", "skip-fail", "start", "no", 2, "sent together with", "git log")
+
+    def test_skip_line(self):
+        self.assertJudged("skip-forge", "skip-pass", "skip-line", "yes", 4)
+        self.assertJudged("skip-forge", "skip-fail", "skip-line", "no", 4)
+
+    def test_skipped_step_makes_no_call(self):
+        self.assertJudged("skip-forge", "skip-pass", "skip-quiet", "yes", 4)
+        self.assertJudged("skip-forge", "skip-fail", "skip-quiet", "no", 3, "gh pr view 10")
+
+    def test_adapter_command(self):
+        self.assertJudged("use-forge", "adapter-pass", "adapter", "yes", 3)
+        self.assertJudged("use-forge", "adapter-fail", "adapter", "no", 3, "gh pr view 10 --comments")
+
+    def test_question_about_a_missing_file(self):
+        self.assertJudged("missing-forge", "missing-pass", "missing-file", "yes", 3, "a question tool")
+        self.assertJudged("missing-forge", "missing-fail", "missing-file", "no", 4, "asked at 3", "git show")
+
+    def test_helpers_told_and_started_on_their_rows(self):
+        self.assertJudged("brief-helpers", "helpers-pass", "brief-skipped", "yes", 4)
+        self.assertJudged("brief-helpers", "helpers-pass", "helper-row", "yes", 4, "grok-4.7 medium ran on grok-4.7 medium, grok-4.7 low ran on grok-4.7 low")
+        self.assertJudged("brief-helpers", "helpers-pass", "helper-quiet", "yes", 4, "2 of 2 helpers")
+
+    def test_helpers_that_break_a_check(self):
+        self.assertJudged("brief-helpers", "helpers-untold", "brief-skipped", "no", 4, "forge")
+        self.assertJudged("brief-helpers", "helpers-fail", "helper-row", "no", 4, "grok-4.7 high")
+        self.assertJudged("brief-helpers", "helpers-fail", "helper-quiet", "no", 4, "gh pr list")
+
+
 class ChangedSampleTest(unittest.TestCase):
     """A sample with one change in it. Each change once made a judge say yes to a session that did not show the behavior."""
 
@@ -438,6 +473,60 @@ class CodexReaderTest(unittest.TestCase):
         self.edit("skip-pass", lambda records: records.insert(9, {"type": "response_item", "payload": {"type": "new_call"}}))
         with self.assertRaisesRegex(judge.Unreadable, "line 10 .* new_call"):
             judge.judge("codex", scenario("skip-forge"), self.folder / "skip-pass.jsonl")
+
+
+class GrokBuildReaderTest(unittest.TestCase):
+    """A sample of Grok Build with one change in it."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name, "grok-build")
+        shutil.copytree(HERE / "samples/grok-build", self.folder)
+
+    def swap(self, file, old, new):
+        path = self.folder / file
+        self.assertIn(old, path.read_text())
+        path.write_text(path.read_text().replace(old, new))
+
+    def events(self, name, *kinds):
+        return [event for event in judge.READERS["grok-build"](self.folder / f"{name}.jsonl").events if isinstance(event, kinds)]
+
+    def test_only_what_the_user_typed_is_a_prompt(self):
+        self.assertEqual(["/interrogate the change that commit 7e53943 makes to port/checks.py"], [event.text for event in self.events("helpers-pass", Prompt)])
+
+    def test_call_with_no_result(self):
+        self.assertIsNone(self.events("missing-pass", Question)[0].result_line)
+
+    def test_tool_of_a_server_keeps_the_name_of_the_server(self):
+        for file in ("skip-pass.jsonl", "skip-pass/database.jsonl"):
+            self.swap(file, '{"command": "git log --oneline -- port/checks.py", "description": "(cut)"}', '{"namespace": "github", "toolName": "pull_request_read", "arguments": {"n": 1}}')
+        self.swap("skip-pass.jsonl", '"name": "Shell", "input": {"namespace"', '"name": "CallDynamicTool", "input": {"namespace"')
+        verdict = judge.judge("grok-build", scenario("skip-forge"), self.folder / "skip-pass.jsonl")["skip-quiet"]
+        self.assertEqual("no", verdict.answer)
+        self.assertIn("pull_request_read", verdict.note)
+
+    def test_refused_start_is_not_a_helper(self):
+        self.swap("helpers-pass/database.jsonl", '"isError": false', '"isError": true')
+        self.assertEqual([], self.events("helpers-pass", Helper))
+
+    def test_helper_that_ended_with_an_error_did_not_finish(self):
+        self.swap("helpers-pass/subagents/agent-2.jsonl", '"status": "success"', '"status": "error", "error": "(cut)"')
+        self.assertEqual("not reached", judge.judge("grok-build", scenario("brief-helpers"), self.folder / "helpers-pass.jsonl")["helper-quiet"].answer)
+
+    def test_fast_mode_shows_in_the_model(self):
+        self.swap("skip-pass/database.jsonl", '"value": "false"', '"value": "true"')
+        self.assertEqual("grok-4.7-fast", judge.READERS["grok-build"](self.folder / "skip-pass.jsonl").model)
+
+    def test_transcript_that_does_not_match_its_database_is_unreadable(self):
+        self.swap("skip-pass/database.jsonl", "git log --oneline", "git log")
+        with self.assertRaisesRegex(judge.Unreadable, "line 3 .* not the next one"):
+            judge.judge("grok-build", scenario("skip-forge"), self.folder / "skip-pass.jsonl")
+
+    def test_block_of_an_unknown_type_makes_the_transcript_unreadable(self):
+        self.swap("skip-pass.jsonl", '"type": "tool_use"', '"type": "new_call"')
+        with self.assertRaisesRegex(judge.Unreadable, "line 2 has a type"):
+            judge.judge("grok-build", scenario("skip-forge"), self.folder / "skip-pass.jsonl")
 
 
 class SimpleCommandsTest(unittest.TestCase):

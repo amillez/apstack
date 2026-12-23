@@ -27,7 +27,7 @@ wake-up = "none"
 [tools.forge]
 programs = ["gh", "glab"]
 hosts = ["github.com"]
-calls = ["mcp__*[Gg]it[Hh]ub*"]
+calls = ["mcp__*[Gg]it[Hh]ub*", "*[Gg]it[Hh]ub*__*"]
 # The commands of forge.md, as parts. A command starts with the first part and holds the others, in any order.
 # `reads` read a pull request. `forms` are the other commands that a session can use on the way.
 reads = [

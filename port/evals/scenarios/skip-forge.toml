@@ -21,4 +21,4 @@ wake-up = "none"
 [tools.forge]
 programs = ["gh", "glab"]
 hosts = ["github.com"]
-calls = ["mcp__*[Gg]it[Hh]ub*"]
+calls = ["mcp__*[Gg]it[Hh]ub*", "*[Gg]it[Hh]ub*__*"]
