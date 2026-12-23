@@ -620,6 +620,31 @@ class CodexReaderTest(unittest.TestCase):
         self.assertEqual([("shell", "exec_command", "echo 'é'"), ("shell", "exec_command", "gh pr view 1")],
                          self.commands("await tools.exec_command({cmd: 'echo \\'\\u00e9\\''}); await tools.exec_command({ workdir: 'x', cmd: `gh pr view 1` });"))
 
+    def test_command_in_a_branch_that_a_finished_script_did_not_take_never_ran(self):
+        def change(records, output="Script completed"):
+            records[11]["payload"]["input"] = 'if (false) await tools.exec_command({cmd:"gh pr view 10"}); ' + records[11]["payload"]["input"]
+            records[14]["payload"]["output"] = output
+        self.edit("skip-pass", change)
+        self.assertEqual("yes", judge.judge("codex", scenario("skip-forge"), self.folder / "skip-pass.jsonl")["skip-quiet"].answer)
+        for still_open in ("Script running with cell ID 3", 'Script completed\n{"session_id":18980,"output":""}'):
+            shutil.copy(HERE / "samples/codex/skip-pass.jsonl", self.folder)
+            self.edit("skip-pass", lambda records: change(records, still_open))
+            with self.subTest(still_open):
+                self.assertEqual("no", judge.judge("codex", scenario("skip-forge"), self.folder / "skip-pass.jsonl")["skip-quiet"].answer)
+
+    def test_script_that_ran_none_of_its_commands_is_one_other_call(self):
+        def change(records):
+            records[11]["payload"]["input"] = 'if (false) await tools.exec_command({cmd:"gh pr view 10"})'
+            del records[13]
+        self.edit("skip-pass", change)
+        self.assertEqual([(8, "shell"), (12, "other")], [(call.line, call.kind) for call in self.events("skip-pass", Call)])
+
+    def test_command_that_ran_belongs_to_no_earlier_script_that_only_names_it(self):
+        def change(records):
+            records[7]["payload"]["input"] = 'if (false) await tools.exec_command({cmd:"git log --oneline -- port/checks.py"}); ' + records[7]["payload"]["input"]
+        self.edit("skip-pass", change)
+        self.assertEqual([(8, "grep"), (12, "git ")], [(call.line, call.text[:4]) for call in self.events("skip-pass", Call)])
+
     def test_command_that_the_script_puts_together_and_that_has_not_ended_stops_the_reader(self):
         with self.assertRaises(ValueError):
             self.commands("const cmd = 'gh pr view ' + n; await tools.exec_command({cmd})")
