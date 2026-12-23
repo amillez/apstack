@@ -1,8 +1,8 @@
 # Isolated worker through Grok Build
 
-Start the worker as a Grok Build cloud agent with the `grok` command. When the cloud cannot be used, run it in a local git worktree. Use this adapter in a chat of any harness. In a chat of Grok Build itself, `adapters/harness/isolated-worker.md` is the local way. Commands are from Grok Build 2.0.25. If yours is different, read `grok cloud send --help` first.
+Start the worker as a Grok Build cloud agent with the `grok` command. When the cloud cannot be used, run it in a local git worktree. Use this adapter in a chat of any harness. Commands are from Grok Build 2.0.25. If yours is different, read `grok cloud send --help` first.
 
-**Works when** `grok --version` prints a line that starts with `grok 2.`, and then `grok cloud list --format text` succeeds in the repository. Run them in that order. Version 1 has no `cloud` command, so it takes the words as a prompt and starts an agent. The repository needs an `origin` remote, and the user's Grok Build account needs access to it and a plan with cloud agents. When only the cloud part fails, use the local worktree below.
+**Works when** `grok --version` prints a line that starts with `grok 2.`, and then `grok whoami` does not print `Not logged in`. Run them in that order. Version 1 has no `whoami` and no `cloud` command, so it takes the words as a prompt and starts an agent. These two checks are enough for the local worktree below. For the cloud, `grok cloud list --format text` must also succeed, the repository needs an `origin` remote, and the user's Grok Build account needs access to it and a plan with cloud agents.
 
 ## Where the worker runs
 
@@ -18,7 +18,7 @@ grok models
 ```
 
 - Pass the row's model with `--model`. Cloud agents run a part of this list only. When the worker starts on another model, stop using its result for this row and treat the row's model as rejected.
-- For `session`, pass the model you run on when the list has it. Without `--model`, the cloud picks one.
+- For `session`, pass the model you run on when the list has it. When it does not, this adapter cannot run the row, so the model is rejected. Without `--model`, the cloud picks one.
 - When the list lacks the row's model, the model is rejected. Do not pass it, and do not pick another one here. Follow the fallback rule of the skill you are running. If it has none, report the rejected model and stop. A worker that runs on `session` after a rejection never counts as the judge from another vendor.
 - `grok cloud send` has no effort flag and no fast flag. When the row sets one, say once in your reply that the cloud ignored it.
 
@@ -26,9 +26,10 @@ grok models
 
 The worker starts from the branch that is checked out where you run the command. The command also pushes the uncommitted changes and untracked files of that folder to a temporary branch on `origin`. So start from a clean worktree and not from the user's folder.
 
-1. Make a worktree on a new branch at the start commit. Put it in the folder that `worktree-root.md` names, or next to the repository when that file says `none`.
+1. Make a worktree on a new branch at the start commit. Choose a name that is new on `origin` too, where the first command prints nothing. Put the worktree in the folder that `worktree-root.md` names, or next to the repository when that file says `none`.
 
    ```sh
+   git ls-remote origin refs/heads/<new-branch>
    git worktree add -b <new-branch> <worktree-root>/<name> <start-commit>
    ```
 
@@ -50,8 +51,8 @@ grok cloud get <id> --format text
 grok cloud transcript <id> --stdout
 ```
 
-- Nothing tells this chat when the worker ends. Run `grok cloud get` again every few minutes until the worker is no longer running.
-- `grok cloud get` prints the status, the model, and the link of a pull request. It can leave the branch and the changes empty although the worker pushed. The transcript is one JSON object per line, and its last message is the report. For a read-only worker, check that it pushed nothing.
+- Nothing tells this chat when the worker ends. Run `grok cloud get` again every few minutes while the status is `CREATING` or `RUNNING`. `FINISHED` means that the worker completed. After any other status, treat the run as failed, and do not take its last message as the report.
+- `grok cloud get` prints the status, the model, and the link of a pull request. The model can be the one you asked for, so it does not prove which one ran. The branch and the changes can be empty although the worker pushed. The transcript is one JSON object per line, and its last message is the report. For a read-only worker, check that it pushed nothing.
 - Check the branch itself before you trust the report. Run `git fetch` first.
 
 ## Check on, message, stop, and resume
@@ -60,9 +61,9 @@ grok cloud transcript <id> --stdout
 
 ## Use a local worktree
 
-Do this when the cloud cannot be used. The worker then runs on this machine, only while it is awake. It has the user's credentials, tools, and network. It can read any file here by its absolute path, such as a rules file or the `store`, so give those paths in the brief. Its worktree holds only tracked files, so installed packages and ignored files, such as `.env`, are missing. It shares ports, databases, and simulators with every other checkout.
+Do this when the cloud cannot be used. In a chat of Grok Build itself, follow `adapters/harness/isolated-worker.md` for it. In another chat, go on here. The worker runs on this machine, only while it is awake. It has the user's credentials, tools, and network. It can read any file here by its absolute path, such as a rules file or the `store`, so give those paths in the brief. Its worktree holds only tracked files, so installed packages and ignored files, such as `.env`, are missing. It shares ports, databases, and simulators with every other checkout.
 
-Make the worktree as in step 1. The start commit does not have to be pushed. Then follow `adapters/grok-build/subagent.md` in the `setup-apstack` skill's folder, with the worktree as `--cwd`. It also says how to pass the effort, and how to wait, check on, stop, and resume. When the machine dies, the files and commits stay in the worktree.
+Make the worktree as in step 1, and write the brief as in step 2. The start commit does not have to be pushed. Without an `origin` remote, skip the check on `origin`, and tell the worker not to push. Then follow `adapters/grok-build/subagent.md` in the `setup-apstack` skill's folder, with the worktree as `--cwd`. It also says how to pass the effort, and how to wait, check on, stop, and resume. When the machine dies, the files and commits stay in the worktree.
 
 ## Clean up
 
@@ -73,4 +74,4 @@ Make the worktree as in step 1. The start commit does not have to be pushed. The
    git worktree remove <worktree>
    ```
 
-3. Delete the branches that are merged or that hold no commit of their own, each by its exact name: `git branch -d <new-branch>` and `git push origin --delete <new-branch>`. When `grok cloud send` made a temporary branch, its name starts with `cursor/cloud-agent-`. Delete it the same way.
+3. Delete the branches that are merged or that hold no commit of their own, each by its exact name: `git branch -d <new-branch>`, and `git push origin --delete <new-branch>` only if `--push` or the worker created that remote branch. If the start printed another `branch`, that is this worker's temporary one. Delete it on `origin` the same way, and no other.
