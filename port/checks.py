@@ -54,6 +54,7 @@ MOVES = "port/moves.tsv"
 DECLARED = "port/adapters-and-sheets.tsv"
 HUNK_EXCEPTIONS = "port/hunk-exceptions.tsv"
 NAME_EXCEPTIONS = "port/name-exceptions.tsv"
+SENTENCE_EXCEPTIONS = "port/sentence-exceptions.tsv"
 BANNED = "port/banned-names.tsv"
 ALLOWED = "port/allowed-names.tsv"
 SNAPSHOT = "port/vendor-snapshot"
@@ -206,6 +207,7 @@ class Repo:
         self.declared = self._table(DECLARED, ["path", "kind", "reason"])
         self.hunk_exceptions = self._table(HUNK_EXCEPTIONS, ["path", "vendor_lines", "digest", "reason"])
         self.name_exceptions = self._table(NAME_EXCEPTIONS, ["path", "name", "digest", "reason"])
+        self.sentence_exceptions = self._table(SENTENCE_EXCEPTIONS, ["path", "sentence", "reason"])
         self.base = self._snapshot()
         self.vendor = self._tree(self.base) if self.base else {}
         self.banned = [(row.name, row.pattern) for row in self._patterns(BANNED, ["name", "pattern", "source"])]
@@ -381,6 +383,13 @@ class Repo:
                     self.problems.append(f"{path}:{row.number}: digest must be the 12 hex characters the check prints")
                 if not row.reason.strip():
                     self.problems.append(f"{path}:{row.number}: exception needs a reason")
+        seen = set()
+        for row in self.sentence_exceptions:
+            if (row.path, row.sentence) in seen:
+                self.problems.append(f"{SENTENCE_EXCEPTIONS}:{row.number}: duplicate exception")
+            seen.add((row.path, row.sentence))
+            if not row.reason.strip():
+                self.problems.append(f"{SENTENCE_EXCEPTIONS}:{row.number}: exception needs a reason")
 
     def names_in(self, line, path):
         """Bans that apply to `path` with a match in `line` that no allow rule for that ban covers."""
@@ -487,6 +496,7 @@ def check_declarations(repo):
 def check_b(repo):
     problems = check_declarations(repo)
     excepted = {(row.path, row.vendor_lines, row.digest): row for row in repo.hunk_exceptions}
+    recorded = {(row.path, row.sentence): row for row in repo.sentence_exceptions}
     used = set()
     for row in repo.ledger:
         on_main, from_vendor = STATUSES[row.status]
@@ -538,12 +548,18 @@ def check_b(repo):
             due = Counter(sentence for line in removed if line not in clean for sentence in sentences(line)
                           if not repo.names_in(sentence, row.path))
             for sentence in (due - kept).elements():
-                problems.append(f"{row.path}: hunk at vendor lines {hunk.lines} (digest {hunk.digest}) rewords or drops a sentence "
-                                f"with no banned name. Put it back word for word: {sentence}")
+                # A row covers one place, so its reason is never taken for a second one.
+                if recorded.pop((row.path, sentence), None) is None:
+                    problems.append(f"{row.path}: hunk at vendor lines {hunk.lines} (digest {hunk.digest}) rewords or drops a sentence "
+                                    f"with no banned name. Put it back word for word, or record it in {SENTENCE_EXCEPTIONS} "
+                                    f"with a reason: {sentence}")
     for key, row in excepted.items():
         if key not in used:
             problems.append(f"{HUNK_EXCEPTIONS}:{row.number}: no hunk of ported file {row.path} at vendor lines "
                             f"{row.vendor_lines} with digest {row.digest}")
+    for row in recorded.values():
+        problems.append(f"{SENTENCE_EXCEPTIONS}:{row.number}: {row.path} does not reword this sentence, "
+                        f"or {HUNK_EXCEPTIONS} already records its hunk. Delete the row.")
     return problems
 
 
@@ -609,6 +625,7 @@ POLICY = [
     (ALLOWED, "allow rules", "+"),
     (NAME_EXCEPTIONS, "name exceptions", "+"),
     (HUNK_EXCEPTIONS, "hunk exceptions", "+"),
+    (SENTENCE_EXCEPTIONS, "sentence exceptions", "+"),
     (LEDGER, "files deferred, removed or back to unported", "+"),
     (BANNED, "bans", "+-"),
 ]
