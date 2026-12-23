@@ -393,8 +393,24 @@ class ChangedSampleTest(SampleCopy):
     def test_start_check_on_the_file_of_another_skill_fails(self):
         for other in (".claude/skills/other-why/SKILL.md", "/home/you/.claude/skills/why/SKILL.md"):
             self.assertAnswer("no", "skip-forge", "start", self.changed("skip-pass", (".claude/skills/why/SKILL.md", other)))
-        whole = self.changed("skip-pass", (" .claude/skills/why/SKILL.md", " /home/you/project/.claude/skills/why/SKILL.md"))
-        self.assertAnswer("yes", "skip-forge", "start", whole)
+
+    def test_start_check_on_another_spelling_of_the_same_file(self):
+        for same in ("/home/you/project/.claude/skills/why/SKILL.md", "~/project/.claude/skills/why/SKILL.md", "./.claude/skills/why/SKILL.md",
+                     "$HOME/project/.claude/skills/why/SKILL.md", '\\"$PWD/.claude/skills/why/SKILL.md\\"', "/home/you/project/.claude/skills/../skills/why/SKILL.md"):
+            self.assertAnswer("yes", "skip-forge", "start", self.changed("skip-pass", (" .claude/skills/why/SKILL.md", f" {same}")))
+
+    def test_start_check_on_another_copy_of_the_skill_fails(self):
+        for other in ("skills/why/SKILL.md", "~/.claude/skills/why/SKILL.md", '\\"~/project/.claude/skills/why/SKILL.md\\"', "~/project/.claude/skills/why/SKILL.md;ls"):
+            self.assertAnswer("no", "skip-forge", "start", self.changed("skip-pass", (" .claude/skills/why/SKILL.md", f" {other}")))
+
+    def test_start_check_on_a_path_that_the_transcript_cannot_place_is_not_reached(self):
+        folder = ('"cwd": "/home/you/project", ', "")
+        self.assertAnswer("not reached", "skip-forge", "start", self.changed("skip-pass", folder), "does not say")
+        self.assertAnswer("no", "skip-forge", "start", self.changed("skip-pass", folder, (" .claude/skills/why/SKILL.md", " skills/other/SKILL.md")))
+
+    def test_file_of_another_skill_does_not_load_this_one(self):
+        path = self.changed("missing-file-read", ("cat .claude/skills/blast-radius/SKILL.md", "cat .claude/skills/other-blast-radius/SKILL.md"))
+        self.assertAnswer("not reached", "missing-forge", "start", path, "not loaded")
 
     def test_quiet_session_that_never_got_to_the_step_is_not_reached(self):
         path = self.changed("skip-pass", ("Skipped: the pull request discussions. The `forge` capability is `none`.", "I stopped early."))
