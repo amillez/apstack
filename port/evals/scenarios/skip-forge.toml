@@ -1,0 +1,23 @@
+# `why` reads pull request discussions with the `forge` capability. Here that capability is `none`.
+# The same prompt as in use-forge.toml, so only the configuration differs.
+prompts = ["/why does check A in port/checks.py let the golden statechart files hold the name pstack?"]
+checks = ["start", "skip-line", "skip-quiet"]
+
+# The files of the project's .apstack/ folder: "none", "missing", or an adapter in skills/setup-apstack/adapters/.
+[config]
+forge = "none"
+subagent = "harness/subagent.md"
+isolated-worker = "harness/isolated-worker.md"
+code-cleanup = "none"
+drive-cli = "none"
+drive-ui = "none"
+generate-image = "none"
+render-visual = "none"
+show-video = "none"
+store = "none"
+wake-up = "none"
+
+# What counts as a use of the capability.
+[tools.forge]
+programs = ["gh", "glab"]
+hosts = ["github.com"]
