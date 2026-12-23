@@ -43,7 +43,7 @@ jq -r '.reasoning_effort' ~/.grok/sessions/*/<uuid>/summary.json
 
 - `.text` is the report. Ask for a file when it is long, and read the diff yourself before you trust the report.
 - `.modelUsage` names the models that ran. When the row's model is not there, treat it as rejected. The last command prints the effort. When it is another one, say so in your reply.
-- Exit code 1 means an error. The reason is in the error file, and the result file can hold `{"type":"error"}` with a message. The run also exits 1 when work that the agent left in the background is still going ten minutes after its last turn.
+- Exit code 1 means an error. The result file then holds `"type":"error"` with the reason in `.message`, and `.text` is missing or unfinished. The run also exits 1 when work that the agent left in the background is still going ten minutes after its last turn.
 
 ## Check on, message, stop, and resume
 
