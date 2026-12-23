@@ -41,11 +41,25 @@ port/evals/README.md	added	How to run a scenario, read its checks and add a harn
 port/evals/__init__.py	added	Makes the folder a package, so the test run of port/ finds its tests.
 port/evals/claude-code.models.md	added	The role table of a run on Claude Code.
 port/evals/claude_code.py	added	Reads a Claude Code transcript into the form of events.py.
+port/evals/codex.models.md	added	The role table of a run on Codex.
+port/evals/codex.py	added	Reads a Codex transcript into the form of events.py.
 port/evals/events.py	added	The form of one session that every reader writes and every judge reads.
 port/evals/judge.py	added	Judges saved sessions, prints the rates, and writes the setup of a scenario.
 port/evals/results.tsv	added	The rate of each check, with its harness, model, commit and day.
 port/evals/samples/adapter-fail.jsonl	added	A cut-down transcript for the eval tests.
 port/evals/samples/adapter-pass.jsonl	added	A cut-down transcript for the eval tests.
+port/evals/samples/codex/adapter-fail.jsonl	added	A cut-down Codex transcript for the eval tests.
+port/evals/samples/codex/adapter-pass.jsonl	added	A cut-down Codex transcript for the eval tests.
+port/evals/samples/codex/helpers-fail.jsonl	added	A cut-down Codex transcript for the eval tests.
+port/evals/samples/codex/helpers-fail/adversary_1.jsonl	added	A made-up helper transcript for the eval tests.
+port/evals/samples/codex/helpers-pass.jsonl	added	A cut-down Codex transcript for the eval tests.
+port/evals/samples/codex/helpers-pass/adversary_1.jsonl	added	A made-up helper transcript for the eval tests.
+port/evals/samples/codex/helpers-pass/adversary_2.jsonl	added	A made-up helper transcript for the eval tests.
+port/evals/samples/codex/missing-fail.jsonl	added	A cut-down Codex transcript for the eval tests.
+port/evals/samples/codex/missing-pass.jsonl	added	A cut-down Codex transcript for the eval tests.
+port/evals/samples/codex/missing-sleeps.jsonl	added	A cut-down Codex transcript for the eval tests.
+port/evals/samples/codex/skip-fail.jsonl	added	A cut-down Codex transcript for the eval tests.
+port/evals/samples/codex/skip-pass.jsonl	added	A cut-down Codex transcript for the eval tests.
 port/evals/samples/helpers-none.jsonl	added	A cut-down transcript for the eval tests.
 port/evals/samples/helpers-partial.jsonl	added	A cut-down transcript for the eval tests.
 port/evals/samples/helpers-partial/subagents/agent-1.jsonl	added	A made-up helper transcript for the eval tests.
@@ -69,7 +83,7 @@ port/evals/scenarios/brief-helpers.toml	added	Eval scenario: a skill starts help
 port/evals/scenarios/missing-forge.toml	added	Eval scenario: the file of a capability is missing.
 port/evals/scenarios/skip-forge.toml	added	Eval scenario: the capability of a step is none.
 port/evals/scenarios/use-forge.toml	added	Eval scenario: the capability of a step has an adapter.
-port/evals/test_evals.py	added	Tests for the Claude Code reader and the judges.
+port/evals/test_evals.py	added	Tests for the readers and the judges.
 port/hunk-exceptions.tsv	added	Hunks of ported files that check B accepts, each with a digest and a reason.
 port/ledger.tsv	added	This table.
 port/moves.tsv	added	Approved moves of vendor files. Check B compares each destination with its source.

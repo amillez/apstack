@@ -29,7 +29,8 @@ class Text(NamedTuple):
 
 
 class Call(NamedTuple):
-    """`kind` is shell, web or other. `text` is the shell command as sent, or the input of another tool."""
+    """`kind` is shell, web, wait or other. A wait does nothing but let time pass, such as a sleep tool. `text` is the
+    shell command as sent, or the input of another tool."""
     line: int
     step: str
     kind: str
@@ -40,17 +41,21 @@ class Call(NamedTuple):
 
 
 class Question(NamedTuple):
-    """A question through a tool that holds the session until the user answers. An error or a refusal is not an answer."""
+    """A question through a question tool. `holds` is whether the tool holds the session until the user answers. When it does
+    not, the answer comes as a Prompt. An error or a refusal is not an answer."""
     line: int
     step: str
     text: str
     result_line: Optional[int]
+    holds: bool
 
 
 class Helper(NamedTuple):
-    """The start of a helper with the harness's own tool. `model` and `effort` are what the start passed.
+    """The start of a helper with the harness's own tool. A start that the harness refused is a Call. `model` and `effort`
+    are what the start passed.
     `brief` is None when the transcript holds it in a form that cannot be read, such as encrypted.
-    `session` is the helper's own session, or None when its transcript is not there or cannot be read."""
+    `session` is the helper's own session. When its transcript is not there or cannot be read, it is None, or a session
+    with no events when the harness says elsewhere what the helper ran on."""
     line: int
     step: str
     brief: Optional[str]

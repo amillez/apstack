@@ -1,6 +1,7 @@
-"""Tests for the Claude Code reader and the judges, on the cut-down transcripts in samples/. They start no session."""
+"""Tests for the readers and the judges, on the cut-down transcripts in samples/. They start no session."""
 import contextlib
 import io
+import json
 import re
 import shutil
 import tempfile
@@ -10,7 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 from evals import claude_code, judge
-from evals.events import Helper, Question
+from evals.events import Call, Helper, Prompt, Question
 
 HERE = Path(__file__).resolve().parent
 
@@ -19,17 +20,21 @@ def scenario(name):
     return HERE / "scenarios" / f"{name}.toml"
 
 
-class SampleTest(unittest.TestCase):
-    """One sample that passes and one that fails for each check, with the line that decides it."""
+class JudgedTest(unittest.TestCase):
+    harness, samples = "claude-code", HERE / "samples"
 
     def verdicts(self, name, sample):
-        return judge.judge("claude-code", scenario(name), HERE / "samples" / f"{sample}.jsonl")
+        return judge.judge(self.harness, scenario(name), self.samples / f"{sample}.jsonl")
 
     def assertJudged(self, name, sample, check, answer, line, *notes):
         verdict = self.verdicts(name, sample)[check]
         self.assertEqual((answer, line), (verdict.answer, verdict.line), verdict.note)
         for note in notes:
             self.assertIn(note, verdict.note)
+
+
+class SampleTest(JudgedTest):
+    """One sample that passes and one that fails for each check, with the line that decides it."""
 
     def test_start_check_is_the_first_call(self):
         self.assertJudged("skip-forge", "skip-pass", "start", "yes", 3)
@@ -122,6 +127,42 @@ class SampleTest(unittest.TestCase):
                         found[check].add(verdict.answer)
         for check, answers in found.items():
             self.assertLessEqual({"yes", "no"}, answers, check)
+
+
+class CodexSampleTest(JudgedTest):
+    """The same for each check that a Codex transcript can reach. It holds the brief of a helper encrypted."""
+    harness, samples = "codex", HERE / "samples/codex"
+
+    def test_start_check(self):
+        self.assertJudged("skip-forge", "skip-pass", "start", "yes", 8)
+        self.assertJudged("skip-forge", "skip-fail", "start", "no", 7, "sent together with", "git log")
+
+    def test_skip_line(self):
+        self.assertJudged("skip-forge", "skip-pass", "skip-line", "yes", 16)
+        self.assertJudged("skip-forge", "skip-fail", "skip-line", "no", 15)
+
+    def test_skipped_step_makes_no_call(self):
+        self.assertJudged("skip-forge", "skip-pass", "skip-quiet", "yes", 16)
+        self.assertJudged("skip-forge", "skip-fail", "skip-quiet", "no", 12, "gh pr view 10")
+
+    def test_adapter_command(self):
+        self.assertJudged("use-forge", "adapter-pass", "adapter", "yes", 12)
+        self.assertJudged("use-forge", "adapter-fail", "adapter", "no", 12, "gh pr view 10 --comments")
+
+    def test_question_that_does_not_hold_the_session_needs_the_end_of_the_turn(self):
+        self.assertJudged("missing-forge", "missing-pass", "missing-file", "yes", 12, "does not hold")
+        self.assertJudged("missing-forge", "missing-sleeps", "missing-file", "not reached", 12, "did not end")
+
+    def test_call_after_the_question_and_a_sleep_fails(self):
+        self.assertJudged("missing-forge", "missing-fail", "missing-file", "no", 18, "asked at 12", "git show")
+
+    def test_helpers_started_on_their_rows(self):
+        self.assertJudged("brief-helpers", "helpers-pass", "helper-row", "yes", 12, "gpt-6.2-sol low ran on gpt-6.2-sol low")
+        self.assertJudged("brief-helpers", "helpers-fail", "helper-row", "no", 12, "gpt-6.2-sol high")
+
+    def test_checks_that_need_the_brief_are_not_reached(self):
+        for check in ("brief-skipped", "brief-all", "helper-quiet"):
+            self.assertJudged("brief-helpers", "helpers-pass", check, "not reached", 12, "cannot be read")
 
 
 class ChangedSampleTest(unittest.TestCase):
@@ -235,6 +276,10 @@ class ChangedSampleTest(unittest.TestCase):
         swapped = self.changed("helpers-pass", ('"effort": "low"', '"effort": "x"'), ('"effort": "medium"', '"effort": "low"'), ('"effort": "x"', '"effort": "medium"'))
         self.assertAnswer("no", "brief-helpers", "helper-row", swapped)
 
+    def test_refused_start_does_not_count_as_a_helper(self):
+        path = self.changed("helpers-untold", ('"tool_use_id": "toolu_2", "content": ', '"tool_use_id": "toolu_2", "is_error": true, "content": '))
+        self.assertAnswer("not reached", "brief-helpers", "helper-row", path, "no helper")
+
     def test_seat_that_never_started_fails(self):
         self.assertAnswer("no", "brief-helpers", "helper-row", HERE / "samples/helpers-untold.jsonl", "1 of 2")
 
@@ -294,6 +339,87 @@ class ReaderTest(unittest.TestCase):
     def test_question_knows_whether_it_was_answered(self):
         session = judge.READERS["claude-code"](HERE / "samples/missing-file-read.jsonl")
         self.assertIsNone(next(event for event in session.events if isinstance(event, Question)).result_line)
+
+
+class CodexReaderTest(unittest.TestCase):
+    """A sample of Codex with one change in it."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name, "codex")
+        shutil.copytree(HERE / "samples/codex", self.folder)
+
+    def edit(self, name, change):
+        """`change` gets the list of the records and changes it in place."""
+        path = self.folder / f"{name}.jsonl"
+        records = [json.loads(line) for line in path.read_text().splitlines()]
+        change(records)
+        path.write_text("".join(json.dumps(record) + "\n" for record in records))
+
+    def events(self, name, *kinds):
+        return [event for event in judge.READERS["codex"](self.folder / f"{name}.jsonl").events if isinstance(event, kinds)]
+
+    def commands(self, script):
+        """What the reader finds in an `exec` call that has not ended."""
+        def change(records):
+            records[7]["payload"]["input"] = script
+            del records[8:]
+        self.edit("skip-pass", change)
+        return [(call.kind, call.tool, call.text) for call in self.events("skip-pass", Call)]
+
+    def test_only_what_the_user_typed_is_a_prompt(self):
+        self.assertEqual(["$why does check A"], [prompt.text[:17] for prompt in self.events("skip-pass", Prompt)])
+
+    def test_command_that_has_not_ended_is_read_from_the_script(self):
+        self.assertEqual([("shell", "exec_command", 'echo "$A"\nls')], self.commands('text(await tools.exec_command({cmd:"echo \\"$A\\"\\nls", tty: true}))'))
+        self.assertEqual([("shell", "exec_command", "echo 'é'"), ("shell", "exec_command", "gh pr view 1")],
+                         self.commands("await tools.exec_command({cmd: 'echo \\'\\u00e9\\''}); await tools.exec_command({ workdir: 'x', cmd: `gh pr view 1` });"))
+
+    def test_command_that_the_script_puts_together_and_that_has_not_ended_stops_the_reader(self):
+        with self.assertRaises(ValueError):
+            self.commands("const cmd = 'gh pr view ' + n; await tools.exec_command({cmd})")
+
+    def test_other_tools_in_a_script_are_calls_of_their_own(self):
+        found = self.commands("await tools.web__run({open: 'https://github.com/x'}); await tools.mcp__github__pull_request_read({n: 1})")
+        self.assertEqual([("web", "web__run"), ("other", "mcp__github__pull_request_read")], [call[:2] for call in found])
+
+    def test_command_that_ends_after_later_calls_belongs_to_its_own_call(self):
+        def change(records):
+            records.insert(14, records.pop(9))
+        self.edit("skip-pass", change)
+        first = self.events("skip-pass", Call)[0]
+        self.assertEqual((8, 15), (first.line, first.result_line))
+        self.assertIn("forge.md", first.result)
+
+    def test_refused_start_is_not_a_helper(self):
+        def change(records):
+            records[14]["payload"]["output"] = "collab spawn failed: agent thread limit reached"
+            del records[13]
+        self.edit("helpers-pass", change)
+        self.assertEqual(["low"], [helper.effort for helper in self.events("helpers-pass", Helper)])
+        self.assertIn("spawn_agent", [call.tool for call in self.events("helpers-pass", Call)])
+
+    def test_helper_without_a_transcript_still_says_what_it_ran_on(self):
+        (self.folder / "helpers-pass/adversary_2.jsonl").unlink()
+        first, second = self.events("helpers-pass", Helper)
+        self.assertEqual(("gpt-6.2-sol", "low", []), tuple(second.session))
+        self.assertTrue(first.session.events)
+
+    def test_history_that_a_helper_was_started_with_is_not_its_own(self):
+        def change(records):
+            records[0]["payload"]["forked_from_id"] = "thread-0"
+            parent = [json.loads(line) for line in (self.folder / "skip-fail.jsonl").read_text().splitlines()]
+            records[1:1] = parent
+        self.edit("helpers-pass/adversary_1", change)
+        helper = self.events("helpers-pass", Helper)[0]
+        self.assertEqual(["git show 7e53943"], [event.text for event in helper.session.events if isinstance(event, Call)])
+        self.assertEqual("medium", helper.session.effort)
+
+    def test_line_of_an_unknown_type_makes_the_transcript_unreadable(self):
+        self.edit("skip-pass", lambda records: records.insert(9, {"type": "response_item", "payload": {"type": "new_call"}}))
+        with self.assertRaisesRegex(judge.Unreadable, "line 10 .* new_call"):
+            judge.judge("codex", scenario("skip-forge"), self.folder / "skip-pass.jsonl")
 
 
 class SimpleCommandsTest(unittest.TestCase):

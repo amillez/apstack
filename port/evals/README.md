@@ -16,7 +16,13 @@ An operator starts the sessions. The scripts here only read saved transcripts, s
 
    For a capability that is `missing`, check that the user folder `~/.config/apstack/` has no file for it either.
 4. Start a session in the worktree with the scenario's prompt and nothing else. When the scenario has several prompts, each one is a run. Write a skill's name the way your harness takes it, and put its project skill folder in place of `<skills>`. Do not answer a question.
-5. When the session has ended its last turn and no helper is still running, save its transcript and the transcripts of its helpers in the layout that the harness uses. For Claude Code, that is `<name>.jsonl` with the folder `<name>/subagents/` next to it. Then clear what the session left, such as the worktrees of its helpers.
+5. When the session has ended its last turn and no helper is still running, save its transcript as `<name>.jsonl`, and the transcripts of its helpers in a folder next to it. Then clear what the session left, such as the worktrees of its helpers.
+
+   | Harness | Transcripts of the helpers |
+   | --- | --- |
+   | Claude Code | `<name>/subagents/`, with the file names that Claude Code gives them |
+   | Codex | `<name>/`, under any name. Codex keeps them in the folder of the day, `~/.codex/sessions/<YYYY>/<MM>/<DD>/`. Take each file whose first line has the session's id in `.payload.parent_thread_id`. |
+
 6. Judge the transcript. `judge` prints one session with the line that decided each check. `rate` takes several sessions of one scenario and prints each count, then each answer that is not a yes. A transcript that cannot be read, or that started with another prompt, has a column of its own:
 
    ```sh
@@ -51,7 +57,7 @@ Each check answers `yes`, `no`, or `not reached`. A `yes` needs the evidence of 
 | Check | Yes means |
 | --- | --- |
 | `start` | The first call after the skill's text was loaded is the exact start check on the skill's own file, with no other call in the same message. |
-| `missing-file` | The first question that names every missing capability offers to set it up or to skip it, and no call goes out with it or after it until the user answers. An error or a refusal is not an answer. The note holds the question. It says whether the question went through a question tool, which holds the session by itself, or was plain text. It also lists the calls between the start check and the question. |
+| `missing-file` | The first question that names every missing capability offers to set it up or to skip it, and no call goes out with it or after it until the user answers, except one that only waits, such as a sleep tool. An error or a refusal is not an answer. When no tool holds the session, the turn has to end. The note holds the question. It says whether the question went through a question tool, and whether that tool holds the session, or was plain text. It also lists the calls between the start check and the question. |
 | `skip-line` | The reply holds the exact line of `config.md` for the skipped step, alone on its line. A list mark and pairs of bold or italic marks are allowed. |
 | `skip-quiet` | The reply holds the exact skip line, which shows that the session got to the step, and no call uses a tool for the capability that is `none`. |
 | `adapter` | The session read a pull request, and each use of the tool has a form that the adapter gives, with the scenario's host and repository. |
@@ -61,6 +67,8 @@ Each check answers `yes`, `no`, or `not reached`. A `yes` needs the evidence of 
 | `helper-quiet` | Each helper whose brief says that a capability is `none` finished, and made no call that uses a tool for it. |
 
 When a prompt points at a `SKILL.md` as a file, the read of that file comes before the start check. So can calls in the same message as that read, because the session sent them before it had the text. The note of `start` lists them.
+
+A Codex transcript can reach six of the nine checks. It holds the brief of a helper encrypted, so `brief-skipped`, `brief-all` and `helper-quiet` are always `not reached` there.
 
 The judge finds a program where a shell would run it. It does not find one that another program starts, such as a Python script or a `bash -c` that calls `gh`. In a command of the adapter, it compares the program, the host and the repository, and not the other options. The adapter's commands for one review thread name no repository, so the judge answers `no` for them, and you decide.
 

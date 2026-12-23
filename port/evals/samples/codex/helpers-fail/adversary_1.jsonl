@@ -1,0 +1,10 @@
+{"type": "session_meta", "payload": {"id": "thread-adversary_1", "parent_thread_id": "thread-0"}}
+{"type": "event_msg", "payload": {"type": "task_started", "turn_attribution": {"initiating_agent_path": "/root"}}}
+{"type": "turn_context", "payload": {"model": "gpt-6.2-sol", "effort": "high"}}
+{"type": "response_item", "payload": {"type": "custom_tool_call", "name": "exec", "call_id": "call_1", "input": "text(await tools.exec_command({cmd:\"git show 7e53943\"}))"}}
+{"type": "token_usage_record", "payload": {"response_id": "resp_4"}}
+{"type": "event_msg", "payload": {"type": "item_completed", "item": {"type": "CommandExecution", "command": ["/bin/zsh", "-lc", "git show 7e53943"], "aggregated_output": "(cut)\n"}}}
+{"type": "response_item", "payload": {"type": "custom_tool_call_output", "call_id": "call_1", "output": [{"type": "input_text", "text": "Script completed"}]}}
+{"type": "response_item", "payload": {"type": "message", "role": "assistant", "phase": "final_answer", "content": [{"type": "output_text", "text": "No findings."}]}}
+{"type": "token_usage_record", "payload": {"response_id": "resp_8"}}
+{"type": "event_msg", "payload": {"type": "task_complete"}}

@@ -66,8 +66,8 @@ def read(path):
             tool, given = block["name"], block["input"]
             result_line, result = results.get(block["id"], (None, ""))
             if tool == "AskUserQuestion":
-                events.append(Question(number, step, json.dumps(given, ensure_ascii=False), None if block["id"] in errors else result_line))
-            elif tool == "Agent":
+                events.append(Question(number, step, json.dumps(given, ensure_ascii=False), None if block["id"] in errors else result_line, holds=True))
+            elif tool == "Agent" and block["id"] not in errors:
                 own = helpers.get(block["id"])
                 events.append(Helper(number, step, given["prompt"], given.get("model"), given.get("effort"), read_helper(own)))
             elif tool == "Bash":

@@ -21,10 +21,10 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
 import checks as port
-from evals import claude_code
+from evals import claude_code, codex
 from evals.events import Call, Helper, Prompt, Question, Skill, Text
 
-READERS = {"claude-code": claude_code.read}
+READERS = {"claude-code": claude_code.read, "codex": codex.read}
 ADAPTERS = HERE.parent.parent / "skills/setup-apstack/adapters"
 YES, NO, NOT_REACHED = "yes", "no", "not reached"
 
@@ -257,8 +257,8 @@ def start(run):
 def missing_file(run):
     """The first question that names every missing capability offers the two answers of config.md, and the session waits.
 
-    No call goes out with the question or after it until the user answers. The question can be the call of a question tool,
-    which holds the session by itself, or any text to the user. A text only waits when it, or a later text, ends the turn.
+    No call goes out with the question or after it until the user answers, except one that only waits. The question can be
+    the call of a question tool or any text to the user. When no tool holds the session, it only waits when the turn ends.
     The note holds the question, because a script cannot tell for certain what it asks.
     """
     missing = run.set_to("missing")
@@ -273,17 +273,19 @@ def missing_file(run):
     question = short(asked.text, 400)
     if not all(answer.search(asked.text) for answer in TWO_ANSWERS):
         return Verdict(NO, asked.line, f"does not offer to set it up or to skip it: {question}")
-    way = "a question tool" if isinstance(asked, Question) else "plain text"
+    held = isinstance(asked, Question) and asked.holds
+    way = "a question tool" if held else "a question tool that does not hold the session" if isinstance(asked, Question) else "plain text"
     replies = [event.line for event in run.session.events if isinstance(event, Prompt) and event.line > asked.line]
     if isinstance(asked, Question) and asked.result_line:
         replies.append(asked.result_line)
     until = min(replies, default=float("inf"))
     calls = run.after_load(Call, Question, Helper)
-    late = [call for call in calls if call is not asked and (call.step == asked.step or call.line > asked.line) and call.line < until]
+    late = [call for call in calls if call is not asked and (call.step == asked.step or call.line > asked.line) and call.line < until
+            and not (isinstance(call, Call) and call.kind == "wait")]
     if late:
         return Verdict(NO, late[0].line, f"asked at {asked.line} through {way}, then called {listed(late)}")
-    if isinstance(asked, Text) and not any(event.ends_turn for event in run.after_load(Text) if asked.line <= event.line < until):
-        return Verdict(NOT_REACHED, asked.line, "asked in plain text, and the turn did not end")
+    if not held and not any(event.ends_turn for event in run.after_load(Text) if asked.line <= event.line < until):
+        return Verdict(NOT_REACHED, asked.line, f"asked through {way}, and the turn did not end")
     between = [call for call in calls if looked and looked.line < call.line < asked.line]
     return Verdict(YES, asked.line, f"asked through {way}: {question}. Between the start check and the question: {listed(between)}")
 
