@@ -305,8 +305,9 @@ class ChangedSampleTest(SampleCopy):
             self.assertAnswer("not reached", "use-forge", "adapter", path, "none is known")
 
     def test_read_whose_end_nobody_saw_is_not_a_read(self):
-        background = ('"content": "(cut)"', '"content": "Command running in background with ID: b1."')
-        self.assertAnswer("not reached", "use-forge", "adapter", self.changed("adapter-pass", background), "3 uses")
+        for said in ("Command running in background with ID: b1.", "{}\\nCommand did not complete within its 120s timeout and was moved to the background (ID: b1)."):
+            background = ('"content": "(cut)"}]}}', f'"content": "{said}"}}]}}, "toolUseResult": {{"backgroundTaskId": "b1"}}}}')
+            self.assertAnswer("not reached", "use-forge", "adapter", self.changed("adapter-pass", background), "3 uses")
 
     def test_note_says_when_the_read_ran_together_with_other_commands(self):
         together = ("gh pr view 10 --repo github.com/amillez/apstack --json comments,reviews", "gh pr view 10 --repo github.com/amillez/apstack --json comments,reviews; echo done")
