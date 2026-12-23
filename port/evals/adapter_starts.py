@@ -2,7 +2,8 @@
 
 A reader sees only the harness's own tool. This module adds a Helper after each Call whose command starts one. The operator
 saves the helper's own transcript under <name>/helpers/<harness>/, by the harness that the helper ran in, under any file name.
-Its first prompt is the brief, as the helper got it. Without that transcript the brief cannot be read.
+Its first prompt is the brief, as the helper got it. Without that transcript the brief cannot be read, and a call that
+failed started no helper.
 """
 import re
 from typing import NamedTuple, Optional
@@ -67,7 +68,7 @@ def with_started(session, folder, readers):
     helpers = {}
     for event, model, effort, own in owned:
         several = saved if own is None and "$" in f"{model}{effort}" else []
-        for ran in list(several) or [own]:
+        for ran in list(several) or ([own] if own or not event.failed else []):
             brief = next((prompt.text for prompt in ran.events if isinstance(prompt, Prompt)), None) if ran else None
             passed = (ran.model, ran.effort) if several else (model, effort)
             helpers.setdefault(id(event), []).append(Helper(event.line, event.step, brief, *passed, ran))

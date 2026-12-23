@@ -36,11 +36,13 @@ reads = [
 ]
 forms = [
   ["gh auth status"],
-  ["gh repo view --json nameWithOwner,url"],
+  ["gh repo view --json"],
   ["gh pr checks", "--repo <host>/<owner>/<repo>"],
   ["gh pr list", "--repo <host>/<owner>/<repo>"],
   ["gh api", "graphql", "--hostname <host>", "-f owner=<owner>", "-f repo=<repo>"],
   ["gh api", "--hostname <host>", "repos/<owner>/<repo>"],
 ]
-# What forge.md says not to use. -A is the same option.
-ruled_out = [["gh pr list", "--author"], ["gh pr list", "-A"]]
+# What forge.md says not to use.
+ruled_out = [["gh pr list", "--author"]]
+# The short names of these options.
+short_names = { "-R" = "--repo", "-A" = "--author" }

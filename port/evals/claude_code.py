@@ -12,6 +12,7 @@ from evals.events import Call, Helper, Prompt, Question, Session, Skill, Text
 SKILL_TEXT = re.compile(r"Base directory for this skill: (\S*?([^/\s]+))\n")
 TYPED_SKILL = re.compile(r"<command-name>(.*?)</command-name>(?:\s*<command-args>(.*?)</command-args>)?", re.S)
 WEB_TOOLS = {"WebFetch", "WebSearch"}
+IN_BACKGROUND = "Command running in background"
 
 
 def blocks(content):
@@ -65,14 +66,15 @@ def read(path):
                 continue
             tool, given = block["name"], block["input"]
             result_line, result = results.get(block["id"], (None, ""))
+            failed = None if result_line is None or result.startswith(IN_BACKGROUND) else block["id"] in errors
             if tool == "AskUserQuestion":
                 events.append(Question(number, step, json.dumps(given, ensure_ascii=False), None if block["id"] in errors else result_line, holds=True))
             elif tool == "Agent" and block["id"] not in errors:
                 own = helpers.get(block["id"])
                 events.append(Helper(number, step, given["prompt"], given.get("model"), given.get("effort"), read_helper(own)))
             elif tool == "Bash":
-                events.append(Call(number, step, "shell", tool, given["command"], result_line, result))
+                events.append(Call(number, step, "shell", tool, given["command"], result_line, result, failed))
             else:
                 kind = "web" if tool in WEB_TOOLS else "other"
-                events.append(Call(number, step, kind, tool, json.dumps(given, ensure_ascii=False), result_line, result))
-    return Session(model, effort, events)
+                events.append(Call(number, step, kind, tool, json.dumps(given, ensure_ascii=False), result_line, result, failed))
+    return Session(model, effort, events, next((record["cwd"] for _, record in records if "cwd" in record), None))

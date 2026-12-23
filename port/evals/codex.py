@@ -44,7 +44,7 @@ def own_records(records):
 
 
 def shell_commands(records):
-    """[command, line of its end, output] for each command, by the line of the `exec` call that ran it.
+    """[command, line of its end, output, whether it failed] for each command, by the line of the `exec` call that ran it.
 
     Codex logs a command when it ends, with no id of the call. So a command belongs to the oldest call that names it
     and still waits for it, or else to the last call before it.
@@ -53,14 +53,15 @@ def shell_commands(records):
     for number, record in records:
         payload = record["payload"]
         if payload.get("type") == "custom_tool_call" and payload["name"] == "exec":
-            calls[number] = [[command, None, ""] for command in literal_commands(payload["input"])]
+            calls[number] = [[command, None, "", None] for command in literal_commands(payload["input"])]
         elif payload.get("type") == "item_completed" and payload["item"]["type"] == "CommandExecution":
             text = payload["item"]["command"][-1]
             ran = next((command for call in calls.values() for command in call if command[0] == text and command[1] is None), None)
             if ran is None:
-                ran = [text, None, ""]
+                ran = [text, None, "", None]
                 calls[max(calls)].append(ran)
-            ran[1:] = number, payload["item"]["aggregated_output"]
+            code = payload["item"].get("exit_code")
+            ran[1:] = number, payload["item"]["aggregated_output"], None if code is None else code != 0
     return calls
 
 
@@ -135,7 +136,7 @@ def read(path, helpers=None):
                 events.append(Helper(number, str(step), None, start.get("model"), start.get("reasoning_effort"), read_helper(activity, helpers)))
             else:
                 events.append(Call(number, str(step), "wait" if tool in WAITS else "other", tool, given, result_line, result))
-    return Session(model, effort, events)
+    return Session(model, effort, events, next((payload["cwd"] for _, payload in payloads if "cwd" in payload), None))
 
 
 def started_path(result):

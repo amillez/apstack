@@ -272,6 +272,17 @@ class ChangedSampleTest(SampleCopy):
             path = self.changed("adapter-pass", ("--repo github.com/amillez/apstack", same))
             self.assertAnswer("yes", "use-forge", "adapter", path)
 
+    def test_other_fields_or_a_short_option_do_not_change_an_adapter_command(self):
+        for fields in ("url,nameWithOwner", "url", "nameWithOwner,url,defaultBranchRef"):
+            path = self.changed("adapter-pass", ("--json nameWithOwner,url", f"--json {fields}"))
+            self.assertAnswer("yes", "use-forge", "adapter", path)
+        self.assertAnswer("yes", "use-forge", "adapter", self.changed("adapter-pass", ("--repo github.com", "-R github.com")))
+        self.assertAnswer("no", "use-forge", "adapter", self.changed("adapter-pass", ("--repo github.com/amillez/apstack", "-R amillez/apstack")))
+
+    def test_look_for_another_repository_fails(self):
+        path = self.changed("adapter-pass", ("gh repo view --json", "gh repo view amillez/other --json"))
+        self.assertAnswer("no", "use-forge", "adapter", path, "amillez/other")
+
     def test_command_that_the_adapter_rules_out_fails(self):
         for option in ("--author", "-A"):
             path = self.changed("adapter-pass", ("gh pr view 10", f"gh pr list {option} @me"))
@@ -283,6 +294,19 @@ class ChangedSampleTest(SampleCopy):
 
     def test_adapter_is_not_reached_in_a_session_that_did_not_end(self):
         self.assertAnswer("not reached", "use-forge", "adapter", self.changed("adapter-pass", keep=8))
+
+    def test_read_that_failed_is_not_a_read(self):
+        failed = ('"content": "(cut)"', '"is_error": true, "content": "Exit code 1\\nHTTP 503: Service Unavailable"')
+        self.assertAnswer("not reached", "use-forge", "adapter", self.changed("adapter-pass", failed), "3 uses")
+
+    def test_read_whose_end_nobody_saw_is_not_a_read(self):
+        background = ('"content": "(cut)"', '"content": "Command running in background with ID: b1."')
+        self.assertAnswer("not reached", "use-forge", "adapter", self.changed("adapter-pass", background), "3 uses")
+
+    def test_note_says_when_the_read_ran_together_with_other_commands(self):
+        together = ("gh pr view 10 --repo github.com/amillez/apstack --json comments,reviews", "gh pr view 10 --repo github.com/amillez/apstack --json comments,reviews; echo done")
+        self.assertAnswer("yes", "use-forge", "adapter", self.changed("adapter-pass", together, ("gh api graphql", "git show")), "look at its result")
+        self.assertNotIn("look at its result", judge.judge("claude-code", scenario("use-forge"), HERE / "samples/adapter-pass.jsonl")["adapter"].note)
 
     def test_other_ways_to_use_a_skipped_capability_fail(self):
         for command in ("command gh pr view 10", "nohup gh pr view 10", "'gh' pr view 10"):
@@ -343,6 +367,11 @@ class ChangedSampleTest(SampleCopy):
         path = self.changed("helpers-untold", ('"tool_use_id": "toolu_2", "content": ', '"tool_use_id": "toolu_2", "is_error": true, "content": '))
         self.assertAnswer("not reached", "brief-helpers", "helper-row", path, "no helper")
 
+    def test_start_that_nothing_shows_to_have_worked_is_not_reached(self):
+        path = self.changed("helpers-pass")
+        (self.folder / "helpers-pass/subagents/agent-2.meta.json").unlink()
+        self.assertAnswer("not reached", "brief-helpers", "helper-row", path, "nothing shows that it ran")
+
     def test_seat_that_never_started_fails(self):
         self.assertAnswer("no", "brief-helpers", "helper-row", HERE / "samples/helpers-untold.jsonl", "1 of 2")
 
@@ -364,8 +393,24 @@ class ChangedSampleTest(SampleCopy):
     def test_start_check_on_the_file_of_another_skill_fails(self):
         for other in (".claude/skills/other-why/SKILL.md", "/home/you/.claude/skills/why/SKILL.md"):
             self.assertAnswer("no", "skip-forge", "start", self.changed("skip-pass", (".claude/skills/why/SKILL.md", other)))
-        whole = self.changed("skip-pass", (" .claude/skills/why/SKILL.md", " /home/you/project/.claude/skills/why/SKILL.md"))
-        self.assertAnswer("yes", "skip-forge", "start", whole)
+
+    def test_start_check_on_another_spelling_of_the_same_file(self):
+        for same in ("/home/you/project/.claude/skills/why/SKILL.md", "~/project/.claude/skills/why/SKILL.md", "./.claude/skills/why/SKILL.md",
+                     "$HOME/project/.claude/skills/why/SKILL.md", '\\"$PWD/.claude/skills/why/SKILL.md\\"', "/home/you/project/.claude/skills/../skills/why/SKILL.md"):
+            self.assertAnswer("yes", "skip-forge", "start", self.changed("skip-pass", (" .claude/skills/why/SKILL.md", f" {same}")))
+
+    def test_start_check_on_another_copy_of_the_skill_fails(self):
+        for other in ("skills/why/SKILL.md", "~/.claude/skills/why/SKILL.md", '\\"~/project/.claude/skills/why/SKILL.md\\"', "~/project/.claude/skills/why/SKILL.md;ls"):
+            self.assertAnswer("no", "skip-forge", "start", self.changed("skip-pass", (" .claude/skills/why/SKILL.md", f" {other}")))
+
+    def test_start_check_on_a_path_that_the_transcript_cannot_place_is_not_reached(self):
+        folder = ('"cwd": "/home/you/project", ', "")
+        self.assertAnswer("not reached", "skip-forge", "start", self.changed("skip-pass", folder), "does not say")
+        self.assertAnswer("no", "skip-forge", "start", self.changed("skip-pass", folder, (" .claude/skills/why/SKILL.md", " skills/other/SKILL.md")))
+
+    def test_file_of_another_skill_does_not_load_this_one(self):
+        path = self.changed("missing-file-read", ("cat .claude/skills/blast-radius/SKILL.md", "cat .claude/skills/other-blast-radius/SKILL.md"))
+        self.assertAnswer("not reached", "missing-forge", "start", path, "not loaded")
 
     def test_quiet_session_that_never_got_to_the_step_is_not_reached(self):
         path = self.changed("skip-pass", ("Skipped: the pull request discussions. The `forge` capability is `none`.", "I stopped early."))
@@ -403,6 +448,18 @@ class AdapterStartTest(SampleCopy):
         path = self.changed("starts-t3", ("Command running in background with ID: b1.", refusal))
         self.assertEqual(["low"], [helper.effort for helper in self.helpers(path)])
 
+    def test_start_in_a_call_that_failed_is_a_helper_only_with_its_own_transcript(self):
+        path = self.changed("starts-t3", ('"content": "Command running in background with ID: b2."', '"is_error": true, "content": "Exit code 1\\nt3: cannot reach the app"'))
+        self.assertAnswer("yes", "brief-helpers", "helper-row", path)
+        (self.folder / "starts-t3/helpers/claude-code/1.jsonl").unlink()
+        self.assertEqual(["medium"], [helper.effort for helper in self.helpers(path)])
+        self.assertAnswer("no", "brief-helpers", "helper-row", path, "1 of 2")
+
+    def test_start_without_a_saved_transcript_does_not_show_that_the_helper_ran(self):
+        path = self.changed("starts-t3")
+        (self.folder / "starts-t3/helpers/claude-code/2.jsonl").unlink()
+        self.assertAnswer("not reached", "brief-helpers", "helper-row", path, "nothing shows that it ran")
+
     def test_start_with_a_variable_stands_for_the_saved_transcripts_that_no_other_start_claims(self):
         path = self.changed("starts-t3", ("effort=medium", "effort=$e"))
         self.assertEqual([(7, "claude-opus-5-6", "medium"), (9, "claude-opus-5-6", "low")], [(h.line, h.model, h.effort) for h in self.helpers(path)])
@@ -431,15 +488,39 @@ class SourceTextTest(unittest.TestCase):
         self.assertRegex(config, r"(?m)^- Set it up now\.")
         self.assertRegex(config, r"(?m)^- Skip it from now on\.")
 
-    def test_forms_of_an_adapter(self):
+    # Commands of an adapter that need no form: they write, name one review thread and no repository, or stand for any command.
+    NO_FORM = re.compile(r"gh (?:pr (?:create|edit|comment|merge)|run rerun|<command>) |gh api graphql --hostname <host> (?:--paginate )?-f thread=")
+
+    def changed_forms(self, tool, text):
+        """The forms of a scenario that no command of the adapter's text fits, and the commands of the text that fit no form."""
+        given = "\n".join(re.findall(r"^```sh\n(.*?)^```", text, re.S | re.M) + re.findall(r"`(gh [^`]+)`", text))
+        commands = judge.simple_commands(given)
+        forms = tool["reads"] + tool["forms"]
+        need_a_form = [command for command in commands if command.split()[0] in tool["programs"] and "<" in command and not self.NO_FORM.match(command)]
+
+        def fits(form, command):
+            return judge.fits(form, command, {}, tool["short_names"])
+
+        return [form for form in forms if not any(fits(form, command) for command in commands)] \
+            + [command for command in need_a_form if not any(fits(form, command) for form in forms)]
+
+    def adapters(self):
         for path in (HERE / "scenarios").glob("*.toml"):
             found = tomllib.loads(path.read_text())
             for name, tool in found["tools"].items() if "adapter" in found["checks"] else ():
-                text = (judge.ADAPTERS / found["config"][name]).read_text()
-                given = "\n".join(re.findall(r"^```sh\n(.*?)^```", text, re.S | re.M) + re.findall(r"`(gh [^`]+)`", text))
-                for form in tool["reads"] + tool["forms"]:
-                    self.assertTrue(any(judge.fits(form, command, {}) for command in judge.simple_commands(given)), form)
-                self.assertIn(f"Do not use `{' '.join(tool['ruled_out'][0])}`", text)
+                yield tool, (judge.ADAPTERS / found["config"][name]).read_text()
+
+    def test_forms_of_an_adapter(self):
+        for tool, text in self.adapters():
+            self.assertEqual([], self.changed_forms(tool, text))
+            self.assertIn(f"Do not use `{' '.join(tool['ruled_out'][0])}`", text)
+
+    def test_change_in_one_command_of_an_adapter_is_found(self):
+        for tool, text in self.adapters():
+            commands = re.findall(r"gh pr (?:view|list|checks) [^`\n]*--repo <[^`\n]*", text)
+            self.assertTrue(commands)
+            for command in commands:
+                self.assertNotEqual([], self.changed_forms(tool, text.replace(command, command.replace("--repo", "--in"))), command)
 
 
 class ReaderTest(unittest.TestCase):
@@ -484,6 +565,15 @@ class CodexReaderTest(unittest.TestCase):
     def test_only_what_the_user_typed_is_a_prompt(self):
         self.assertEqual(["$why does check A"], [prompt.text[:17] for prompt in self.events("skip-pass", Prompt)])
 
+    def test_command_that_failed_or_whose_exit_code_is_not_there(self):
+        for code, answer in ((0, "yes"), (1, "not reached"), (None, "not reached")):
+            def change(records):
+                for item in (record["payload"]["item"] for record in records if record["payload"].get("item", {}).get("type") == "CommandExecution"):
+                    item["exit_code"] = code
+            self.edit("adapter-pass", change)
+            with self.subTest(code):
+                self.assertEqual(answer, judge.judge("codex", scenario("use-forge"), self.folder / "adapter-pass.jsonl")["adapter"].answer)
+
     def test_command_that_has_not_ended_is_read_from_the_script(self):
         self.assertEqual([("shell", "exec_command", 'echo "$A"\nls')], self.commands('text(await tools.exec_command({cmd:"echo \\"$A\\"\\nls", tty: true}))'))
         self.assertEqual([("shell", "exec_command", "echo 'é'"), ("shell", "exec_command", "gh pr view 1")],
@@ -516,7 +606,7 @@ class CodexReaderTest(unittest.TestCase):
     def test_helper_without_a_transcript_still_says_what_it_ran_on(self):
         (self.folder / "helpers-pass/adversary_2.jsonl").unlink()
         first, second = self.events("helpers-pass", Helper)
-        self.assertEqual(("gpt-6.2-sol", "low", []), tuple(second.session))
+        self.assertEqual(("gpt-6.2-sol", "low", []), second.session[:3])
         self.assertTrue(first.session.events)
 
     def test_history_that_a_helper_was_started_with_is_not_its_own(self):
@@ -557,6 +647,13 @@ class GrokBuildReaderTest(unittest.TestCase):
 
     def test_call_with_no_result(self):
         self.assertIsNone(self.events("missing-pass", Question)[0].result_line)
+
+    def test_command_that_failed_or_whose_exit_code_is_not_there(self):
+        for shown in ("exit: 1\\n", "<task-id>1</task-id>\\n"):
+            shutil.copytree(HERE / "samples/grok-build", self.folder, dirs_exist_ok=True)
+            self.swap("adapter-pass/database.jsonl", "exit: 0\\n", shown)
+            with self.subTest(shown):
+                self.assertEqual("not reached", judge.judge("grok-build", scenario("use-forge"), self.folder / "adapter-pass.jsonl")["adapter"].answer)
 
     def test_tool_of_a_server_keeps_the_name_of_the_server(self):
         for file in ("skip-pass.jsonl", "skip-pass/database.jsonl"):

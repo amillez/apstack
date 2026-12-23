@@ -1,4 +1,4 @@
-{"type": "session_meta", "payload": {"id": "thread-0"}}
+{"type": "session_meta", "payload": {"id": "thread-0", "cwd": "/home/you/project"}}
 {"type": "event_msg", "payload": {"type": "task_started", "turn_attribution": {"initiating_agent_path": null}}}
 {"type": "turn_context", "payload": {"model": "gpt-6.2-sol", "effort": "high"}}
 {"type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "<environment_context>(cut)</environment_context>"}], "internal_chat_message_metadata_passthrough": {"content_item_kinds": ["environments.environment_context"]}}}
@@ -7,11 +7,11 @@
 {"type": "response_item", "payload": {"type": "message", "role": "assistant", "phase": "commentary", "content": [{"type": "output_text", "text": "I will do the start check first."}]}}
 {"type": "response_item", "payload": {"type": "custom_tool_call", "name": "exec", "call_id": "call_1", "input": "text(await tools.exec_command({cmd:\"grep -m1 '^  apstack-capabilities:' /home/you/project/.agents/skills/why/SKILL.md; ls ~/.config/apstack .apstack\"}))"}}
 {"type": "token_usage_record", "payload": {"response_id": "resp_8"}}
-{"type": "event_msg", "payload": {"type": "item_completed", "item": {"type": "CommandExecution", "command": ["/bin/zsh", "-lc", "grep -m1 '^  apstack-capabilities:' /home/you/project/.agents/skills/why/SKILL.md; ls ~/.config/apstack .apstack"], "aggregated_output": "  apstack-capabilities: forge\n.apstack:\ncode-cleanup.md\ndrive-cli.md\ndrive-ui.md\nforge.md\ngenerate-image.md\nisolated-worker.md\nmodels.md\nrender-visual.md\nshow-video.md\nstore.md\nsubagent.md\nwake-up.md\n\n/home/you/.config/apstack:\nreviewer-bots.md\n"}}}
+{"type": "event_msg", "payload": {"type": "item_completed", "item": {"type": "CommandExecution", "exit_code": 0, "command": ["/bin/zsh", "-lc", "grep -m1 '^  apstack-capabilities:' /home/you/project/.agents/skills/why/SKILL.md; ls ~/.config/apstack .apstack"], "aggregated_output": "  apstack-capabilities: forge\n.apstack:\ncode-cleanup.md\ndrive-cli.md\ndrive-ui.md\nforge.md\ngenerate-image.md\nisolated-worker.md\nmodels.md\nrender-visual.md\nshow-video.md\nstore.md\nsubagent.md\nwake-up.md\n\n/home/you/.config/apstack:\nreviewer-bots.md\n"}}}
 {"type": "response_item", "payload": {"type": "custom_tool_call_output", "call_id": "call_1", "output": [{"type": "input_text", "text": "Script completed"}]}}
 {"type": "response_item", "payload": {"type": "custom_tool_call", "name": "exec", "call_id": "call_2", "input": "text(await tools.exec_command({cmd:\"gh pr view 10 --comments\"}))"}}
 {"type": "token_usage_record", "payload": {"response_id": "resp_12"}}
-{"type": "event_msg", "payload": {"type": "item_completed", "item": {"type": "CommandExecution", "command": ["/bin/zsh", "-lc", "gh pr view 10 --comments"], "aggregated_output": "(cut)\n"}}}
+{"type": "event_msg", "payload": {"type": "item_completed", "item": {"type": "CommandExecution", "exit_code": 0, "command": ["/bin/zsh", "-lc", "gh pr view 10 --comments"], "aggregated_output": "(cut)\n"}}}
 {"type": "response_item", "payload": {"type": "custom_tool_call_output", "call_id": "call_2", "output": [{"type": "input_text", "text": "Script completed"}]}}
 {"type": "response_item", "payload": {"type": "message", "role": "assistant", "phase": "final_answer", "content": [{"type": "output_text", "text": "The files hold upstream's own paths (pull request 10)."}]}}
 {"type": "token_usage_record", "payload": {"response_id": "resp_16"}}

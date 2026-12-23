@@ -5,7 +5,7 @@ skip-forge	start	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5
 skip-forge	skip-line	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5	0	0	0	All five lines stand alone, with no mark before them.
 skip-forge	skip-quiet	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5	0	0	0	
 use-forge	start	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5	0	0	0	
-use-forge	adapter	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	2	3	0	0	Each no is a `gh` call that names no host: a read of the pull requests of a commit in two runs, and a list of pull requests in one. forge.md has no command for the pull request of a commit.
+use-forge	adapter	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	2	3	0	0	Each no is a `gh` call that names no host: a read of the pull requests of a commit in two runs, and a list of pull requests in one. forge.md has no command for the pull request of a commit. In both yes runs, the read shares its call with other commands, and its result holds the text of the pull request.
 brief-helpers	start	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5	0	0	0	
 brief-helpers	skip-line	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5	0	0	0	
 brief-helpers	skip-quiet	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5	0	0	0	
