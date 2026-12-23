@@ -2,7 +2,7 @@
 
 Start each agent as one run of the `grok` command on this machine. Use this adapter in a chat of another harness. In a chat of Grok Build itself, use `adapters/harness/subagent.md` with the Grok Build facts sheet. Commands are from Grok Build 2.0.25. If yours is different, read `grok --help` first.
 
-**Works when** `grok --version` prints a version that starts with `2.`, and then `grok whoami` does not print `Not logged in`. Run them in that order. Version 1 has no `whoami` and no `cloud` command, so it takes the words as a prompt and starts an agent.
+**Works when** `grok --version` prints a line that starts with `grok 2.`, and then `grok whoami` does not print `Not logged in`. Run them in that order. Version 1 has no `whoami` and no `cloud` command, so it takes the words as a prompt and starts an agent.
 
 ## Choose the model
 
@@ -18,7 +18,7 @@ grok models
 
 ## Start an agent
 
-Write the brief to a file, and make an id for the run with `uuidgen`. The id is how you follow, resume, and check the agent.
+Write the brief to a file, and make an id for the run with `uuidgen | tr A-Z a-z`. `grok export` does not find an id in capitals. The id is how you follow, resume, and check the agent.
 
 ```sh
 grok --prompt-file <brief.md> --session-id <uuid> --cwd <folder> -m <model> --reasoning-effort <level> --always-approve --output-format json > <result.json> 2> <errors.txt>
@@ -38,18 +38,18 @@ The command ends when the agent ends. When you have other work to do, run it as 
 ```sh
 jq -r '.text' <result.json>
 jq '.modelUsage' <result.json>
-jq -r '.reasoning_effort' ~/.grok/sessions/*/<uuid>/summary.json
+sqlite3 "file:$HOME/.grok/agent-host/sessions/<uuid>/session.sqlite?mode=ro" "select value from ItemTable where key='agentHost:turnModel'"
 ```
 
 - `.text` is the report. Ask for a file when it is long, and read the diff yourself before you trust the report.
-- `.modelUsage` names the models that ran. When the row's model is not there, treat it as rejected. The last command prints the effort. When it is another one, say so in your reply.
-- Exit code 1 means an error. The result file then holds `"type":"error"` with the reason in `.message`, and `.text` is missing or unfinished. The run also exits 1 when work that the agent left in the background is still going ten minutes after its last turn.
+- `.modelUsage` names the models that ran. When the row's model is not there, treat it as rejected. The last command prints the effort in `reasoning_effort`. When it is another one, say so in your reply.
+- Exit code 1 means an error. The result file then holds `"type":"error"` with the reason in `.message`, and `.text` is missing or unfinished. When the message says that the user's plan does not include the model, treat the model as rejected. `grok models` lists such models too. The run also exits 1 when work that the agent left in the background is still going ten minutes after its last turn.
 
 ## Check on, message, stop, and resume
 
 - **Check on.** `grok export <uuid>` prints the conversation so far.
 - **Message.** No command reaches a running agent. Stop it and resume it with the new text, or wait for its end.
-- **Stop.** Stop the background command, or send its process a `SIGTERM`. It exits 143. Files it changed stay changed, so look at them.
+- **Stop.** Stop the background command, or send its process a `SIGTERM`. It exits 143 and leaves the result file empty. Files it changed stay changed, so look at them.
 - **Resume.** An agent that has ended goes on with its history. Use the first command with `--resume <uuid>` in place of `--session-id <uuid>`, and put the new text in the prompt file. This also works in a later chat.
 
 Nothing has to be cleaned up. `grok sessions delete <uuid>` deletes the conversation for good, and then it cannot be resumed.

@@ -2,7 +2,7 @@
 
 Start the worker as a Grok Build cloud agent with the `grok` command. When the cloud cannot be used, run it in a local git worktree. Use this adapter in a chat of any harness. In a chat of Grok Build itself, `adapters/harness/isolated-worker.md` is the local way. Commands are from Grok Build 2.0.25. If yours is different, read `grok cloud send --help` first.
 
-**Works when** `grok --version` prints a version that starts with `2.`, and then `grok cloud list --format text` succeeds in the repository. Run them in that order. Version 1 has no `cloud` command, so it takes the words as a prompt and starts an agent. The repository needs an `origin` remote, and the user's Grok Build account needs access to it and a plan with cloud agents. When only the cloud part fails, use the local worktree below.
+**Works when** `grok --version` prints a line that starts with `grok 2.`, and then `grok cloud list --format text` succeeds in the repository. Run them in that order. Version 1 has no `cloud` command, so it takes the words as a prompt and starts an agent. The repository needs an `origin` remote, and the user's Grok Build account needs access to it and a plan with cloud agents. When only the cloud part fails, use the local worktree below.
 
 ## Where the worker runs
 
@@ -39,7 +39,7 @@ The worker starts from the branch that is checked out where you run the command.
    cd <worktree-root>/<name> && grok cloud send --push --model <model> --format json -m "$(cat <brief.md>)"
    ```
 
-Keep the id and the link it prints. If the command says that the start failed but that the agent may exist, run `grok cloud list --format text` before you try again.
+Keep what it prints. `bcId` is the id, `url` is the link, and `branch` is the branch that the worker starts on. That is the temporary branch when the folder had changes. If the command says that the start failed but that the agent may exist, run `grok cloud list --format text` before you try again.
 
 To start several workers, run the command once for each, from a worktree of its own. A worker can start subagents of its own.
 
@@ -51,7 +51,7 @@ grok cloud transcript <id> --stdout
 ```
 
 - Nothing tells this chat when the worker ends. Run `grok cloud get` again every few minutes until the worker is no longer running.
-- `grok cloud get` prints the status, the branch, and the link of a pull request. The transcript is one JSON object per line, and its last message is the report. Check there which model ran. For a read-only worker, check that it pushed nothing.
+- `grok cloud get` prints the status, the model, and the link of a pull request. It can leave the branch and the changes empty although the worker pushed. The transcript is one JSON object per line, and its last message is the report. For a read-only worker, check that it pushed nothing.
 - Check the branch itself before you trust the report. Run `git fetch` first.
 
 ## Check on, message, stop, and resume

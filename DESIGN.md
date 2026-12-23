@@ -97,7 +97,7 @@ The Grok Build adapters, `skills/setup-apstack/adapters/grok-build/`, and the Gr
 - A chat in Grok Build starts subagents with its own tool, through the harness adapters and the sheet. The Grok Build adapters are for a chat in another harness, which starts a Grok Build agent with the `grok` command. A cloud worker is the exception. A chat in Grok Build starts it through `grok-build/isolated-worker.md` too.
 - `isolated-worker.md` gives the cloud first, as upstream does, and a local git worktree for the case where the cloud cannot be used. It starts a cloud worker from a new worktree, because `grok cloud send` uploads the uncommitted and untracked files of the folder it runs in.
 - A read-only agent runs with `--sandbox read-only` and keeps its shell, so it can still read git history and run checks.
-- The suggested role table of the sheet has `session` in every row, because a Grok Build subagent takes no effort. It has no row for `arena cross-judge pool` or `escalation`.
+- The suggested role table of the sheet uses `grok-4.7` for the main rows and `session` for the seats of another model family or vendor. Grok Build can run models from other vendors, but its list does not say which ones the user's plan includes, so setup asks the user.
 
 Setup can also wrap one of the user's own skills as an adapter. It reads the skill and checks it against the capability's contract. Then it writes an adapter that says what to pass, what comes back, and any gaps.
 
