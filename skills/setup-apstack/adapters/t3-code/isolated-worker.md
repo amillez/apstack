@@ -1,0 +1,87 @@
+# Isolated worker through T3 Code
+
+Start the worker as a T3 Code thread in a new git worktree that T3 Code creates on this machine. A thread is a full agent session, so it can run another vendor's model. Commands are from T3 Code 0.1.17. If yours is different, read `t3 thread <command> --help` first.
+
+**Works when** `t3 thread list` succeeds in the project's folder, on the machine that runs the T3 Code server, and the project is a git repository. T3 Code does not have to have started this chat. When it answers that no T3 Code project matches, ask the user before you run `t3 project add <absolute-path>`.
+
+## Where the worker runs
+
+- It runs on this machine, only while the machine is awake and the T3 Code server runs. No command starts a worker on another machine, so this is already the local git worktree.
+- It has the user's credentials, tools, and network. It can read any file here by its absolute path, such as a rules file or the `store`, so give those paths in the brief.
+- Its worktree holds only tracked files. Installed packages and ignored files, such as `.env`, are missing unless a setup action of the project in T3 Code adds them. The agent can start before that action ends.
+- It shares ports, databases, simulators, and the repository's branches with every other checkout.
+
+## Choose the provider and the model
+
+- `--provider` takes the id of a provider that is set up in T3 Code. The usual ids are `claudeAgent` for Anthropic models and `codex` for OpenAI models. The user sees the others in the app, in Settings → Providers. T3 Code refuses a provider that is unknown or turned off.
+- Pass the row's model as `--model`. `--provider` and `--model` go together.
+- Pass the row's effort as `--option effort=<level>` for Claude, and as `--option reasoningEffort=<level>` for Codex. When the row has no effort, as in a `session` row, leave the option out, unless the skill you are running sets one.
+- For `session`, pass the id of the model you run on, and the provider that runs it. Without both flags, the thread runs on the project's default model, which can be a different one.
+- No command lists the providers, the models, or their effort levels. When you need the list, ask the user. If T3 Code started this chat, which `echo "$T3CODE_THREAD_ID"` shows by printing a value, your `orchestrator_capabilities` tool lists them.
+- T3 Code refuses a model that the provider does not list, and starts no thread. The model is then rejected. Do not pick another one here. Follow the fallback rule of the skill you are running. If it has none, report the rejected model and stop. A worker that runs on `session` after a rejection never counts as the judge from another vendor.
+- T3 Code also refuses an effort that the model lacks. The message names the levels that it has.
+- When the row's `fast` is `yes`, add `--option fastMode=true` for Claude, or `--option serviceTier=priority` for Codex. A model that lacks the option refuses it, starts no thread, and names the options that it has. Then start without it, and say so once in your reply.
+
+## Start a worker
+
+1. Choose the start commit, and get its id with `git rev-parse <branch-or-commit>`. If it is on a remote, run `git fetch` first. Nothing has to be pushed. Pass the id and not the branch's name, because T3 Code starts a branch that is also on the remote from the remote's copy, without your unpushed commits. Uncommitted changes never come along.
+2. Write the brief to a file. It stands alone. Tell a worker that may write to commit, to push its branch if the repository has a remote, and to report the branch, the last commit, and what it ran. Tell a read-only worker to change no files, branches, or remotes.
+3. Start it, with the brief on stdin and `-` as the message. `--branch` names the new branch, which must not exist yet.
+
+   ```sh
+   t3 thread start <project-folder> - --title '<title>' --worktree <commit-id> --branch <new-branch> --provider <provider> --model <id> --option effort=<level> --wait < <brief.md>
+   ```
+
+It prints `Thread <id>` at once, and the worker's last message when the worker ends. Keep the id, because every later command takes it. `t3 thread show <id>` prints the branch and the worktree's path.
+
+T3 Code has no read-only flag, so a read-only worker keeps all its tools. When it ends, check that `git -C <worktree> status --short` prints nothing and that `git -C <worktree> rev-parse HEAD` is still the start commit.
+
+T3 Code sets no limit on workers at once. Start up to about four, each with its own command in the background, then more as those return.
+
+`t3 thread configure <id>`, with no other flag, prints the model and the effort that the thread is set to. No command prints the model that a run used.
+
+## Get the result
+
+With `--wait`, the command ends when the worker ends. Run it in the background of your shell tool when you have other work to do, and in the foreground when your next step needs the result. Its exit code says what happened:
+
+- `0`: the worker finished. Its last message is the report.
+- `1`: the run failed or was stopped, or T3 Code refused the start. The error output says which.
+- `2`: the worker waits for an answer. See the next section.
+
+If the command is cut off, the worker goes on. Do not start it again. Read its state with `t3 thread show <id>`.
+
+Check the branch itself before you trust the report.
+
+## Check on, message, stop, and resume
+
+```sh
+t3 thread list
+t3 thread show <id> --messages 3
+t3 thread send <id> - --wait < <message.md>
+```
+
+- `show` prints the state, the branch, the worktree's path, and the latest messages.
+- `send` reaches a busy worker as its next turn. It interrupts nothing.
+- When the worker waits on a question, `send` answers it. When the worker waits for a permission, or on several questions, only the user can answer, in the app.
+- `send` to a worker that has ended resumes it in the same worktree, with its conversation.
+- No command stops a worker. Ask the user to press Stop on the thread in the app. If T3 Code started this chat, your `t3_thread_interrupt` tool stops it.
+
+A worker can start agents of its own. It has the subagents of its harness, and the `delegate_task` tool of T3 Code.
+
+When the machine dies, the worker's unpushed commits and changed files are on that machine only. Tell the worker to push early.
+
+## Clean up
+
+The worktree and the branch stay until somebody removes them.
+
+1. Check that the work is safe. `git -C <worktree> status --short` prints nothing, and the commits are pushed or merged.
+2. Stop the servers and other processes that the worker started.
+3. Remove the worktree. Git refuses when it holds changes. Look at them before you use `--force`.
+
+   ```sh
+   git worktree remove <worktree>
+   ```
+
+4. Delete the branch only when it is merged, with `git branch -d <new-branch>`.
+
+The thread stays in the user's list. No command archives or deletes one.

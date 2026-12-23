@@ -283,9 +283,6 @@ class CheckATest(CheckTest):
         path = "skills/setup-apstack/adapters/forge.md"
         self.repo.declare((path, "adapter"))
         self.repo.mark(path, "added", "forge")
-        self.repo.write(path, "Read the exit code before you use the output.\n"
-                              "Say which commands ran, what you checked, and which check did not run.\n")
-        self.assertPasses("a")
         for line in ["Status: unproven.", "Not run yet: merge.", "Ran a real task in one session.",
                      "The path was seen here.", "This was not tested.", "Checked on 2026-12-21 with version 2.",
                      "**Did not run.** Merge and a rerun.", "Nobody has checked this adapter from any other chat.",
@@ -295,10 +292,63 @@ class CheckATest(CheckTest):
                      "**Ran with other input.** A broken diagram.", "They ran by hand, from a copy of this file.",
                      "**Ran against a fake GitHub server only.**", "No server was available, so nothing here ran against one.",
                      "Their options were matched against the help output.", "These were matched against their help output:",
-                     "Source: docs (`skills`).", "It does not load, as far as the docs say."]:
+                     "Source: docs (`skills`).", "It does not load, as far as the docs say.",
+                     "If a merge queue is on, this was not tested.", "If you can, use `--json`. The path was seen here.",
+                     "Report the state as unknown, because the merge was not tested.", "Report the state (seen here).",
+                     "If the command ran on 2026-12-21, read its log.",
+                     "| Report the check state | The merge was not tested. |", "| `Report` | The command was not tested. |",
+                     "The `Report` field was not tested.", "If `a, b` fails, the `Report` field was not tested.",
+                     "The ``Report`` field was not tested.", "If `a|b` fails, the merge was not tested.",
+                     "| If `a|b` fails | The merge was not tested. |", "If `a|b on 2026-12-21` ran here, read its log.",
+                     # Each of these is close to an instruction that passes in the next test.
+                     "Use `x`. Did not run: `merge`.", "For a server, if one is up, this was not tested.",
+                     "The install works, if not tested on Linux.",
+                     "Say which command failed, which was not tested on Linux.",
+                     "The log and report which failed were not tested.", "The summary and report were not tested.",
+                     "Report the following states: failed. The merge was not tested.",
+                     "Report the following commands: not tested, because no server was up."]:
             with self.subTest(line):
                 self.repo.write(path, f"Use the command.\n{line}\n")
                 self.assertFails("a", f"{path}:2: ", "port/proofs.tsv")
+
+    def test_instructions_with_the_words_of_a_proof_status_pass(self):
+        path = "skills/setup-apstack/adapters/forge.md"
+        self.repo.declare((path, "adapter"))
+        self.repo.mark(path, "added", "forge")
+        self.repo.write(path, "\n".join([
+            "Read the exit code before you use the output.",
+            "Say which commands ran, what you checked, and which check did not run.",
+            "If the command ran here, read its log from the local disk.",
+            "Report how these commands were checked in your reply.",
+            "If a check returns `Did not run`, report its state as unknown.",
+            "If the command ran with other input, rerun it with the input the caller passed.",
+            "Use only options that can be matched against the help output.",
+            "Tell the caller which commands ran by hand and which ran in the worker.",
+            "If a claim is still unproven, say so in the reply.",
+            "If a check has not run yet, read its state again.",
+            "Report which worker ran a real task.",
+            "If the branch was not seen here, fetch it.",
+            "If the change was not tested, say so in the reply.",
+            "If a check failed, report which paths were not tested.",
+            "If nobody has checked the pull request, ask for a review.",
+            "If nothing here ran, report the state as unknown.",
+            "If the worker ran there, read its log on that host.",
+            "Say which command ran in the form shown.",
+            "If the command ran against a fake server, name the server.",
+            "If an option exists only as far as the docs say, read the help output.",
+            "Treat `Did not run` as a failed check.",
+            "Start the list of commands with `These ran`.",
+            "Put `Source: docs` after a fact from the documentation.",
+            "If the command `x|y` ran here, read its log.",
+            "If the command ``x|y`` ran here, read its log.",
+            r"| If the command `x\|y` ran here, read its log. | Read the log. |",
+            "Treat `Check: Did not run` as a failed check.",
+            "For a server, if the worker ran there, read its log on that host.",
+            "If the check failed, say which commands ran here, which were not tested, and why.",
+            "Read its log and report which commands were not tested.",
+            "Report the following states: not tested, failed, and passed.",
+        ]) + "\n")
+        self.assertPasses("a")
 
     def test_proof_words_of_upstream_and_outside_skills_pass(self):
         self.vendor_skill(SKILL + "\nCall a claim unproven until a check ran.\n")
@@ -340,6 +390,9 @@ class ProductionTableTest(CheckTest):
         "Start a worker with the `Task` tool.",
         "Install the Cursor plugin.",
         "Ask Claude to review it.",
+        "Ask Gemini to review it.",
+        "Start it in Antigravity CLI.",
+        "Read ~/.gemini/antigravity-cli/settings.json first.",
         "Pick claude-opus-5-5 for the run.",
         "Keep a todolist.",
         "Read ~/.cursor/rules/pstack-models.mdc first.",
