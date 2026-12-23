@@ -54,15 +54,23 @@ def saved_sessions(folder, readers):
 
 
 def with_started(session, folder, readers):
-    """The session with a Helper for each start. A saved transcript belongs to the first start that passed what it ran on."""
+    """The session with a Helper for each start. A saved transcript belongs to the first start that passed what it ran on. A
+    start that passed a variable, as in a loop, stands for the transcripts that no other start claims, by file name."""
     saved = list(saved_sessions(folder, readers))
-    events = []
-    for event in session.events:
-        events.append(event)
-        for model, effort in started_by(event) if isinstance(event, Call) and event.kind == "shell" else ():
-            own = next((one for one in saved if (one.model, one.effort) == (model, effort)), None)
-            if own:
-                saved.remove(own)
-            brief = next((prompt.text for prompt in own.events if isinstance(prompt, Prompt)), None) if own else None
-            events.append(Helper(event.line, event.step, brief, model, effort, own))
-    return session._replace(events=events)
+    starts = [(event, start) for event in session.events if isinstance(event, Call) and event.kind == "shell" for start in started_by(event)]
+    owned = []
+    for event, (model, effort) in starts:
+        own = next((one for one in saved if (one.model, one.effort) == (model, effort)), None)
+        if own:
+            saved.remove(own)
+        owned.append((event, model, effort, own))
+    helpers = {}
+    for event, model, effort, own in owned:
+        several = saved if own is None and "$" in f"{model}{effort}" else []
+        for ran in list(several) or [own]:
+            brief = next((prompt.text for prompt in ran.events if isinstance(prompt, Prompt)), None) if ran else None
+            passed = (ran.model, ran.effort) if several else (model, effort)
+            helpers.setdefault(id(event), []).append(Helper(event.line, event.step, brief, *passed, ran))
+        if several:
+            saved = []
+    return session._replace(events=[each for event in session.events for each in (event, *helpers.get(id(event), ()))])

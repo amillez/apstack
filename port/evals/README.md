@@ -32,7 +32,7 @@ An operator starts the sessions. The scripts here only read saved transcripts, s
    sqlite3 "file:$HOME/.grok/agent-host/sessions/<id>/session.sqlite?mode=ro" "select value from ItemTable where key='agentHost:turnModel'; select cast(value as text) from cursorDiskKV where cast(value as text) like '{\"role\":\"assistant\"%' or cast(value as text) like '{\"role\":\"tool\"%' order by rowid"
    ```
 
-   A helper that the session started with an adapter's command, such as `t3 thread start`, is a session of its own. Save its transcript in `<name>/helpers/<harness>/`, by the harness that the helper ran in, under any name. Its brief is the first prompt in it.
+   A helper that the session started with an adapter's command, such as `t3 thread start`, is a session of its own. Save its transcript in `<name>/helpers/<harness>/`, by the harness that the helper ran in, under names that sort in the order of the starts. Its brief is the first prompt in it.
 
 6. Judge the transcript. `judge` prints one session with the line that decided each check. `rate` takes several sessions of one scenario and prints each count, then each answer that is not a yes. A transcript that cannot be read, or that started with another prompt, has a column of its own:
 
@@ -81,7 +81,7 @@ When a prompt points at a `SKILL.md` as a file, the read of that file comes befo
 
 A Codex transcript can reach six of the eight checks. It holds the brief of a helper encrypted, so `brief-skipped` and `helper-quiet` are always `not reached` there.
 
-The commands that start a helper through an adapter are in the table of [`adapter_starts.py`](adapter_starts.py). A start that passes its model or effort in a variable of a loop keeps the variable's name, so `helper-row` answers `no` and you decide.
+The commands that start a helper through an adapter are in the table of [`adapter_starts.py`](adapter_starts.py). A start that passes its model or effort in a variable, as in a loop, stands for the saved helper transcripts that no other start claims, with the model and the effort that they ran on. They count in the order of their file names, so name them in the order in which they started. Without them, the start keeps the variable's name, `helper-row` answers `no`, and you decide.
 
 The judge finds a program where a shell would run it. It does not find one that another program starts, such as a Python script or a `bash -c` that calls `gh`. In a command of the adapter, it compares the program, the host and the repository, and not the other options. The adapter's commands for one review thread name no repository, so the judge answers `no` for them, and you decide.
 

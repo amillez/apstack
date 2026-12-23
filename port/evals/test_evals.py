@@ -398,6 +398,15 @@ class AdapterStartTest(SampleCopy):
         path = self.changed("starts-t3", ("Command running in background with ID: b1.", refusal))
         self.assertEqual(["low"], [helper.effort for helper in self.helpers(path)])
 
+    def test_start_with_a_variable_stands_for_the_saved_transcripts_that_no_other_start_claims(self):
+        path = self.changed("starts-t3", ("effort=medium", "effort=$e"))
+        self.assertEqual([(7, "claude-opus-5-6", "medium"), (9, "claude-opus-5-6", "low")], [(h.line, h.model, h.effort) for h in self.helpers(path)])
+        for check in ("brief-skipped", "helper-row", "helper-quiet"):
+            self.assertAnswer("yes", "brief-helpers", check, path)
+        (self.folder / "starts-t3/helpers/claude-code/1.jsonl").unlink()
+        (self.folder / "starts-t3/helpers/claude-code/2.jsonl").unlink()
+        self.assertAnswer("no", "brief-helpers", "helper-row", path, "$e")
+
     def test_two_starts_in_one_call_and_a_resume(self):
         found = self.helpers(HERE / "samples/starts-grok.jsonl")
         self.assertEqual([(5, "grok-4.7", "medium"), (5, "grok-4.7", "low")], [(helper.line, helper.model, helper.effort) for helper in found])
