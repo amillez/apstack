@@ -283,9 +283,6 @@ class CheckATest(CheckTest):
         path = "skills/setup-apstack/adapters/forge.md"
         self.repo.declare((path, "adapter"))
         self.repo.mark(path, "added", "forge")
-        self.repo.write(path, "Read the exit code before you use the output.\n"
-                              "Say which commands ran, what you checked, and which check did not run.\n")
-        self.assertPasses("a")
         for line in ["Status: unproven.", "Not run yet: merge.", "Ran a real task in one session.",
                      "The path was seen here.", "This was not tested.", "Checked on 2026-12-21 with version 2.",
                      "**Did not run.** Merge and a rerun.", "Nobody has checked this adapter from any other chat.",
@@ -295,10 +292,44 @@ class CheckATest(CheckTest):
                      "**Ran with other input.** A broken diagram.", "They ran by hand, from a copy of this file.",
                      "**Ran against a fake GitHub server only.**", "No server was available, so nothing here ran against one.",
                      "Their options were matched against the help output.", "These were matched against their help output:",
-                     "Source: docs (`skills`).", "It does not load, as far as the docs say."]:
+                     "Source: docs (`skills`).", "It does not load, as far as the docs say.",
+                     "If a merge queue is on, this was not tested.", "If you can, use `--json`. The path was seen here.",
+                     "Report the state as unknown, because the merge was not tested.", "Report the state (seen here).",
+                     "If the command ran on 2026-12-21, read its log."]:
             with self.subTest(line):
                 self.repo.write(path, f"Use the command.\n{line}\n")
                 self.assertFails("a", f"{path}:2: ", "port/proofs.tsv")
+
+    def test_instructions_with_the_words_of_a_proof_status_pass(self):
+        path = "skills/setup-apstack/adapters/forge.md"
+        self.repo.declare((path, "adapter"))
+        self.repo.mark(path, "added", "forge")
+        self.repo.write(path, "\n".join([
+            "Read the exit code before you use the output.",
+            "Say which commands ran, what you checked, and which check did not run.",
+            "If the command ran here, read its log from the local disk.",
+            "Report how these commands were checked in your reply.",
+            "If a check returns `Did not run`, report its state as unknown.",
+            "If the command ran with other input, rerun it with the input the caller passed.",
+            "Use only options that can be matched against the help output.",
+            "Tell the caller which commands ran by hand and which ran in the worker.",
+            "If a claim is still unproven, say so in the reply.",
+            "If a check has not run yet, read its state again.",
+            "Report which worker ran a real task.",
+            "If the branch was not seen here, fetch it.",
+            "If the change was not tested, say so in the reply.",
+            "If a check failed, report which paths were not tested.",
+            "If nobody has checked the pull request, ask for a review.",
+            "If nothing here ran, report the state as unknown.",
+            "If the worker ran there, read its log on that host.",
+            "Say which command ran in the form shown.",
+            "If the command ran against a fake server, name the server.",
+            "If an option exists only as far as the docs say, read the help output.",
+            "Treat `Did not run` as a failed check.",
+            "Start the list of commands with `These ran`.",
+            "Put `Source: docs` after a fact from the documentation.",
+        ]) + "\n")
+        self.assertPasses("a")
 
     def test_proof_words_of_upstream_and_outside_skills_pass(self):
         self.vendor_skill(SKILL + "\nCall a claim unproven until a check ran.\n")
