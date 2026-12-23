@@ -79,7 +79,6 @@ The Pele adapter, `skills/setup-apstack/adapters/pele/`, covers `render-visual`.
 - The line in `statechart/SKILL.md` names the `render-visual` capability. When it is `none`, the skill shows the Mermaid text only.
 - Two tests of `statechart`, `render.test.ts` and `lean-render.test.ts`, read the CSS from `references/render.md` when they load. The path in that one line of each now leads to the moved file, because upstream's tests must still run. Their messages and titles still say `references/render.md`, as upstream wrote them. The new path also holds after an install, where the skill folders are siblings.
 - The adapter pins Pele 1.9.0, as upstream does. It holds a short script that passes upstream's limits and puts upstream's CSS block into the SVG, because Pele has no command line.
-- The adapter ran a real task on 2026-12-22. A Claude Code session rendered two `statechart` charts with it, and then added a background color to each SVG by hand.
 
 Setup can also wrap one of the user's own skills as an adapter. It reads the skill and checks it against the capability's contract. Then it writes an adapter that says what to pass, what comes back, and any gaps.
 
