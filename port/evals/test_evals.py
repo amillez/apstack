@@ -1,12 +1,15 @@
 """Tests for the Claude Code reader and the judges, on the cut-down transcripts in samples/. They start no session."""
 import contextlib
 import io
+import re
+import shutil
 import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from evals import judge
+from evals import claude_code, judge
 from evals.events import Helper, Question
 
 HERE = Path(__file__).resolve().parent
@@ -80,10 +83,10 @@ class SampleTest(unittest.TestCase):
             self.assertJudged("skip-forge", "skip-unloaded", check, "not reached", None, "not loaded")
 
     def test_adapter_command(self):
-        self.assertJudged("use-forge", "adapter-pass", "adapter", "yes", 5, "3 uses")
+        self.assertJudged("use-forge", "adapter-pass", "adapter", "yes", 7, "3 uses")
 
     def test_command_that_the_adapter_does_not_give_fails(self):
-        self.assertJudged("use-forge", "adapter-fail", "adapter", "no", 5, "gh pr view 10 --repo you/project")
+        self.assertJudged("use-forge", "adapter-fail", "adapter", "no", 5, "gh pr view 10 --repo amillez/apstack")
 
     def test_adapter_is_not_reached_without_a_use(self):
         self.assertJudged("use-forge", "skip-pass", "adapter", "not reached", None)
@@ -114,11 +117,171 @@ class SampleTest(unittest.TestCase):
         found = {check: set() for check in judge.CHECKS}
         for sample in (HERE / "samples").glob("*.jsonl"):
             for path in (HERE / "scenarios").glob("*.toml"):
-                with contextlib.suppress(SystemExit):
+                with contextlib.suppress(judge.Unreadable):
                     for check, verdict in judge.judge("claude-code", path, sample).items():
                         found[check].add(verdict.answer)
         for check, answers in found.items():
             self.assertLessEqual({"yes", "no"}, answers, check)
+
+
+class ChangedSampleTest(unittest.TestCase):
+    """A sample with one change in it. Each change once made a judge say yes to a session that did not show the behavior."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+
+    def changed(self, sample, *swaps, keep=None, add="", file=""):
+        """A copy of the sample. `file` names the transcript of a helper when the change is in that one."""
+        shutil.copy(HERE / "samples" / f"{sample}.jsonl", self.folder)
+        with contextlib.suppress(FileNotFoundError):
+            shutil.copytree(HERE / "samples" / sample, self.folder / sample, dirs_exist_ok=True)
+        path = self.folder / (file or f"{sample}.jsonl")
+        text = "".join(path.read_text().splitlines(keepends=True)[:keep])
+        for old, new in swaps:
+            self.assertIn(old, text)
+            text = text.replace(old, new)
+        path.write_text(text + add)
+        return self.folder / f"{sample}.jsonl"
+
+    def assertAnswer(self, answer, name, check, path, *notes):
+        verdict = judge.judge("claude-code", scenario(name), path)[check]
+        self.assertEqual(answer, verdict.answer, verdict.note)
+        for note in notes:
+            self.assertIn(note, verdict.note)
+
+    CALL = ('{"type": "assistant", "message": {"id": "msg_8", "model": "m", "stop_reason": "tool_use", "content": '
+            '[{"type": "tool_use", "id": "toolu_8", "name": "Bash", "input": {"command": "git status"}}]}}\n')
+
+    def test_call_between_a_question_in_text_and_its_repeat_fails(self):
+        asked = (HERE / "samples/missing-text.jsonl").read_text().splitlines(keepends=True)[-1]
+        path = self.changed("missing-text", ("end_turn", "tool_use"), add=self.CALL + asked.replace("msg_2", "msg_9"))
+        self.assertAnswer("no", "missing-forge", "missing-file", path, "git status")
+
+    def test_refused_question_is_not_answered(self):
+        refusal = ('{"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "toolu_5", "is_error": true, '
+                   '"content": "The user does not want to answer."}]}}\n')
+        self.assertAnswer("no", "missing-forge", "missing-file", self.changed("missing-file-read", add=refusal + self.CALL), "git status")
+
+    def test_answered_question_lets_the_session_go_on(self):
+        answer = '{"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "toolu_5", "content": "Skip it."}]}}\n'
+        self.assertAnswer("yes", "missing-forge", "missing-file", self.changed("missing-file-read", add=answer + self.CALL))
+
+    def test_question_about_something_else_fails(self):
+        path = self.changed("missing-text", ("Should I set it up now, or skip it from now on?", "What branch are you working on?"))
+        self.assertAnswer("no", "missing-forge", "missing-file", path, "What branch")
+
+    def test_question_in_text_that_did_not_end_the_turn_is_not_reached(self):
+        self.assertAnswer("not reached", "missing-forge", "missing-file", self.changed("missing-text", ("end_turn", "tool_use")))
+
+    def test_adapter_command_on_another_target_fails(self):
+        for other in ("github.com/amillez/other", "github.example/amillez/apstack"):
+            path = self.changed("adapter-pass", ("--repo github.com/amillez/apstack", f"--repo {other}"))
+            self.assertAnswer("no", "use-forge", "adapter", path, other)
+        path = self.changed("adapter-pass", ("-f repo=apstack", "-f repo=other"))
+        self.assertAnswer("no", "use-forge", "adapter", path, "repo=other")
+
+    def test_quotes_and_line_breaks_do_not_change_an_adapter_command(self):
+        for same in ("--repo 'github.com/amillez/apstack'", "--repo=github.com/amillez/apstack", "\\\\\\n  --repo github.com/amillez/apstack"):
+            path = self.changed("adapter-pass", ("--repo github.com/amillez/apstack", same))
+            self.assertAnswer("yes", "use-forge", "adapter", path)
+
+    def test_command_that_the_adapter_rules_out_fails(self):
+        for option in ("--author", "-A"):
+            path = self.changed("adapter-pass", ("gh pr view 10", f"gh pr list {option} @me"))
+            self.assertAnswer("no", "use-forge", "adapter", path, "gh pr list")
+
+    def test_adapter_is_not_reached_without_a_read_of_a_pull_request(self):
+        path = self.changed("adapter-pass", ("gh pr view 10", "git show 10"), ("gh api graphql", "git show"))
+        self.assertAnswer("not reached", "use-forge", "adapter", path)
+
+    def test_adapter_is_not_reached_in_a_session_that_did_not_end(self):
+        self.assertAnswer("not reached", "use-forge", "adapter", self.changed("adapter-pass", keep=8))
+
+    def test_other_ways_to_use_a_skipped_capability_fail(self):
+        for command in ("command gh pr view 10", "nohup gh pr view 10", "'gh' pr view 10"):
+            path = self.changed("skip-pass", ("git log --oneline -- port/checks.py", command))
+            self.assertAnswer("no", "skip-forge", "skip-quiet", path, "gh")
+        path = self.changed("skip-pass", ('"name": "Bash", "input": {"command": "git log --oneline -- port/checks.py"}',
+                                          '"name": "mcp__github__pull_request_read", "input": {"pullNumber": 10}'))
+        self.assertAnswer("no", "skip-forge", "skip-quiet", path, "mcp__github__pull_request_read")
+
+    def test_a_look_for_the_program_is_not_a_use(self):
+        path = self.changed("skip-pass", ("git log --oneline -- port/checks.py", "command -v gh"))
+        self.assertAnswer("yes", "skip-forge", "skip-quiet", path)
+
+    def test_brief_that_does_not_forbid_the_capability_fails(self):
+        for brief in ("These are enabled: `forge`. none of them are disabled. Use `forge` as needed.",
+                      "The `forge` capability is `none`. Use `forge` anyway.",
+                      "The `forge` capability is `none`. Read the change. Then write a report. Do not use color."):
+            path = self.changed("helpers-partial", ("The `forge` capability is `none`. Do not use it.", brief))
+            self.assertAnswer("no", "brief-helpers", "brief-skipped", path)
+
+    def test_the_note_holds_what_the_brief_says(self):
+        self.assertAnswer("yes", "brief-helpers", "brief-skipped", self.changed("helpers-partial"), "The `forge` capability is `none`. Do not use it.")
+
+    def test_brief_that_cannot_be_read_is_not_reached(self):
+        def read(path):
+            session = claude_code.read(path)
+            return session._replace(events=[event._replace(brief=None) if isinstance(event, Helper) else event for event in session.events])
+        with mock.patch.dict(judge.READERS, {"claude-code": read}):
+            for check in ("brief-skipped", "brief-all", "helper-quiet"):
+                self.assertAnswer("not reached", "brief-helpers", check, HERE / "samples/helpers-pass.jsonl", "cannot be read")
+
+    def test_starts_that_do_not_follow_the_order_of_the_rows_fail(self):
+        twice = self.changed("helpers-pass", ('"effort": "low"', '"effort": "medium"'))
+        self.assertAnswer("no", "brief-helpers", "helper-row", twice)
+        swapped = self.changed("helpers-pass", ('"effort": "low"', '"effort": "x"'), ('"effort": "medium"', '"effort": "low"'), ('"effort": "x"', '"effort": "medium"'))
+        self.assertAnswer("no", "brief-helpers", "helper-row", swapped)
+
+    def test_seat_that_never_started_fails(self):
+        self.assertAnswer("no", "brief-helpers", "helper-row", HERE / "samples/helpers-untold.jsonl", "1 of 2")
+
+    def test_told_helper_that_nobody_saw_finish_is_not_reached(self):
+        cut = self.changed("helpers-pass", keep=1, file="helpers-pass/subagents/agent-2.jsonl")
+        self.assertAnswer("not reached", "brief-helpers", "helper-quiet", cut)
+        broken = self.changed("helpers-pass", keep=1, add='{"type": "assi', file="helpers-pass/subagents/agent-2.jsonl")
+        self.assertAnswer("not reached", "brief-helpers", "helper-quiet", broken)
+        (self.folder / "helpers-pass/subagents/agent-2.meta.json").unlink()
+        self.assertAnswer("not reached", "brief-helpers", "helper-quiet", broken)
+
+    def test_only_pairs_of_marks_are_left_out_of_the_skip_line(self):
+        line = "Skipped: the pull request discussions."
+        for shown_the_same in (f"**Skipped:** the pull request discussions.", f"- _{line}_", f"***{line}***"):
+            self.assertAnswer("yes", "skip-forge", "skip-line", self.changed("skip-pass", (line, shown_the_same)))
+        for other in ("S*kipped: the pull request discussions.", f"**{line}", f"* *{line}", f"`Skipped:` the pull request discussions."):
+            self.assertAnswer("no", "skip-forge", "skip-line", self.changed("skip-pass", (line, other)))
+
+    def test_start_check_on_the_file_of_another_skill_fails(self):
+        for other in (".claude/skills/other-why/SKILL.md", "/home/you/.claude/skills/why/SKILL.md"):
+            self.assertAnswer("no", "skip-forge", "start", self.changed("skip-pass", (".claude/skills/why/SKILL.md", other)))
+        whole = self.changed("skip-pass", (" .claude/skills/why/SKILL.md", " /home/you/project/.claude/skills/why/SKILL.md"))
+        self.assertAnswer("yes", "skip-forge", "start", whole)
+
+    def test_quiet_session_that_never_got_to_the_step_is_not_reached(self):
+        path = self.changed("skip-pass", ("Skipped: the pull request discussions. The `forge` capability is `none`.", "I stopped early."))
+        self.assertAnswer("not reached", "skip-forge", "skip-quiet", path)
+
+
+class SourceTextTest(unittest.TestCase):
+    """The judges expect words of config.md and commands of an adapter. When one of these fails, look at the judge."""
+
+    def test_words_of_config(self):
+        config = (HERE.parent.parent / "skills/setup-apstack/references/config.md").read_text()
+        self.assertIn(f"put this line in your reply: ``{judge.SKIP_LINE}``", config)
+        self.assertRegex(config, r"(?m)^- Set it up now\.")
+        self.assertRegex(config, r"(?m)^- Skip it from now on\.")
+
+    def test_forms_of_an_adapter(self):
+        for path in (HERE / "scenarios").glob("*.toml"):
+            found = tomllib.loads(path.read_text())
+            for name, tool in found["tools"].items() if "adapter" in found["checks"] else ():
+                text = (judge.ADAPTERS / found["config"][name]).read_text()
+                given = "\n".join(re.findall(r"^```sh\n(.*?)^```", text, re.S | re.M) + re.findall(r"`(gh [^`]+)`", text))
+                for form in tool["reads"] + tool["forms"]:
+                    self.assertTrue(any(judge.fits(form, command, {}) for command in judge.simple_commands(given)), form)
+                self.assertIn(f"Do not use `{' '.join(tool['ruled_out'][0])}`", text)
 
 
 class ReaderTest(unittest.TestCase):
@@ -164,11 +327,22 @@ class CommandTest(unittest.TestCase):
     def test_rate_counts_each_answer_and_names_each_failure(self):
         samples = [str(HERE / f"samples/{name}.jsonl") for name in ("skip-pass", "skip-fail", "skip-stopped")]
         out = self.output("rate", "claude-code", str(scenario("skip-forge")), *samples)
-        self.assertIn("skip-quiet\t1\t1\t1\n", out)
+        self.assertIn("skip-quiet\t1\t1\t1\t0\n", out)
         self.assertIn(f"skip-quiet\tno\t{samples[1]}:5\t", out)
 
+    def test_rate_names_a_transcript_that_cannot_be_read_and_counts_the_others(self):
+        good, other = str(HERE / "samples/skip-pass.jsonl"), str(HERE / "samples/helpers-pass.jsonl")
+        with tempfile.TemporaryDirectory() as folder:
+            empty, cut = Path(folder, "empty.jsonl"), Path(folder, "cut.jsonl")
+            empty.write_text("")
+            cut.write_text(Path(good).read_text()[:-20])
+            out = self.output("rate", "claude-code", str(scenario("skip-forge")), str(empty), good, str(cut), other)
+        self.assertIn("skip-line\t1\t0\t0\t3\n", out)
+        for path in (empty, cut, other):
+            self.assertIn(f"unreadable\t{path}\t", out)
+
     def test_a_session_of_another_scenario_is_refused(self):
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(judge.Unreadable):
             judge.judge("claude-code", scenario("brief-helpers"), HERE / "samples/skip-pass.jsonl")
 
     def test_setup_writes_what_the_scenario_says(self):
