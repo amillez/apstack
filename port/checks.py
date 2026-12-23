@@ -105,7 +105,10 @@ SETEXT_H1 = re.compile(r" {0,3}=+[ \t]*")
 
 WORD = re.compile(r"[^\W_]")
 LETTER = re.compile(r"[^\W\d_]")
-SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+LIST_MARKER = re.compile(r"\s*(?:(?:[-*+>]|#+|\d+\.)\s+)*")
+CELL_END = re.compile(r"(?<!\\)\|")
+# A sentence ends at . ! or ?, with any closing marks, but not at "e.g." or "i.e.".
+SENTENCE_END = re.compile(r"""(?<=[.!?])(?<!\be\.g\.)(?<!\bi\.e\.)(["'”’)\]*_`]*)\s+""")
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@")
 VENDOR_LINES = re.compile(r"^\d+,\d+$")
 DIGEST = re.compile(r"^[0-9a-f]{12}$")
@@ -136,7 +139,10 @@ def lines_of(text):
 
 
 def sentences(line):
-    return [part.strip() for part in SENTENCE_END.split(line) if LETTER.search(part)]
+    """The sentences of a line that hold a letter, without its list marker. A table cell ends a sentence too."""
+    text = line[LIST_MARKER.match(line).end():]
+    cells = CELL_END.split(text) if text.startswith("|") else [text]
+    return [part.strip() for cell in cells for part in SENTENCE_END.sub(r"\1\n", cell).split("\n") if LETTER.search(part)]
 
 
 def frontmatter(text):
@@ -528,10 +534,10 @@ def check_b(repo):
             if reasons:
                 problems.append(f"{row.path}: hunk at vendor lines {hunk.lines} (digest {hunk.digest}) {' and '.join(reasons)}. "
                                 f"Undo it, or record it in {HUNK_EXCEPTIONS} with a reason.")
-            kept = {sentence for line in added for sentence in sentences(line)}
-            lost = [sentence for line in removed if line not in clean for sentence in sentences(line)
-                    if sentence not in kept and not repo.names_in(sentence, row.path)]
-            for sentence in lost:
+            kept = Counter(sentence for line in added for sentence in sentences(line))
+            due = Counter(sentence for line in removed if line not in clean for sentence in sentences(line)
+                          if not repo.names_in(sentence, row.path))
+            for sentence in (due - kept).elements():
                 problems.append(f"{row.path}: hunk at vendor lines {hunk.lines} (digest {hunk.digest}) rewords or drops a sentence "
                                 f"with no banned name. Put it back word for word: {sentence}")
     for key, row in excepted.items():
