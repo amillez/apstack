@@ -87,6 +87,8 @@ These names stay in the core text:
 - Any other command-line tool that the agent runs itself and that no capability covers. The owner made this a standing rule on 2026-12-22. One question decides: could the user's configuration replace this tool with another one? If yes, the name stays banned and the line goes through a capability. If no, the line stays as upstream wrote it, and the port adds the name here. The names so far:
   - `uptime`, `nproc`, `top`, `pidstat`, `node --cpu-prof`, `py-spy`, `perf`, and `strace` in `benchmark-checklist`.
   - `column` and `printf` in `show-me-your-work`.
+  - `grep` in `blast-radius`.
+  - `curl` in `create-verification-skill`.
 - Names from the user's own project: the languages, frameworks, file formats, and code markers that the agent meets in the user's code, such as DevTools, React, Prettier, ESLint, and TypeScript.
 
 No banned-name pattern matches these names, and a test of the shipped tables checks that each one passes the banned-name check. `port/allowed-names.tsv` holds a narrower kind of rule. Each row lets one ban through where its pattern covers the match, such as the path of an agent brief.
@@ -153,8 +155,8 @@ Some upstream lines start an agent or use a pull request without naming a tool. 
 - `npx skills add` copies the skill folders into `~/.agents/skills` and `~/.claude/skills`. There is no install script, and setup fetches nothing.
 - The installer copies only skill folders. So shared files, shipped adapters, facts sheets, and the agent briefs live inside skill folders. Adapters are at `skills/setup-apstack/adapters/<tool>/<capability>.md`, and sheets at `skills/setup-apstack/sheets/<harness>.md`.
 - A slash-only skill carries the `disable-model-invocation` frontmatter key. It also carries a Codex `agents/openai.yaml` file with `allow_implicit_invocation: false`.
-- apstack writes the skills it generates in a project to `.agents/skills/`, with a relative symlink from `.claude/skills/`. Where it cannot make a symlink, it writes a copy, and an update by `automate-me` replaces that copy with the finished skill.
-- Core text cannot name the symlink's folder, so `automate-me` says the project skill folder that the harness's facts sheet names. `reflect` generates no skill. It edits a copy of one, so it writes to the project or user skill folder that the facts sheet names.
+- apstack writes the skills it generates in a project to `.agents/skills/`, with a relative symlink from `.claude/skills/`. Where it cannot make a symlink, it writes a copy, and an update by `automate-me` or `maintain-verification-skill` replaces that copy with the finished skill.
+- Core text cannot name the symlink's folder, so `automate-me`, `create-verification-skill` and `maintain-verification-skill` say the project skill folder that the harness's facts sheet names. All three make the copy from the finished skill, so the copy holds every file. `reflect` generates no skill. It edits a copy of one, so it writes to the project or user skill folder that the facts sheet names.
 
 ## Upkeep
 

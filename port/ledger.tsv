@@ -52,12 +52,16 @@ skills/automate-me/SKILL.md	ported
 skills/automate-me/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/benchmark-checklist/SKILL.md	verbatim	
 skills/benchmark-checklist/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
-skills/blast-radius/SKILL.md	unported	
+skills/blast-radius/SKILL.md	ported	
+skills/blast-radius/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/bro/SKILL.md	verbatim	
 skills/bro/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
-skills/correct/SKILL.md	unported	
-skills/create-formal-verification-skill/SKILL.md	unported	
-skills/create-verification-skill/SKILL.md	unported	
+skills/correct/SKILL.md	ported	
+skills/correct/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
+skills/create-formal-verification-skill/SKILL.md	ported	
+skills/create-formal-verification-skill/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
+skills/create-verification-skill/SKILL.md	ported	
+skills/create-verification-skill/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/create-verification-skill/references/feature-map-example/README.md	verbatim	
 skills/create-verification-skill/references/feature-map-example/create-note.md	verbatim	
 skills/create-verification-skill/references/feature-map-example/search.md	verbatim	
@@ -73,8 +77,10 @@ skills/ketchup-video/SKILL.md	ported
 skills/ketchup-video/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/ketchup/SKILL.md	ported	
 skills/ketchup/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
-skills/maintain-formal-verification-skill/SKILL.md	unported	
-skills/maintain-verification-skill/SKILL.md	unported	
+skills/maintain-formal-verification-skill/SKILL.md	ported	
+skills/maintain-formal-verification-skill/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
+skills/maintain-verification-skill/SKILL.md	ported	
+skills/maintain-verification-skill/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/make-bot-ui/SKILL.md	deferred	Deferred by DESIGN.md. Removed from main until a later step ports it.
 skills/no-comments/SKILL.md	ported	
 skills/no-comments/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
@@ -158,7 +164,8 @@ skills/principle-subtract-before-you-add/SKILL.md	verbatim
 skills/principle-subtract-before-you-add/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/principle-test-behavior-not-implementation/SKILL.md	verbatim	
 skills/principle-test-behavior-not-implementation/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
-skills/principle-type-system-discipline/SKILL.md	unported	
+skills/principle-type-system-discipline/SKILL.md	ported	
+skills/principle-type-system-discipline/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/recall/SKILL.md	ported	
 skills/recall/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/reflect/SKILL.md	ported	
@@ -697,8 +704,10 @@ skills/swarm/SKILL.md	ported
 skills/swarm/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/tdd/SKILL.md	verbatim	
 skills/tdd/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
-skills/teach/SKILL.md	unported	
-skills/technical-writing/SKILL.md	unported	
+skills/teach/SKILL.md	ported	
+skills/teach/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
+skills/technical-writing/SKILL.md	ported	
+skills/technical-writing/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/typescript-best-practices/SKILL.md	verbatim	
 skills/typescript-best-practices/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/typescript-best-practices/references/patterns.md	verbatim	
