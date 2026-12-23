@@ -1,1 +1,3 @@
 path	name	digest	reason
+skills/ketchup/SKILL.md	skill by slash command	791b44ee6782	Speaks of the command that the user typed, so the form stays as the user types it.
+skills/ketchup-video/SKILL.md	skill by slash command	245c4ba54fdd	Speaks of the commands `/ketchup-video` and `/ketchup` that the user typed, so both forms stay as the user types them.

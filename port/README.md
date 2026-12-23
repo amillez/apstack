@@ -12,7 +12,7 @@ The checks in `port/checks.py` hold each port to the rules in [`DESIGN.md`](../D
 
 ## Example: port the `how` skill
 
-The port of `skills/how/SKILL.md` makes four changes:
+This example port of `skills/how/SKILL.md` makes four changes. The real port makes only the first three, and keeps the replaced line in one paragraph:
 
 - It declares the capability that the skill uses, in the last two lines of the frontmatter.
 - It opens the body with the start check, right under the title.
