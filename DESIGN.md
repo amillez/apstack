@@ -21,7 +21,7 @@ apstack, short for "abstract pstack", is a 1:1 port of the pstack plugin. Its co
 Core text names no tool, product, or bot outside [Names that stay in core](#names-that-stay-in-core). A name leaves the text in one of three ways.
 
 1. Plain wording covers what every harness does with its own tools, such as "ask the user", "your task list", and "write a skill".
-2. A facts sheet per harness covers what an agent cannot guess: the transcript location, the skill folders, the slash-only marker, how the user types a skill's name, and app-data cleanup. Sheets ship for Claude Code, Codex, Grok Build, and Gemini. Setup writes a sheet for any other harness. The running agent picks its own sheet. A user's sheet wins over a shipped one.
+2. A facts sheet per harness covers what an agent cannot guess: the transcript location, the skill folders, the slash-only marker, how the user types a skill's name, and app-data cleanup. Sheets ship for Claude Code, Codex, Grok Build, and Antigravity CLI. Setup writes a sheet for any other harness. The running agent picks its own sheet. A user's sheet wins over a shipped one.
 3. An adapter covers what is the user's choice. An adapter is a short markdown file of instructions for one capability.
 
 ### Capabilities
@@ -79,6 +79,25 @@ The Pele adapter, `skills/setup-apstack/adapters/pele/`, covers `render-visual`.
 - The line in `statechart/SKILL.md` names the `render-visual` capability. When it is `none`, the skill shows the Mermaid text only.
 - Two tests of `statechart`, `render.test.ts` and `lean-render.test.ts`, read the CSS from `references/render.md` when they load. The path in that one line of each now leads to the moved file, because upstream's tests must still run. Their messages and titles still say `references/render.md`, as upstream wrote them. The new path also holds after an install, where the skill folders are siblings.
 - The adapter pins Pele 1.9.0, as upstream does. It holds a short script that passes upstream's limits and puts upstream's CSS block into the SVG, because Pele has no command line.
+
+The T3 Code adapters, `skills/setup-apstack/adapters/t3-code/`, cover `subagent` and `isolated-worker`. They make these detail choices:
+
+- They use T3 Code's own command line, `t3 thread`, and not the tools that T3 Code gives the agents it starts. So they also work in a chat that T3 Code did not start. They name four of those tools, for listing the models, answering several questions, stopping a thread, and starting agents from an agent, because the command line cannot do the first three.
+- A start uses `--wait` without `--json`. That form prints the thread's id at once, and the exit code says how the run ended. With `--json`, the id comes only at the end.
+- In a project that tracks other repositories, a worker's start can also make a branch and a worktree in each of them, and T3 Code's command line cannot leave one out. The adapter states this and asks the user nothing.
+- A worker starts from a commit id and not from a branch name. With a name, T3 Code starts from the remote's copy if there is one, unless a project setting turns that off. So a start commit does not have to be pushed.
+- A subagent works in the project's folder. A caller that works in another git worktree gives that path in the brief, because T3 Code has no flag for the folder.
+- **The limits.** T3 Code cannot make an agent read-only, start a worker on another machine, or archive or delete a thread from the command line. The adapters say so where the agent has to act on it.
+- The agent asks the user before it adds a project to T3 Code, because the project then stays in the user's app.
+- The adapters suggest about four agents at once, as the Orca adapters do. T3 Code sets no limit.
+
+The Grok Build adapters, `skills/setup-apstack/adapters/grok-build/`, and the Grok Build facts sheet make these detail choices:
+
+- The owner decided on 2026-12-23 that they describe Grok Build 2 only. Upstream's isolated worker is a cloud agent, and only version 2 has a command that starts one.
+- A chat in Grok Build starts subagents with its own tool, through the harness adapters and the sheet. The Grok Build adapters are for a chat in another harness, which starts a Grok Build agent with the `grok` command. A cloud worker is the exception. A chat in Grok Build starts it through `grok-build/isolated-worker.md` too.
+- `isolated-worker.md` gives the cloud first, as upstream does, and a local git worktree for the case where the cloud cannot be used. It starts a cloud worker from a new worktree, because `grok cloud send` uploads the uncommitted and untracked files of the folder it runs in.
+- A read-only agent runs with `--sandbox read-only` and keeps its shell, so it can still read git history and run checks.
+- The suggested role table of the sheet uses `grok-4.7` for the main rows and `session` for the seats of another model family or vendor. Grok Build can run models from other vendors, but its list does not say which ones the user's plan includes, so setup asks the user.
 
 Setup can also wrap one of the user's own skills as an adapter. It reads the skill and checks it against the capability's contract. Then it writes an adapter that says what to pass, what comes back, and any gaps.
 
@@ -213,6 +232,9 @@ The owner decided on 2026-12-22 that these eleven statements stay as upstream wr
 - The owner approved the facts corrections of pull request 13 on 2026-12-23.
 - The owner decided on 2026-12-23 that the 1:1 check compares sentences, not only lines. When the port changes an upstream line, each sentence on it that names no tool, and that no rule in this document asks to change, equals upstream's sentence byte for byte. Any other sentence that names no tool has a recorded reason.
 - The owner decided on 2026-12-23 that no file under `skills/` says whether, when, or how something was tested, because agents read those files at run time. [`port/proofs.tsv`](port/proofs.tsv) holds that, one row for each claim. A sentence stays in such a file only when an agent would act differently after reading it. Check A fails when a word of a proof status or a date is in a file that apstack added there. Upstream's own words stay.
+- The owner decided on 2026-12-23 that the fourth facts sheet describes Antigravity CLI and not Gemini CLI. Gemini CLI [stopped serving individual users](https://developers.googleblog.com/en/an-important-update-transitioning-gemini-cli-to-antigravity-cli/) on 18 June 2026. The sheet comes from Google's documentation only, so each of its rows in `port/proofs.tsv` says `read` or `no`.
+- The Codex sheet has a section on questions to the user, which the Claude Code sheet does not have. A question in Codex returns without its answer, and `config.md` tells the agent to ask and wait.
+- Antigravity CLI takes no model for a subagent, so every row of its suggested role table is `session`, and `arena cross-judge pool` has no row.
 
 These tables grant exemptions from the port checks. The owner reviews every row that a PR adds or changes in them:
 
@@ -264,4 +286,4 @@ The eval set makes these choices, which the owner can overrule:
 2. The hub: `poteto-mode` with its playbooks and worker rules, `setup-apstack`, `models.md`, and the worker adapters for Orca and for a harness's own subagents.
 3. Proof of the hub. First build the GitHub forge adapter and move upstream's `watch-pr` script into it, with the files the script needs to run. Then port the first batch of remaining skills in this repo through Orca.
 4. The remaining skills, in batches.
-5. The T3 Code and Grok Build adapters, and the Codex, Grok Build, and Gemini sheets.
+5. The T3 Code and Grok Build adapters, and the Codex, Grok Build, and Antigravity CLI sheets.
