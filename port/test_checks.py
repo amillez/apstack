@@ -735,6 +735,31 @@ class SentenceTest(CheckTest):
         self.port(f"Start a subagent. Give it a brief. {self.CAP} Say so.")
         self.assertPasses("b")
 
+    def test_no_neighbour_hides_a_lost_sentence(self):
+        task = "Start a worker with the `Task` tool."
+        cases = {
+            # what hides it: (vendor line, faithful port, port that loses the sentence, the sentence)
+            "table cell": ("| The `Task` tool | Say so |", "| A subagent | Say so |", "| A subagent | Tell them |", "Say so"),
+            "lowercase start": (f"- {task} say so.", "- Start a subagent. say so.", "- Start a subagent. tell them.", "say so."),
+            "closing marks": (f"1. **{task}** Say so. (See `Task`.) Stop.", "1. **Start a subagent.** Say so. Stop.",
+                              "1. **Start a subagent.** Say so. Go on.", "Stop."),
+            "repeat": (f"Say so. {task} Say so.", "Say so. Start a subagent. Say so.", "Say so. Start a subagent.", "Say so."),
+            "list marker": (f"- Say so. {task}", "- Say so. Start a subagent.", "- Tell them. Start a subagent.", "Say so."),
+        }
+        self.vendor_skill("\n\n".join(vendor for vendor, *_ in cases.values()) + "\n")
+        faithful = [port for _, port, *_ in cases.values()]
+        self.port("\n\n".join(faithful))
+        self.assertPasses("b")
+        for at, (name, (_, _, lossy, sentence)) in enumerate(cases.items()):
+            with self.subTest(name):
+                self.port("\n\n".join(faithful[:at] + [lossy] + faithful[at + 1:]))
+                self.assertLost(sentence, f"{2 * at + 1},1")
+
+    def test_sentence_with_an_abbreviation_is_one_sentence(self):
+        self.vendor_skill("Start a worker with a tool, e.g. `Task`, i.e. Cursor's own. Say so.\n")
+        self.port("Start a subagent. Say so.")
+        self.assertPasses("b")
+
 
 class DeclarationTest(CheckTest):
     """The capabilities declaration that check B accepts in a SKILL.md without an exception row."""
