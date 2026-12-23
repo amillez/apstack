@@ -51,6 +51,7 @@ TABLES = {
     "port/hunk-exceptions.tsv": "path\tvendor_lines\tdigest\treason\n",
     "port/moves.tsv": MOVES,
     "port/name-exceptions.tsv": "path\tname\tdigest\treason\n",
+    "port/sentence-exceptions.tsv": "path\tsentence\treason\n",
 }
 
 # path: (status, note)
@@ -733,6 +734,105 @@ class CheckBTest(CheckTest):
         self.assertPasses("b")
 
 
+class SentenceTest(CheckTest):
+    """One upstream line is often a whole paragraph. Its sentences with no banned name stay word for word."""
+
+    PATH = "skills/demo/SKILL.md"
+    # The port of poteto-mode reworded this sentence on a line that names a tool. bda37df put it back.
+    CAP = "No role runs above xhigh."
+
+    def setUp(self):
+        super().setUp()
+        self.repo.mark(self.PATH, "ported")
+
+    def port(self, text):
+        self.repo.write(self.PATH, text + "\n")
+
+    def assertLost(self, sentence, lines="1,1"):
+        """Check B fails for this one sentence of the hunk and prints it, so that the author can copy it."""
+        self.assertFails("b", f"{self.PATH}: hunk at vendor lines {lines} ")
+        _, out = self.repo.run("b")
+        self.assertEqual([line.rsplit(": ", 1)[1] for line in out.splitlines() if "rewords or drops" in line], [sentence], out)
+
+    def test_sentence_beside_a_banned_name_stays_word_for_word(self):
+        self.vendor_skill(f"Start a worker with the `Task` tool. {self.CAP} Say so.\n")
+        self.port("Start a subagent. No role runs above xhigh unless its row says so. Say so.")
+        self.assertLost(self.CAP)
+        self.port("Start a subagent. Say so.")
+        self.assertLost(self.CAP)
+        self.port(f"Start a subagent. Give it a brief. {self.CAP} Say so.")
+        self.assertPasses("b")
+
+    def test_no_neighbour_hides_a_lost_sentence(self):
+        task = "Start a worker with the `Task` tool."
+        cases = {
+            # what hides it: (vendor line, faithful port, port that loses the sentence, the sentence)
+            "table cell": ("| The `Task` tool | Say so |", "| A subagent | Say so |", "| A subagent | Tell them |", "Say so"),
+            "lowercase start": (f"- {task} say so.", "- Start a subagent. say so.", "- Start a subagent. tell them.", "say so."),
+            "closing marks": (f"1. **{task}** Say so. (See `Task`.) Stop.", "1. **Start a subagent.** Say so. Stop.",
+                              "1. **Start a subagent.** Say so. Go on.", "Stop."),
+            "repeat": (f"Say so. {task} Say so.", "Say so. Start a subagent. Say so.", "Say so. Start a subagent.", "Say so."),
+            "list marker": (f"- Say so. {task}", "- Say so. Start a subagent.", "- Tell them. Start a subagent.", "Say so."),
+        }
+        self.vendor_skill("\n\n".join(vendor for vendor, *_ in cases.values()) + "\n")
+        faithful = [port for _, port, *_ in cases.values()]
+        self.port("\n\n".join(faithful))
+        self.assertPasses("b")
+        for at, (name, (_, _, lossy, sentence)) in enumerate(cases.items()):
+            with self.subTest(name):
+                self.port("\n\n".join(faithful[:at] + [lossy] + faithful[at + 1:]))
+                self.assertLost(sentence, f"{2 * at + 1},1")
+
+    def test_sentence_with_an_abbreviation_is_one_sentence(self):
+        self.vendor_skill("Start a worker with a tool, e.g. `Task`, i.e. Cursor's own. Say so.\n")
+        self.port("Start a subagent. Say so.")
+        self.assertPasses("b")
+
+    def record(self, *rows):
+        self.repo.write("port/sentence-exceptions.tsv", "path\tsentence\treason\n" + "".join("\t".join(row) + "\n" for row in rows))
+
+    def test_row_with_a_reason_accepts_its_sentence_and_no_other(self):
+        self.vendor_skill(f"Start a worker with the `Task` tool. {self.CAP} Say so.\n")
+        self.port("Start a subagent. Say so.")
+        self.record((self.PATH, self.CAP, "The user sets the cap."))
+        self.assertPasses("b")
+        self.port("Start a subagent. Tell them.")
+        self.assertLost("Say so.")
+
+    def test_row_fails_once_its_file_no_longer_rewords_the_sentence(self):
+        self.vendor_skill(f"Start a worker with the `Task` tool. {self.CAP}\n")
+        self.record((self.PATH, self.CAP, "The user sets the cap."))
+        stale = f"port/sentence-exceptions.tsv:2: {self.PATH} does not reword this sentence"
+        self.port(f"Start a subagent. {self.CAP}")
+        self.assertFails("b", stale)
+        self.port("Start a subagent.")
+        self.assertPasses("b")
+        # A hunk exception records the sentence too, so the file needs only one of the two rows.
+        self.record()
+        self.repo.exception(self.PATH, "1,1", "The user sets the cap.")
+        self.assertPasses("b")
+        self.record((self.PATH, self.CAP, "The user sets the cap."))
+        self.assertFails("b", stale)
+
+    def test_row_covers_one_place(self):
+        line = f"Start a worker with the `Task` tool. {self.CAP}"
+        self.vendor_skill(f"{line}\n\nThen wait.\n\n{line}\n")
+        self.record((self.PATH, self.CAP, "The user sets the cap."))
+        self.port(f"Start a subagent.\n\nThen wait.\n\nStart a subagent. {self.CAP}")
+        self.assertPasses("b")
+        self.port("Start a subagent.\n\nThen wait.\n\nStart a subagent.")
+        self.assertLost(self.CAP, "5,1")
+
+    def test_duplicate_row_or_empty_reason_fails(self):
+        self.vendor_skill(f"Start a worker with the `Task` tool. {self.CAP}\n")
+        self.port("Start a subagent.")
+        row = (self.PATH, self.CAP, "The user sets the cap.")
+        self.record(row, row)
+        self.assertFails("b", "port/sentence-exceptions.tsv:3: duplicate exception")
+        self.record((self.PATH, self.CAP, " "))
+        self.assertFails("b", "port/sentence-exceptions.tsv:2: exception needs a reason")
+
+
 class DeclarationTest(CheckTest):
     """The capabilities declaration that check B accepts in a SKILL.md without an exception row."""
 
@@ -1065,6 +1165,7 @@ class PolicyReportTest(CheckTest):
             "allowed-names.tsv": "TLA+ release\tGitHub\thttps://github\\.com/tlaplus/\\S+\tApproved download.",
             "name-exceptions.tsv": "notes.md\tCursor\t0123456789ab\tThe text cursor.",
             "hunk-exceptions.tsv": "skills/demo/SKILL.md\t9,1\t0123456789ab\tSplit a paragraph.",
+            "sentence-exceptions.tsv": "skills/demo/SKILL.md\tSay so.\tThe step has no counterpart here.",
         }
         for name, row in rows.items():
             self.repo.write(f"port/{name}", before[name] + row + "\n")

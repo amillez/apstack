@@ -91,7 +91,7 @@ A whole program, such as a migration across many packages, has no playbook of it
 
 ## Run many projects in parallel
 
-One coordinator agent can own a whole body of work in one long chat. The coordinator doesn't write code. It directs isolated workers through the `isolated-worker` capability. When they run on another machine, their work continues when your laptop is closed. Start your prompts to the coordinator with `/poteto-mode`, and the agents it starts follow the playbooks. Each agent it starts reads [`worker.md`](../../skills/poteto-mode/worker.md) first, so workers hold to the kickoff's bar, decide reversible calls instead of asking you, and open PRs ready for review.
+One coordinator agent can own a whole body of work in one long chat. The coordinator doesn't write code. It directs isolated workers through the `isolated-worker` capability. When they run on another machine, the work continues when your laptop is closed. Start your prompts to the coordinator with `/poteto-mode`, and the isolated workers it spawns follow the playbooks. Each agent it starts reads [`worker.md`](../../skills/poteto-mode/worker.md) first, so workers hold to the kickoff's bar, decide reversible calls instead of asking you, and open PRs ready for review.
 
 A few habits help:
 

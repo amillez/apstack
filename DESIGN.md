@@ -210,6 +210,7 @@ The owner decided on 2026-12-22 that these eleven statements stay as upstream wr
 - Upstream sits on the `vendor` branch. Each sync is a merge into `main` that lands as a merge commit, never a squash or a rebase, so the next sync keeps the ancestry. The repository allows only merge commits.
 - A version is upstream's version plus a counter, such as `0.15.51-a1`. The owner decided on 2026-12-22 that it lives in a git tag of that form, set at the first release. No file holds it.
 - The owner approved the facts corrections of pull request 13 on 2026-12-23.
+- The owner decided on 2026-12-23 that the 1:1 check compares sentences, not only lines. When the port changes an upstream line, each sentence on it that names no tool, and that no rule in this document asks to change, equals upstream's sentence byte for byte. Any other sentence that names no tool has a recorded reason.
 - The owner decided on 2026-12-23 that no file under `skills/` says whether, when, or how something was tested, because agents read those files at run time. [`port/proofs.tsv`](port/proofs.tsv) holds that, one row for each claim. A sentence stays in such a file only when an agent would act differently after reading it. Check A fails when a word of a proof status or a date is in a file that apstack added there. Upstream's own words stay.
 
 These tables grant exemptions from the port checks. The owner reviews every row that a PR adds or changes in them:
@@ -217,15 +218,20 @@ These tables grant exemptions from the port checks. The owner reviews every row 
 - `port/moves.tsv` lists the approved moves. A file at a move's destination is compared with the move's source in `vendor`.
 - `port/adapters-and-sheets.tsv` declares each adapter and facts-sheet file by path. The banned-name check skips only these files and the repo's own metadata. It also lets the golden test files of `statechart` hold one name, as [Names that stay in core](#names-that-stay-in-core) describes.
 - `port/allowed-names.tsv` holds the allow rules, one ban each.
-- `port/name-exceptions.tsv` and `port/hunk-exceptions.tsv` record single lines and single hunks that the checks accept. A port deletes an upstream line only with a row in `port/hunk-exceptions.tsv` that gives the reason. Check B fails a hunk that removes more nonblank lines than it adds lines with a letter or a digit, even when each removed line names a tool. It also fails a hunk that opens an HTML comment. Check B proves that only lines with a banned name changed and that none vanished. It cannot prove that a replacement keeps the instruction, or that the lines of one rewritten hunk keep their order. The owner's review of the word diff covers that.
+- `port/name-exceptions.tsv` and `port/hunk-exceptions.tsv` record single lines and single hunks that the checks accept. A port deletes an upstream line only with a row in `port/hunk-exceptions.tsv` that gives the reason. Check B fails a hunk that removes more nonblank lines than it adds lines with a letter or a digit, even when each removed line names a tool. It also fails a hunk that opens an HTML comment.
+- `port/sentence-exceptions.tsv` records each sentence with no banned name that a port rewords or drops, on a line that holds a banned name. A row holds the path, upstream's sentence, and the reason, which names the rule or the section of this document that asks for the change. A row fails when the sentence is back, when `port/hunk-exceptions.tsv` records its hunk, when it is a duplicate, and when it has no reason.
 - The `deferred` and `removed` rows of `port/ledger.tsv`, and each row that goes back to `unported`.
+
+Check B ends a sentence at the end of a line or a table cell, and at a period, a question mark, or an exclamation mark, with any closing marks, before a space. It knows the abbreviations "e.g." and "i.e.", and no others. A clause after a colon or a dash belongs to its sentence. The check misses two cases, an end before a closing HTML tag and a cell in a table row with no leading pipe. The vendor snapshot has neither.
+
+Outside the recorded exceptions and these two cases, check B proves that only lines and sentences with a banned name changed, and that no line vanished. It cannot prove that a replacement keeps the instruction, that a sentence which the port adds belongs there, or that the lines and sentences of one rewritten hunk keep their order. The owner's review of the word diff covers that.
 
 `python3 port/checks.py report` lists those rows against `main`, plus every ban a PR adds, drops, or changes. CI prints the list on every PR. [`port/README.md`](port/README.md) shows how a port PR records its exceptions.
 
 A skill counts as ported when all of these hold:
 
 - The banned-name check passes.
-- Its diff against `vendor` touches only lines that named a tool or that [delegate in plain words](#lines-that-delegate-in-plain-words), plus the capabilities declaration and the start check, which need no exception.
+- Its diff against `vendor` touches only lines that named a tool or that [delegate in plain words](#lines-that-delegate-in-plain-words), plus the capabilities declaration and the start check, which need no exception. On those lines it changes only the sentences that named a tool or that a rule in this document asks to change.
 - The ledger records each exception.
 - For a hub skill, it has run a real task end to end.
 

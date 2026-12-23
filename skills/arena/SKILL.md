@@ -29,7 +29,7 @@ If a candidate produces no output, proceed with N-1 and note the dropout.
 
 ## Phase C: Cross-judge
 
-After all Phase B candidates complete, use the `subagent` capability to spawn one read-only judge from the `arena cross-judge pool` rows of `models.md`. The judge is never from the vendor of the model that this chat runs on, and two model families of one company are one vendor for that check, so use the first row whose `vendor` is another one. A `session` row never judges. If you do not know which model this chat runs on, use the first row that names a model and say that the vendor check did not run. If a model is rejected, use the closest available model of the same family, as step 3 of Phase A defines it, then the next such row. If no row can judge, skip the judge. Say so in each of these cases. While you read in Phase D, the judge scores each candidate, by path label, on each rubric criterion and recommends a base.
+After all Phase B candidates complete, use the `subagent` capability to spawn one read-only judge from the `arena cross-judge pool` rows of `models.md`. The judge is never from the vendor of the model that this chat runs on, and two model families of one company are one vendor for that check, so use the first row whose `vendor` is another one. A `session` row never judges. If you do not know the parent's model, use the first real slug and say that the vendor check did not run. If a model is rejected, use the closest available model of the same family, as step 3 of Phase A defines it, then the next such row. If no row can judge, skip the judge. Say so in each of these cases. While you read in Phase D, the judge scores each candidate, by path label, on each rubric criterion and recommends a base.
 
 ## Phase D: Pick a base
 

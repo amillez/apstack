@@ -25,8 +25,16 @@ B  1:1 diff: a file that came from vendor keeps its vendor mode. Its vendor sour
    lines as it removes, unless port/hunk-exceptions.tsv records that exact hunk. A replacement
    line holds a letter or a digit, and a hunk opens no more HTML comments than it removes, so
    filler does not stand in for a deleted line. A deleted line needs a row with its reason.
-   Check B proves that only lines with a banned name changed and that none vanished. It cannot
-   prove that a replacement keeps the instruction. Review of the word diff covers that.
+   Where a removed line holds a banned name, each of its sentences that holds none is in the
+   hunk's new text word for word, unless port/sentence-exceptions.tsv records the sentence with a
+   reason. A sentence ends at the end of a line or a table cell, and at . ! or ?, with any closing
+   marks, before a space. The check knows the abbreviations "e.g." and "i.e.", and no others. A
+   clause after a colon or a dash belongs to its sentence. The check misses two cases, an end before
+   a closing HTML tag and a cell in a table row with no leading pipe. The vendor snapshot has neither.
+   Outside the recorded exceptions and these two cases, check B proves that only lines and sentences
+   with a banned name changed and that no line vanished. It cannot prove that a replacement keeps the
+   instruction, that an added sentence belongs there, or that the lines and sentences of one hunk keep
+   their order. Review of the word diff covers that.
    The comparison leaves out a SKILL.md's capabilities declaration, `  apstack-capabilities:
    <names>` under `metadata:` in the frontmatter, and the start check, the START_CHECK line that
    opens the body of a SKILL.md with a declaration, right under its title, with a blank line
@@ -56,6 +64,7 @@ MOVES = "port/moves.tsv"
 DECLARED = "port/adapters-and-sheets.tsv"
 HUNK_EXCEPTIONS = "port/hunk-exceptions.tsv"
 NAME_EXCEPTIONS = "port/name-exceptions.tsv"
+SENTENCE_EXCEPTIONS = "port/sentence-exceptions.tsv"
 BANNED = "port/banned-names.tsv"
 ALLOWED = "port/allowed-names.tsv"
 PROOFS = "port/proofs.tsv"
@@ -112,6 +121,11 @@ DECLARATION = re.compile(rf"  {DECLARATION_KEY} ([\w-]+(?: [\w-]+)*)")
 SETEXT_H1 = re.compile(r" {0,3}=+[ \t]*")
 
 WORD = re.compile(r"[^\W_]")
+LETTER = re.compile(r"[^\W\d_]")
+LIST_MARKER = re.compile(r"\s*(?:(?:[-*+>]|#+|\d+\.)\s+)*")
+CELL_END = re.compile(r"(?<!\\)\|")
+# A sentence ends at . ! or ?, with any closing marks, but not at "e.g." or "i.e.".
+SENTENCE_END = re.compile(r"""(?<=[.!?])(?<!\be\.g\.)(?<!\bi\.e\.)(["'”’)\]*_`]*)\s+""")
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@")
 VENDOR_LINES = re.compile(r"^\d+,\d+$")
 DIGEST = re.compile(r"^[0-9a-f]{12}$")
@@ -139,6 +153,13 @@ def digest(text):
 def lines_of(text):
     lines = text.split("\n")
     return lines[:-1] if lines and lines[-1] == "" else lines
+
+
+def sentences(line):
+    """The sentences of a line that hold a letter, without its list marker. A table cell ends a sentence too."""
+    text = line[LIST_MARKER.match(line).end():]
+    cells = CELL_END.split(text) if text.startswith("|") else [text]
+    return [part.strip() for cell in cells for part in SENTENCE_END.sub(r"\1\n", cell).split("\n") if LETTER.search(part)]
 
 
 def frontmatter(text):
@@ -202,6 +223,7 @@ class Repo:
         self.declared = self._table(DECLARED, ["path", "kind", "reason"])
         self.hunk_exceptions = self._table(HUNK_EXCEPTIONS, ["path", "vendor_lines", "digest", "reason"])
         self.name_exceptions = self._table(NAME_EXCEPTIONS, ["path", "name", "digest", "reason"])
+        self.sentence_exceptions = self._table(SENTENCE_EXCEPTIONS, ["path", "sentence", "reason"])
         self.base = self._snapshot()
         self.vendor = self._tree(self.base) if self.base else {}
         self.banned = [(row.name, row.pattern) for row in self._patterns(BANNED, ["name", "pattern", "source"])]
@@ -377,6 +399,13 @@ class Repo:
                     self.problems.append(f"{path}:{row.number}: digest must be the 12 hex characters the check prints")
                 if not row.reason.strip():
                     self.problems.append(f"{path}:{row.number}: exception needs a reason")
+        seen = set()
+        for row in self.sentence_exceptions:
+            if (row.path, row.sentence) in seen:
+                self.problems.append(f"{SENTENCE_EXCEPTIONS}:{row.number}: duplicate exception")
+            seen.add((row.path, row.sentence))
+            if not row.reason.strip():
+                self.problems.append(f"{SENTENCE_EXCEPTIONS}:{row.number}: exception needs a reason")
 
     def names_in(self, line, path):
         """Bans that apply to `path` with a match in `line` that no allow rule for that ban covers."""
@@ -490,6 +519,7 @@ def check_declarations(repo):
 def check_b(repo):
     problems = check_declarations(repo)
     excepted = {(row.path, row.vendor_lines, row.digest): row for row in repo.hunk_exceptions}
+    recorded = {(row.path, row.sentence): row for row in repo.sentence_exceptions}
     used = set()
     for row in repo.ledger:
         on_main, from_vendor = STATUSES[row.status]
@@ -537,10 +567,22 @@ def check_b(repo):
             if reasons:
                 problems.append(f"{row.path}: hunk at vendor lines {hunk.lines} (digest {hunk.digest}) {' and '.join(reasons)}. "
                                 f"Undo it, or record it in {HUNK_EXCEPTIONS} with a reason.")
+            kept = Counter(sentence for line in added for sentence in sentences(line))
+            due = Counter(sentence for line in removed if line not in clean for sentence in sentences(line)
+                          if not repo.names_in(sentence, row.path))
+            for sentence in (due - kept).elements():
+                # A row covers one place, so its reason is never taken for a second one.
+                if recorded.pop((row.path, sentence), None) is None:
+                    problems.append(f"{row.path}: hunk at vendor lines {hunk.lines} (digest {hunk.digest}) rewords or drops a sentence "
+                                    f"with no banned name. Put it back word for word, or record it in {SENTENCE_EXCEPTIONS} "
+                                    f"with a reason: {sentence}")
     for key, row in excepted.items():
         if key not in used:
             problems.append(f"{HUNK_EXCEPTIONS}:{row.number}: no hunk of ported file {row.path} at vendor lines "
                             f"{row.vendor_lines} with digest {row.digest}")
+    for row in recorded.values():
+        problems.append(f"{SENTENCE_EXCEPTIONS}:{row.number}: {row.path} does not reword this sentence, "
+                        f"or {HUNK_EXCEPTIONS} already records its hunk. Delete the row.")
     return problems
 
 
@@ -606,6 +648,7 @@ POLICY = [
     (ALLOWED, "allow rules", "+"),
     (NAME_EXCEPTIONS, "name exceptions", "+"),
     (HUNK_EXCEPTIONS, "hunk exceptions", "+"),
+    (SENTENCE_EXCEPTIONS, "sentence exceptions", "+"),
     (LEDGER, "files deferred, removed or back to unported", "+"),
     (BANNED, "bans", "+-"),
 ]
