@@ -29,6 +29,7 @@ Claude	(?i)\bclaude\b	DESIGN.md: Claude Code
 Codex	(?i)\bcodex\b	DESIGN.md
 Grok	(?i)\bgrok\b	DESIGN.md: Grok Build
 Gemini	(?i)\bgemini\b	DESIGN.md
+Antigravity	(?i)\bantigravity\b	DESIGN.md: Antigravity CLI
 Orca	(?i)\borca\b	DESIGN.md
 T3 Code	(?i)\bt3 ?code\b	DESIGN.md
 GitHub	(?i)\bgithub	DESIGN.md: GitHub forge adapter
