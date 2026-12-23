@@ -46,6 +46,7 @@ port/evals/codex.models.md	added	The role table of a run on Codex.
 port/evals/codex.py	added	Reads a Codex transcript into the form of events.py.
 port/evals/events.py	added	The form of one session that every reader writes and every judge reads.
 port/evals/grok-build.models.md	added	The role table of a run on Grok Build.
+port/evals/grok-helpers.models.md	added	The role table of a run whose helpers are Grok Build agents.
 port/evals/grok_build.py	added	Reads a Grok Build transcript into the form of events.py.
 port/evals/judge.py	added	Judges saved sessions, prints the rates, and writes the setup of a scenario.
 port/evals/results.tsv	added	The rate of each check, with its harness, model, commit and day.
@@ -116,6 +117,7 @@ port/evals/samples/starts-grok.jsonl	added	A cut-down transcript for the eval te
 port/evals/samples/starts-t3.jsonl	added	A cut-down transcript for the eval tests.
 port/evals/samples/starts-t3/helpers/claude-code/1.jsonl	added	A made-up helper transcript for the eval tests.
 port/evals/samples/starts-t3/helpers/claude-code/2.jsonl	added	A made-up helper transcript for the eval tests.
+port/evals/scenarios/brief-helpers-grok.toml	added	Eval scenario: a skill starts Grok Build helpers while a capability is none.
 port/evals/scenarios/brief-helpers-t3.toml	added	Eval scenario: the same as brief-helpers, with T3 Code threads as the helpers.
 port/evals/scenarios/brief-helpers.toml	added	Eval scenario: a skill starts helpers while a capability is none.
 port/evals/scenarios/missing-forge.toml	added	Eval scenario: the file of a capability is missing.

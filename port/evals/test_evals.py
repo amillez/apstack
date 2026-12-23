@@ -651,6 +651,12 @@ class CommandTest(unittest.TestCase):
                     elif given != "missing":
                         self.assertEqual((judge.ADAPTERS / given).read_bytes(), file.read_bytes())
 
+    def test_setup_copies_the_role_table_that_the_judge_reads(self):
+        for name, model in {"brief-helpers": "claude-opus-5-6", "brief-helpers-grok": "grok-4.7"}.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as project:
+                self.output("setup", "claude-code", str(scenario(name)), project)
+                self.assertEqual([(model, "medium"), (model, "low")], judge.role_rows(Path(project, ".apstack/models.md"))["interrogate reviewers"])
+
     def test_every_scenario_sets_every_capability(self):
         root = HERE.parent.parent
         capabilities = set(judge.port.CAPABILITY_SECTION.findall((root / judge.port.CAPABILITIES).read_text()))

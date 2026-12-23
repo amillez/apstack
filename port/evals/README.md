@@ -53,11 +53,12 @@ A scenario is a TOML file in `scenarios/`.
 | `prompts` | What the user types. A run uses one of them, and the judge refuses a session that started with another. Only the sentence of step 4 may follow it. |
 | `checks` | The checks that must hold |
 | `role` | The role in `models.md` whose rows the helpers run on |
+| `models` | The role table, when it is not the one of the harness. Its helpers then run in another harness. |
 | `[config]` | One entry for each capability: `none`, `missing`, or an adapter in `skills/setup-apstack/adapters/`. Every capability has an entry, so the operator's own user folder decides none of them. |
 | `[target]` | The host, owner and repository that the prompt is about |
 | `[tools.<capability>]` | What counts as a use of the capability: the `programs` that a shell runs, the `hosts` that a fetch reaches, and the `calls`, the names of the harness's own tools, where `*` stands for any text. For the `adapter` check, `reads` and `forms` list the commands that the adapter gives, and `ruled_out` those that it says not to use. |
 
-`<harness>.models.md` is the role table that `setup` copies and that the judge compares helpers with.
+`<harness>.models.md`, or the file in `models`, is the role table that `setup` copies and that the judge compares helpers with.
 
 ## The checks
 

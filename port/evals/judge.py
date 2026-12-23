@@ -92,6 +92,11 @@ def skill_of(prompt):
     return re.search(r"^/([\w-]+)|<skills>/([\w-]+)/SKILL\.md", prompt).group(1, 2)
 
 
+def table_of(scenario, harness):
+    """The role table of a run. A scenario names its own when its helpers run in another harness."""
+    return HERE / scenario.get("models", f"{harness}.models.md")
+
+
 def role_rows(models):
     """The (model, effort) seats of each role in a models.md."""
     rows = {}
@@ -113,7 +118,7 @@ def open_run(harness, scenario_path, transcript):
     if prompt is None:
         raise Unreadable(f"not a run of {Path(scenario_path).name}, its first prompt is {short(typed)!r}")
     skill = next(filter(None, skill_of(prompt)))
-    return Run(scenario, role_rows(HERE / f"{harness}.models.md"), session, skill, load_of(session, skill))
+    return Run(scenario, role_rows(table_of(scenario, harness)), session, skill, load_of(session, skill))
 
 
 def load_of(session, skill):
@@ -378,9 +383,10 @@ def judge(harness, scenario, transcript):
 
 
 def setup(harness, scenario, project):
+    scenario = tomllib.loads(Path(scenario).read_text())
     folder = Path(project) / ".apstack"
     folder.mkdir(exist_ok=True)
-    for name, given in tomllib.loads(Path(scenario).read_text())["config"].items():
+    for name, given in scenario["config"].items():
         target = folder / f"{name}.md"
         if given == "missing":
             target.unlink(missing_ok=True)
@@ -388,7 +394,7 @@ def setup(harness, scenario, project):
             target.write_text("none\n")
         else:
             shutil.copyfile(ADAPTERS / given, target)
-    shutil.copyfile(HERE / f"{harness}.models.md", folder / "models.md")
+    shutil.copyfile(table_of(scenario, harness), folder / "models.md")
 
 
 def main(argv):
