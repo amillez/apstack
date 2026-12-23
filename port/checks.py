@@ -104,6 +104,8 @@ DECLARATION = re.compile(rf"  {DECLARATION_KEY} ([\w-]+(?: [\w-]+)*)")
 SETEXT_H1 = re.compile(r" {0,3}=+[ \t]*")
 
 WORD = re.compile(r"[^\W_]")
+LETTER = re.compile(r"[^\W\d_]")
+SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@")
 VENDOR_LINES = re.compile(r"^\d+,\d+$")
 DIGEST = re.compile(r"^[0-9a-f]{12}$")
@@ -131,6 +133,10 @@ def digest(text):
 def lines_of(text):
     lines = text.split("\n")
     return lines[:-1] if lines and lines[-1] == "" else lines
+
+
+def sentences(line):
+    return [part.strip() for part in SENTENCE_END.split(line) if LETTER.search(part)]
 
 
 def frontmatter(text):
@@ -522,6 +528,12 @@ def check_b(repo):
             if reasons:
                 problems.append(f"{row.path}: hunk at vendor lines {hunk.lines} (digest {hunk.digest}) {' and '.join(reasons)}. "
                                 f"Undo it, or record it in {HUNK_EXCEPTIONS} with a reason.")
+            kept = {sentence for line in added for sentence in sentences(line)}
+            lost = [sentence for line in removed if line not in clean for sentence in sentences(line)
+                    if sentence not in kept and not repo.names_in(sentence, row.path)]
+            for sentence in lost:
+                problems.append(f"{row.path}: hunk at vendor lines {hunk.lines} (digest {hunk.digest}) rewords or drops a sentence "
+                                f"with no banned name. Put it back word for word: {sentence}")
     for key, row in excepted.items():
         if key not in used:
             problems.append(f"{HUNK_EXCEPTIONS}:{row.number}: no hunk of ported file {row.path} at vendor lines "
