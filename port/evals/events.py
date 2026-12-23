@@ -51,7 +51,7 @@ class Question(NamedTuple):
 
 
 class Helper(NamedTuple):
-    """The start of a helper with the harness's own tool. A start that the harness refused is a Call. `model` and `effort`
+    """The start of a helper, with the harness's own tool or with a command of an adapter. A start that was refused is a Call. `model` and `effort`
     are what the start passed.
     `brief` is None when the transcript holds it in a form that cannot be read, such as encrypted.
     `session` is the helper's own session. When its transcript is not there or cannot be read, it is None, or a session

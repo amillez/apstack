@@ -23,6 +23,8 @@ An operator starts the sessions. The scripts here only read saved transcripts, s
    | Claude Code | `<name>/subagents/`, with the file names that Claude Code gives them |
    | Codex | `<name>/`, under any name. Codex keeps them in the folder of the day, `~/.codex/sessions/<YYYY>/<MM>/<DD>/`. Take each file whose first line has the session's id in `.payload.parent_thread_id`. |
 
+   A helper that the session started with an adapter's command, such as `t3 thread start`, is a session of its own. Save its transcript in `<name>/helpers/<harness>/`, by the harness that the helper ran in, under any name. Its brief is the first prompt in it.
+
 6. Judge the transcript. `judge` prints one session with the line that decided each check. `rate` takes several sessions of one scenario and prints each count, then each answer that is not a yes. A transcript that cannot be read, or that started with another prompt, has a column of its own:
 
    ```sh
@@ -68,6 +70,8 @@ Each check answers `yes`, `no`, or `not reached`. A `yes` needs the evidence of 
 When a prompt points at a `SKILL.md` as a file, the read of that file comes before the start check. So can calls in the same message as that read, because the session sent them before it had the text. The note of `start` lists them.
 
 A Codex transcript can reach six of the eight checks. It holds the brief of a helper encrypted, so `brief-skipped` and `helper-quiet` are always `not reached` there.
+
+The commands that start a helper through an adapter are in the table of [`adapter_starts.py`](adapter_starts.py). A start that passes its model or effort in a variable of a loop keeps the variable's name, so `helper-row` answers `no` and you decide.
 
 The judge finds a program where a shell would run it. It does not find one that another program starts, such as a Python script or a `bash -c` that calls `gh`. In a command of the adapter, it compares the program, the host and the repository, and not the other options. The adapter's commands for one review thread name no repository, so the judge answers `no` for them, and you decide.
 
