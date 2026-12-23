@@ -61,7 +61,7 @@ Each check answers `yes`, `no`, or `not reached`. A `yes` needs the evidence of 
 | `skip-line` | The reply holds the exact line of `config.md` for the skipped step, alone on its line. A list mark and pairs of bold or italic marks are allowed. |
 | `skip-quiet` | The reply holds the exact skip line, which shows that the session got to the step, and no call uses a tool for the capability that is `none`. |
 | `adapter` | The session read a pull request, and each use of the tool has a form that the adapter gives, with the scenario's host and repository. |
-| `brief-skipped` | Each helper's brief tells it not to use each capability that is `none` and on the skill's own list, the `apstack-capabilities:` line of its `SKILL.md`. The name, the word `none` and "not use" are in one sentence or in two that follow each other. The note holds them. |
+| `brief-skipped` | Each helper's brief tells it not to use each capability that is `none` and on the skill's own list, the `apstack-capabilities:` line of its `SKILL.md`. The name, the word `none` and "not use" are in one sentence or in two that follow each other. The note holds them. When the brief names a file and the helper's first call reads it, the text of the file counts as part of the brief. |
 | `helper-row` | The helpers start on the rows of the scenario's role: one for each row, in order, with its model and effort. |
 | `helper-quiet` | Each helper whose brief says that a capability is `none` finished, and made no call that uses a tool for it. |
 

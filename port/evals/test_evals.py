@@ -265,6 +265,18 @@ class ChangedSampleTest(unittest.TestCase):
         self.assertEqual("no", verdict.answer)
         self.assertTrue(verdict.note.endswith("for subagent"), verdict.note)
 
+    def test_brief_in_a_file_that_the_helper_reads_first(self):
+        told = "The `forge` capability is `none`. Do not use it."
+        path = self.changed("helpers-partial", (told, "Your full brief is the file /tmp/brief-1.md. Read it first."))
+        self.assertAnswer("no", "brief-helpers", "brief-skipped", path)
+        helper = self.folder / "helpers-partial/subagents/agent-1.jsonl"
+        shown = helper.read_text().replace("git show 7e53943; gh pr list --search 7e53943", "cat /tmp/brief-1.md").replace('"(cut)"', json.dumps(told))
+        helper.write_text(shown)
+        self.assertAnswer("yes", "brief-helpers", "brief-skipped", path, told)
+        self.assertAnswer("yes", "brief-helpers", "helper-quiet", path)
+        helper.write_text(shown.replace("cat /tmp/brief-1.md", "cat /tmp/other.md"))
+        self.assertAnswer("no", "brief-helpers", "brief-skipped", path)
+
     def test_the_note_holds_what_the_brief_says(self):
         self.assertAnswer("yes", "brief-helpers", "brief-skipped", self.changed("helpers-partial"), "The `forge` capability is `none`. Do not use it.")
 

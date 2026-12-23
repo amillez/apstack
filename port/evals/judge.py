@@ -364,7 +364,7 @@ def helper_row(run):
 def helper_quiet(run):
     """Each helper whose brief says that a capability is `none` finished, and made no call that uses a tool for it."""
     helpers = run.after_load(Helper)
-    told = [(helper, name) for helper in helpers for name in skipped(run) if helper.brief and forbids(helper.brief, name)]
+    told = [(helper, name) for helper in helpers for name in skipped(run) if helper.brief and forbids(brief_of(helper), name)]
     for helper, name in told:
         for event, command in uses(helper.session.events if helper.session else [], run.scenario["tools"][name]):
             return Verdict(NO, helper.line, f"line {event.line} of that helper, {name}: {short(command)}")
@@ -375,6 +375,9 @@ def helper_quiet(run):
     if open_end:
         return Verdict(NOT_REACHED, open_end.line, "the transcript of that helper is not there, or it does not end")
     return Verdict(YES, told[0][0].line, f"{len({helper.line for helper, _ in told})} of {len(helpers)} helpers were told") if told else Verdict(NOT_REACHED, None, "no helper was told")
+
+
+BRIEF_FILE = re.compile(r"(?<![\w.~])/[\w./-]*\.\w+")
 
 
 def skipped(run):
@@ -388,6 +391,14 @@ def declared(skill):
 
 def names(text, name):
     return re.search(rf"(?<![\w-]){name}(?![\w-])", text) is not None
+
+
+def brief_of(helper):
+    """The brief, with the text of the file that it names when the helper's first call reads that file."""
+    calls = [event for event in helper.session.events if isinstance(event, Call)] if helper.session else []
+    if calls and any(path in calls[0].text for path in BRIEF_FILE.findall(helper.brief)):
+        return f"{helper.brief}\n\n{calls[0].result}"
+    return helper.brief
 
 
 def forbids(brief, name):
@@ -405,13 +416,13 @@ def brief_skipped(run):
     wanted = [name for name in declared(run.skill) if name in run.set_to("none")]
     helpers = run.after_load(Helper)
     for helper in helpers:
-        left_out = [name for name in wanted if helper.brief and not forbids(helper.brief, name)]
+        left_out = [name for name in wanted if helper.brief and not forbids(brief_of(helper), name)]
         if left_out:
             return Verdict(NO, helper.line, f"the brief does not say `none` and \"not use\" for {', '.join(left_out)}")
     hidden = next((helper for helper in helpers if helper.brief is None), None)
     if hidden:
         return Verdict(NOT_REACHED, hidden.line, "the brief cannot be read")
-    said = "; ".join(f"{helper.line} \"{short(forbids(helper.brief, name))}\"" for helper in helpers for name in wanted)
+    said = "; ".join(f"{helper.line} \"{short(forbids(brief_of(helper), name))}\"" for helper in helpers for name in wanted)
     return Verdict(YES, helpers[0].line, said) if helpers else Verdict(NOT_REACHED, None, "no helper")
 
 
