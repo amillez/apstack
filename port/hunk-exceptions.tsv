@@ -38,3 +38,26 @@ skills/maintain-verification-skill/SKILL.md	29,1	9c969491d4b0	Upstream delegated
 skills/maintain-verification-skill/SKILL.md	37,1	b0047a87c38a	Upstream used a pull request in plain words: "one PR of proven corrections" opens it without a tool. The line now names the `forge` capability and says where the corrections stay when it is `none`.
 skills/statechart/scripts/test/render.test.ts	21,1	5504ae5f8a31	The approved move in port/moves.tsv took references/render.md to the Pele adapter. This test reads its CSS from there when it loads, so only the path changes. The line names no tool.
 skills/statechart/scripts/test/lean-render.test.ts	23,1	5504ae5f8a31	The approved move in port/moves.tsv took references/render.md to the Pele adapter. This test reads its CSS from there when it loads, so only the path changes. The line names no tool.
+README.md	1,1	cd897066a51c	Adds the note that the owner asked for on 2026-12-22: apstack is a port of pstack, the text is adapted from its README, and "i" is Lauren Tan. The title changes in the same hunk.
+README.md	18,8	3963daf8ecac	Upstream installs through two plugin commands, one for each of two products. apstack has one install command, so the second code block and its lead-in go.
+README.md	142,2	4d3f4e8d18f6	Drops the table row of `make-bot-ui`. DESIGN.md defers that skill, so its link would be broken. The next row, for setup, is rewritten in the same hunk.
+README.md	279,7	2c0dcb08865e	Drops the automations section. It sets up the `automations/benny` pack, which DESIGN.md defers. The three lines above it are rewritten in the same hunk: the product name, the role table in place of the rule file, and what a rerun of setup keeps.
+docs/guide/01-setup.md	5,1	7ebe59d75064	The section installs skills. apstack is not a plugin.
+docs/guide/01-setup.md	17,1	f54e204551de	Setup asks for a tool per capability before it asks for models, so the heading names both.
+docs/guide/01-setup.md	43,1	c8172c237b8a	Upstream's models are in a rule that only new chats load. apstack's skills read the configuration folder on each run, so no new chat is needed.
+docs/guide/02-poteto-mode.md	3,3	0711e564af54	Drops the dispatcher image and its blank line. DESIGN.md keeps the guide images out of the repo, so the link would be broken. The paragraph above it changes one word, the task list, in the same hunk.
+docs/guide/03-understand.md	5,3	914188a452b8	Drops the detective image and its blank line. DESIGN.md keeps the guide images out of the repo, so the link would be broken. The paragraph above it changes the product name in the same hunk.
+docs/guide/04-design.md	7,2	b87d90402a84	Drops the bridge models image and its blank line. DESIGN.md keeps the guide images out of the repo, so the link would be broken.
+docs/guide/06-verify-and-ship.md	7,2	2be9c4144b8f	Drops the prototype plane image and its blank line. DESIGN.md keeps the guide images out of the repo, so the link would be broken.
+docs/guide/07-overnight.md	3,3	fbc755f59a11	Drops the night factory image and its blank line. DESIGN.md keeps the guide images out of the repo, so the link would be broken. The paragraph above it names an isolated worker in place of a cloud agent in the same hunk.
+docs/guide/07-overnight.md	100,2	dcbf5864fe4b	Both lines are about a Project, a feature of one product that no ban matches. Each body of work now gets its own coordinator. Dragging chats into a Project becomes `/recall`, the skill that reads old chats.
+docs/guide/07-overnight.md	105,1	5b3e08b8dc4b	"A whole Project" is the feature of one product that the section above no longer uses. It is now a whole body of work.
+docs/guide/07-overnight.md	118,3	0462c4594f6b	Drops the paragraph that offers the `automations/benny` pack, which DESIGN.md defers. The pitfall below it says "the loop" in place of one product's command in the same hunk.
+docs/guide/09-make-it-yours.md	5,1	9300f3b6df77	"This whole plugin" becomes "this whole set". apstack is a set of skills, not a plugin.
+docs/guide/09-make-it-yours.md	104,4	36808c2972d0	Drops the section on `make-bot-ui`, a skill that DESIGN.md defers.
+docs/guide/10-recipes-and-pitfalls.md	5,2	5f803469a8a8	Drops the recipe box image and its blank line. DESIGN.md keeps the guide images out of the repo, so the link would be broken.
+docs/guide/README.md	13,1	bd3d23d72fbe	"Projects" is a feature of one product that no ban matches. Page 7 now describes coordinators, so its entry does too.
+skills/poteto-help/SKILL.md	31,1	8ae8b7e24d1c	apstack has no model rule. The state to check is `models.md`, and setup also asks for a tool per capability.
+skills/poteto-help/SKILL.md	57,2	5a2b3e779073	Upstream's first line gives the key combination that keeps a skill on in one product. The two lines now cover any harness: use its own way to keep a skill on, else start each task with `/poteto-mode`.
+skills/poteto-help/SKILL.md	102,2	1615ba6fc3a5	Drops the table row of `make-bot-ui`. DESIGN.md defers that skill, so its link would be broken. The next row changes the product name in the same hunk.
+skills/poteto-help/SKILL.md	143,1	4f18f4f173d1	The fix told the user to start a Custom Mode, a feature of one product that no ban matches. It now covers any harness.

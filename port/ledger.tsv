@@ -6,7 +6,7 @@ path	status	note
 CREDITS.md	added	Credit to Lauren Tan and upstream pstack at the pinned commit.
 DESIGN.md	added	The agreed apstack design.
 LICENSE	ported	Lauren Tan notice unchanged. Adds an amillez copyright line for the modifications.
-README.md	unported	
+README.md	ported	
 automations/benny/FOR_AGENTS.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
 automations/benny/README.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
 automations/benny/skills/reproduce-and-fix-issues/SKILL.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
@@ -19,19 +19,19 @@ automations/benny/skills/triage-issue-reports/references/routing.example.md	defe
 automations/benny/templates/configuration.example.yaml	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
 automations/benny/templates/reproduce-automation-prompt.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
 automations/benny/templates/triage-automation-prompt.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
-docs/guide/01-setup.md	unported	
-docs/guide/02-poteto-mode.md	unported	
-docs/guide/03-understand.md	unported	
-docs/guide/04-design.md	unported	
-docs/guide/05-build-and-clean.md	unported	
-docs/guide/06-verify-and-ship.md	unported	
-docs/guide/07-overnight.md	unported	
-docs/guide/08-principles.md	unported	
-docs/guide/09-make-it-yours.md	unported	
-docs/guide/10-recipes-and-pitfalls.md	unported	
-docs/guide/README.md	unported	
-docs/harness/claude-code.md	unported	
-plugin.json	unported	Kept. Vendor-neutral manifest and the home of the apstack version string (0.15.51-aN). Port it with the README.
+docs/guide/01-setup.md	ported	
+docs/guide/02-poteto-mode.md	ported	
+docs/guide/03-understand.md	ported	
+docs/guide/04-design.md	ported	
+docs/guide/05-build-and-clean.md	ported	
+docs/guide/06-verify-and-ship.md	ported	
+docs/guide/07-overnight.md	ported	
+docs/guide/08-principles.md	ported	
+docs/guide/09-make-it-yours.md	ported	
+docs/guide/10-recipes-and-pitfalls.md	ported	
+docs/guide/README.md	ported	
+docs/harness/claude-code.md	removed	Maps upstream's tool names to those of one harness, Claude Code. apstack's skills name no tool, and skills/setup-apstack/sheets/claude-code.md holds the facts about that harness. Owner's decision of 2026-12-22.
+plugin.json	removed	Plugin manifest. apstack installs with npx skills add, which reads only skill folders, so nothing reads it. Owner's decision of 2026-12-22.
 port/README.md	added	How to port a file and record its exceptions.
 port/adapters-and-sheets.tsv	added	Adapter and sheet files that may name tools. Check A skips them.
 port/allowed-names.tsv	added	Rules that let a match of one ban through check A.
@@ -87,9 +87,10 @@ skills/no-comments/agents/openai.yaml	added	Marks the skill slash-only for a har
 skills/no-comments/comment-sicko.md	ported	
 skills/no-prose/SKILL.md	ported	
 skills/no-prose/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
-skills/poteto-help/SKILL.md	unported	
-skills/poteto-help/references/prompting.md	unported	
-skills/poteto-help/references/recipes.md	unported	
+skills/poteto-help/SKILL.md	ported	
+skills/poteto-help/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
+skills/poteto-help/references/prompting.md	ported	
+skills/poteto-help/references/recipes.md	ported	
 skills/poteto-mode/SKILL.md	ported	
 skills/poteto-mode/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/poteto-mode/playbooks/authoring-a-skill.md	ported	
