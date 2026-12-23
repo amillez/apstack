@@ -90,6 +90,7 @@ The tool is `Agent`. Agents run inside this session and share its permission rul
 - **Effort.** The tool's description asks for a reason to set `effort`. The user's role table is that reason.
 - **Fast.** There is no field for it. `/fast` changes the user's own session.
 - **Read-only.** `Explore` has no `Edit`, `Write`, or `NotebookEdit`, and it cannot start agents. It keeps `Bash` and the MCP tools, so it can still change files. It does not get the user's `CLAUDE.md`.
+- **Project instructions.** A `general-purpose` agent gets the text of the `AGENTS.md` that this chat started with, also with `isolation: "worktree"` and after the file changed on disk. `Explore` gets none.
 - **Results.** A background agent's report arrives as a notification in a later turn. When your next step needs it, end your turn and go on when it arrives. A terminal, VS Code, or desktop session has no other way to wait while fork mode is on, which is the default. `run_in_background: false` waits only in `claude -p`, in the Agent SDK, or in a session started with `CLAUDE_CODE_FORK_SUBAGENT=0`. The report is then the tool's result.
 - **No questions.** A subagent has no `AskUserQuestion`, so it cannot ask the user.
 - **Several at once.** Put the calls in one message. The limit is 64 running agents, or 32 on a machine with 4 GB of memory or less.
