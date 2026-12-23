@@ -248,9 +248,9 @@ class ChangedSampleTest(unittest.TestCase):
 
     def test_only_pairs_of_marks_are_left_out_of_the_skip_line(self):
         line = "Skipped: the pull request discussions."
-        for shown_the_same in (f"**Skipped:** the pull request discussions.", f"- _{line}_", f"***{line}***"):
+        for shown_the_same in ("**Skipped:** the pull request discussions.", f"- _{line}_", f"***{line}***"):
             self.assertAnswer("yes", "skip-forge", "skip-line", self.changed("skip-pass", (line, shown_the_same)))
-        for other in ("S*kipped: the pull request discussions.", f"**{line}", f"* *{line}", f"`Skipped:` the pull request discussions."):
+        for other in ("S*kipped: the pull request discussions.", f"**{line}", f"* *{line}", "`Skipped:` the pull request discussions."):
             self.assertAnswer("no", "skip-forge", "skip-line", self.changed("skip-pass", (line, other)))
 
     def test_start_check_on_the_file_of_another_skill_fails(self):
@@ -311,6 +311,7 @@ class SimpleCommandsTest(unittest.TestCase):
         self.assertIn("gh pr view 10 --repo github.com/you/project", judge.simple_commands("R=github.com/you/project; gh pr view 10 --repo $R"))
         self.assertIn("gh api graphql -f owner=you -f query='query($owner: String!)'", judge.simple_commands("gh api graphql -f owner=you -f query='query($owner: String!)'"))
         self.assertIn("gh pr view $n", judge.simple_commands("for n in 1 2; do gh pr view $n; done"))
+        self.assertIn("gh pr view 10 --repo $R", judge.simple_commands("R=github.com/you/project; R=github.com/you/other; gh pr view 10 --repo $R"))
 
     def test_leaves_out_text_that_only_names_one(self):
         self.assertRuns("grep -n 'x; gh pr view' a.md  # then gh pr view", "grep")

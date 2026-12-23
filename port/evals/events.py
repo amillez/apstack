@@ -14,9 +14,10 @@ class Prompt(NamedTuple):
 
 
 class Skill(NamedTuple):
-    """The harness put the text of a skill into the chat."""
+    """The harness put the text of a skill into the chat. `path` is its SKILL.md, or None when the harness does not say."""
     line: int
     name: str
+    path: Optional[str]
 
 
 class Text(NamedTuple):
@@ -39,7 +40,7 @@ class Call(NamedTuple):
 
 
 class Question(NamedTuple):
-    """A question through a tool that holds the session until the user answers."""
+    """A question through a tool that holds the session until the user answers. An error or a refusal is not an answer."""
     line: int
     step: str
     text: str
@@ -48,10 +49,11 @@ class Question(NamedTuple):
 
 class Helper(NamedTuple):
     """The start of a helper with the harness's own tool. `model` and `effort` are what the start passed.
-    `session` is the helper's own session, or None when its transcript is not there."""
+    `brief` is None when the transcript holds it in a form that cannot be read, such as encrypted.
+    `session` is the helper's own session, or None when its transcript is not there or cannot be read."""
     line: int
     step: str
-    brief: str
+    brief: Optional[str]
     model: Optional[str]
     effort: Optional[str]
     session: Optional["Session"]
