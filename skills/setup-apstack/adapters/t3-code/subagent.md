@@ -2,7 +2,7 @@
 
 Start each agent as a T3 Code thread in the project's folder. A thread is a full agent session, so it can run another vendor's model. Commands are from T3 Code 0.1.17. If yours is different, read `t3 thread <command> --help` first.
 
-**Works when** `t3 thread list` succeeds in your repository, on the machine that runs the T3 Code server, and the T3 Code project has that repository as its root and tracks no other one. No command shows the last two. Ask the user, who sees them in the project's settings in the app, or use your `t3_project_list` tool if T3 Code started this chat. T3 Code does not have to have started this chat. When `t3 thread list` answers that no project matches, ask the user before you run `t3 project add <repository-root>`. When the server has a data folder of its own, add `--base-dir <folder>` to every `t3` command.
+**Works when** `t3 thread list` succeeds in your repository, on the machine that runs the T3 Code server. T3 Code does not have to have started this chat. When `t3 thread list` answers that no project matches, ask the user before you run `t3 project add <repository-root>`. When the server has a data folder of its own, add `--base-dir <folder>` to every `t3` command.
 
 ## Choose the provider and the model
 
@@ -26,7 +26,7 @@ t3 thread start <project-folder> - --title '<title>' --provider <provider> --mod
 It prints `Thread <id>` at once, and the agent's last message when the agent ends. Keep the id, because every later command takes it.
 
 - **Brief.** It stands alone. Give absolute paths, the limits, and what to report.
-- **Folder.** The thread works in the project's folder. That also holds when you pass a path in another git worktree of the same repository. If this chat works in such a worktree, give its absolute path in the brief, and tell the agent to work only there. The user can set new threads to start in a worktree of their own, which also makes one in each tracked repository. `t3 thread show <id>` then prints a branch and a path under the thread's id. Agents that edit the same files need their own worktrees, which is the isolated worker's job.
+- **Folder.** The thread works in the project's folder. That also holds when you pass a path in another git worktree of the same repository. If this chat works in such a worktree, give its absolute path in the brief, and tell the agent to work only there. The user can set new threads to start in a worktree of their own, which can also make one in each repository that the project tracks. `t3 thread show <id>` then prints a branch and a path under the thread's id. Agents that edit the same files need their own worktrees, which is the isolated worker's job.
 - **Read-only.** T3 Code has no such flag. Write "change no files, branches, or remotes" in the brief, and check `git status` when the agent ends. The agent keeps all its tools.
 - **Several at once.** T3 Code sets no limit. Start up to about four, each with its own command in the background, then more as those return.
 

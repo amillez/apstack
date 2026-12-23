@@ -2,7 +2,7 @@
 
 Start the worker as a T3 Code thread in a new git worktree that T3 Code creates on this machine. A thread is a full agent session, so it can run another vendor's model. Commands are from T3 Code 0.1.17. If yours is different, read `t3 thread <command> --help` first.
 
-**Works when** `t3 thread list` succeeds in your repository, on the machine that runs the T3 Code server, and the T3 Code project has that repository as its root and tracks no other one. No command shows the last two. Ask the user, who sees them in the project's settings in the app, or use your `t3_project_list` tool if T3 Code started this chat. A start also makes a branch and a worktree in the tracked repositories, and no flag leaves one out. T3 Code does not have to have started this chat. When `t3 thread list` answers that no project matches, ask the user before you run `t3 project add <repository-root>`. When the server has a data folder of its own, add `--base-dir <folder>` to every `t3` command.
+**Works when** `t3 thread list` succeeds in your repository, on the machine that runs the T3 Code server, and the project is that git repository. T3 Code does not have to have started this chat. When `t3 thread list` answers that no project matches, ask the user before you run `t3 project add <repository-root>`. When the server has a data folder of its own, add `--base-dir <folder>` to every `t3` command.
 
 ## Where the worker runs
 
@@ -33,6 +33,8 @@ Start the worker as a T3 Code thread in a new git worktree that T3 Code creates 
    ```
 
 It prints `Thread <id>` at once, and the worker's last message when the worker ends. Keep the id, because every later command takes it.
+
+In a project that tracks other repositories, a start can also make a branch and a worktree in each of them, and no flag leaves one out. Clean those up too.
 
 T3 Code has no read-only flag, so a read-only worker keeps all its tools. When it ends, check that `git -C <worktree> status --short` prints nothing and that `git -C <worktree> rev-parse HEAD` is still the start commit.
 

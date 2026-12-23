@@ -82,9 +82,9 @@ The Pele adapter, `skills/setup-apstack/adapters/pele/`, covers `render-visual`.
 
 The T3 Code adapters, `skills/setup-apstack/adapters/t3-code/`, cover `subagent` and `isolated-worker`. They make these detail choices:
 
-- They use T3 Code's own command line, `t3 thread`, and not the tools that T3 Code gives the agents it starts. So they also work in a chat that T3 Code did not start. They name five of those tools, for listing the projects and the models, answering several questions, stopping a thread, and starting agents from an agent, because the command line cannot do the first four.
+- They use T3 Code's own command line, `t3 thread`, and not the tools that T3 Code gives the agents it starts. So they also work in a chat that T3 Code did not start. They name four of those tools, for listing the models, answering several questions, stopping a thread, and starting agents from an agent, because the command line cannot do the first three.
 - A start uses `--wait` without `--json`. That form prints the thread's id at once, and the exit code says how the run ended. With `--json`, the id comes only at the end.
-- They work for a project that has the repository as its root and tracks no other one. T3 Code also makes a branch and a worktree in the tracked repositories, and its command line cannot leave one out.
+- In a project that tracks other repositories, a worker's start can also make a branch and a worktree in each of them, and T3 Code's command line cannot leave one out. The adapter states this and asks the user nothing.
 - A worker starts from a commit id and not from a branch name. With a name, T3 Code starts from the remote's copy if there is one, unless a project setting turns that off. So a start commit does not have to be pushed.
 - A subagent works in the project's folder. A caller that works in another git worktree gives that path in the brief, because T3 Code has no flag for the folder.
 - **The limits.** T3 Code cannot make an agent read-only, start a worker on another machine, or archive or delete a thread from the command line. The adapters say so where the agent has to act on it.
