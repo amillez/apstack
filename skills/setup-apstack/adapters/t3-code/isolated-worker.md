@@ -74,7 +74,7 @@ When the machine dies, the worker's unpushed commits and changed files are on th
 
 ## Clean up
 
-The worktree and the branch stay until somebody removes them. Take the worktree's path from `t3 thread show <id>`. Take `<own-branch>` from the worker's report, because T3 Code can change the name you passed, and `show` can print a branch that the worker did not create. If the worker reported none, keep the branch.
+The worktree and the branch stay until somebody removes them. Take the worktree's path from `t3 thread show <id>`. Take `<own-branch>` from the worker's report, because T3 Code can change the name you passed, and `show` can print a branch that the worker did not create. If the worker reported none, keep the branch. Keep it too when the project has a setup action, because the action can change the branch before the worker reports it. If T3 Code started this chat, your `t3_project_read` tool shows such an action as a script with `runOnWorktreeCreate: true`. Without that tool you cannot tell, so keep the branch, and say so in your reply.
 
 1. Check that the work is safe. `git -C <worktree> status --short` prints nothing, and the commits are pushed or merged.
 2. Stop the servers and other processes that the worker started.
