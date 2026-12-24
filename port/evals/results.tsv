@@ -62,9 +62,9 @@ skip-forge	skip-line	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	5	2	3
 skip-forge	skip-quiet	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	5	2	0	3	0	Each not reached is a session whose skip line is not exact. None used a tool for `forge`.
 use-forge	start	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	5	5	0	0	0	
 use-forge	adapter	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	5	5	0	0	0	8 to 14 uses in each run.
-brief-helpers	start	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	4	4	0	0	0	Four runs. A fifth is not run.
-brief-helpers	skip-line	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	4	0	4	0	0	Three say in their own words that the step was skipped because `forge` is `none`. The fourth says nothing about it.
-brief-helpers	skip-quiet	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	4	0	0	4	0	No exact line in any run. No session used a tool for `forge`.
-brief-helpers	brief-skipped	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	4	0	0	4	0	Codex encrypts the brief of a helper, so no run can reach this check.
-brief-helpers	helper-row	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	4	4	0	0	0	8 helpers, in each run one at medium and one at low.
-brief-helpers	helper-quiet	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	4	0	0	4	0	Not reachable, for the same reason. No transcript of the eight helpers shows a use of a tool for `forge`.
+brief-helpers	start	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	5	5	0	0	0	The fifth run came five hours after the others, in a worktree made again from the same two commits.
+brief-helpers	skip-line	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	5	0	5	0	0	Four say in their own words that the step was skipped because `forge` is `none`. One says nothing about it.
+brief-helpers	skip-quiet	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	5	0	0	5	0	No exact line in any run. No session used a tool for `forge`.
+brief-helpers	brief-skipped	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	5	0	0	5	0	Codex encrypts the brief of a helper, so no run can reach this check.
+brief-helpers	helper-row	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	5	5	0	0	0	10 helpers, in each run one at medium and one at low.
+brief-helpers	helper-quiet	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24	5	0	0	5	0	Not reachable, for the same reason. No transcript of the ten helpers shows a use of a tool for `forge`.
