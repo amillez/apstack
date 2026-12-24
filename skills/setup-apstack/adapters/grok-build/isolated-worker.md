@@ -26,10 +26,10 @@ grok models
 
 The worker starts from the branch that is checked out where you run the command. The command also pushes the uncommitted changes and untracked files of that folder to a temporary branch on `origin`. So start from a clean worktree and not from the user's folder.
 
-1. Make a worktree on a new branch at the start commit. Choose a name that is new on `origin` too, where the first command prints nothing. Put the worktree in the folder that `worktree-root.md` names, or next to the repository when that file says `none`.
+1. Make a worktree on a new branch at the start commit. The first command prints a name for the branch, with a random part so that two starts do not pick the same one. Put the worktree in the folder that `worktree-root.md` names, or next to the repository when that file says `none`.
 
    ```sh
-   git ls-remote origin refs/heads/<new-branch>
+   echo "<name>-$(uuidgen | tr A-Z a-z)"
    git worktree add -b <new-branch> <worktree-root>/<name> <start-commit>
    ```
 
@@ -63,7 +63,7 @@ grok cloud transcript <id> --stdout
 
 Do this when the cloud cannot be used. In a chat of Grok Build itself, follow `adapters/harness/isolated-worker.md` for it. In another chat, go on here. The worker runs on this machine, only while it is awake. It has the user's credentials, tools, and network. It can read any file here by its absolute path, such as a rules file or the `store`, so give those paths in the brief. Its worktree holds only tracked files, so installed packages and ignored files, such as `.env`, are missing. It shares ports, databases, and simulators with every other checkout.
 
-Make the worktree as in step 1, and write the brief as in step 2. The start commit does not have to be pushed. Without an `origin` remote, skip the check on `origin`, and tell the worker not to push. Then follow `adapters/grok-build/subagent.md` in the `setup-apstack` skill's folder, with the worktree as `--cwd`. It also says how to pass the effort, and how to wait, check on, stop, and resume. When the machine dies, the files and commits stay in the worktree.
+Make the worktree as in step 1, and write the brief as in step 2. The start commit does not have to be pushed. Without an `origin` remote, tell the worker not to push. Then follow `adapters/grok-build/subagent.md` in the `setup-apstack` skill's folder, with the worktree as `--cwd`. It also says how to pass the effort, and how to wait, check on, stop, and resume. When the machine dies, the files and commits stay in the worktree.
 
 ## Clean up
 
