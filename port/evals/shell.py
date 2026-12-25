@@ -64,9 +64,10 @@ def simple_commands(script):
 
 
 def words(command):
-    """The words that the shell passes on, without their quotes. A blank inside a word becomes `_`, and `--a=b` becomes two words."""
+    """The words that the shell passes on, without their quotes. A blank inside a word becomes `_`, and `--a=b` becomes two words.
+    `--a=--b` stays one, because `--b` is a value there and not an option."""
     try:
         found = shlex.split(command.replace("\\\n", " "))
     except ValueError:
         found = command.split()
-    return " ".join(re.sub(r"^(--[\w-]+)=", r"\1 ", re.sub(r"\s", "_", word)) for word in found)
+    return " ".join(re.sub(r"^(--[\w-]+)=(?!-)", r"\1 ", re.sub(r"\s", "_", word)) for word in found)

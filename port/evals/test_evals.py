@@ -308,6 +308,12 @@ class ChangedSampleTest(SampleCopy):
         for said in ("Command running in background with ID: b1.", "{}\\nCommand did not complete within its 120s timeout and was moved to the background (ID: b1)."):
             background = ('"content": "(cut)"}]}}', f'"content": "{said}"}}]}}, "toolUseResult": {{"backgroundTaskId": "b1"}}}}')
             self.assertAnswer("not reached", "use-forge", "adapter", self.changed("adapter-pass", background), "3 uses")
+            with self.subTest(said, record="none"):
+                self.assertAnswer("not reached", "use-forge", "adapter", self.changed("adapter-pass", ('"content": "(cut)"', f'"content": "{said}"')), "3 uses")
+
+    def test_read_that_only_prints_the_words_of_a_background_command_has_ended(self):
+        printed = ('"content": "(cut)"}]}}', '"content": "Command running in background with ID: b1."}]}, "toolUseResult": {"stdout": "(cut)"}}')
+        self.assertAnswer("yes", "use-forge", "adapter", self.changed("adapter-pass", printed))
 
     def test_note_says_when_the_read_ran_together_with_other_commands(self):
         together = ("gh pr view 10 --repo github.com/amillez/apstack --json comments,reviews", "gh pr view 10 --repo github.com/amillez/apstack --json comments,reviews; echo done")
@@ -523,6 +529,17 @@ class AdapterStartTest(SampleCopy):
     def test_look_at_the_help_starts_no_helper(self):
         for command in ("t3 thread start --help", "grok -p x -m grok-4.7 --help"):
             self.assertEqual([], started_by(Call(1, "1", "shell", "Bash", command, None, "")), command)
+
+    def test_start_whose_prompt_file_is_named_like_an_option_is_a_helper(self):
+        path = self.changed("starts-grok", ("--prompt-file /tmp/briefs/more.md --resume 00000000-0000-4000-8000-000000000001", "--prompt-file=--help"))
+        self.assertAnswer("no", "brief-helpers-grok", "helper-row", path, "3 of 2 rows started")
+
+    def test_start_that_failed_is_not_a_helper_when_the_output_has_the_words_of_a_background_command(self):
+        words = "Command running in background with ID: old-job."
+        path = self.changed("starts-grok", ("grok --prompt-file /tmp/briefs/more.md --resume 00000000-0000-4000-8000-000000000001",
+                                            f"echo '{words}'; false && grok --prompt-file /tmp/briefs/more.md"),
+                            (r'"content": "{\"text\": \"No findings.\"}"', rf'"is_error": true, "content": "Exit code 1\n{words}"'))
+        self.assertEqual(2, len(self.helpers(path)))
 
     def test_the_table_knows_the_command_of_each_adapter(self):
         for adapter in ("t3-code/subagent.md", "grok-build/subagent.md"):

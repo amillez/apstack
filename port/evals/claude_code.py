@@ -12,6 +12,7 @@ from evals.events import Call, Helper, Prompt, Question, Session, Skill, Text
 SKILL_TEXT = re.compile(r"Base directory for this skill: (\S*?([^/\s]+))\n")
 TYPED_SKILL = re.compile(r"<command-name>(.*?)</command-name>(?:\s*<command-args>(.*?)</command-args>)?", re.S)
 WEB_TOOLS = {"WebFetch", "WebSearch"}
+IN_BACKGROUND = re.compile(r"^Command (?:running in background with ID: |.*moved to the background \(ID: )", re.M)
 
 
 def blocks(content):
@@ -20,6 +21,14 @@ def blocks(content):
 
 def plain(content):
     return "\n".join(block.get("text", "") for block in blocks(content or ""))
+
+
+def in_the_background(record, block):
+    """A command can start in the background or move there later. The record of the result says it, and so does the text. A command
+    can also print those words, so the text decides only when there is no record and the result is no error."""
+    if "toolUseResult" in record:
+        return isinstance(record["toolUseResult"], dict) and record["toolUseResult"].get("backgroundTaskId")
+    return not block.get("is_error") and IN_BACKGROUND.search(plain(block.get("content")))
 
 
 def helper_transcripts(path):
@@ -43,9 +52,8 @@ def read(path):
     answers = [(number, block) for number, record in records for block in blocks(record["message"]["content"]) if block["type"] == "tool_result"]
     results = {block["tool_use_id"]: (number, plain(block.get("content"))) for number, block in answers}
     errors = {block["tool_use_id"] for _, block in answers if block.get("is_error")}
-    # A command can start in the background or move there later. The text of the result says it in several ways.
-    in_background = {block["tool_use_id"] for _, record in records if isinstance(record.get("toolUseResult"), dict) and record["toolUseResult"].get("backgroundTaskId")
-                     for block in record["message"]["content"] if block["type"] == "tool_result"}
+    in_background = {block["tool_use_id"] for _, record in records for block in blocks(record["message"]["content"])
+                     if block["type"] == "tool_result" and in_the_background(record, block)}
     helpers = helper_transcripts(path)
     model = effort = None
     events = []
