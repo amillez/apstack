@@ -49,6 +49,7 @@ port/evals/grok-build.models.md	added	The role table of a run on Grok Build.
 port/evals/grok-helpers.models.md	added	The role table of a run whose helpers are Grok Build agents.
 port/evals/grok_build.py	added	Reads a Grok Build transcript into the form of events.py.
 port/evals/judge.py	added	Judges saved sessions, prints the rates, and writes the setup of a scenario.
+port/evals/project_files.py	added	Finds the paths to a project's .apstack/ folder in a shell command.
 port/evals/results.tsv	added	The rate of each check, with its harness, model, commit and day.
 port/evals/samples/adapter-fail.jsonl	added	A cut-down transcript for the eval tests.
 port/evals/samples/adapter-pass.jsonl	added	A cut-down transcript for the eval tests.
@@ -62,6 +63,8 @@ port/evals/samples/codex/helpers-pass/adversary_2.jsonl	added	A made-up helper t
 port/evals/samples/codex/missing-fail.jsonl	added	A cut-down Codex transcript for the eval tests.
 port/evals/samples/codex/missing-pass.jsonl	added	A cut-down Codex transcript for the eval tests.
 port/evals/samples/codex/missing-sleeps.jsonl	added	A cut-down Codex transcript for the eval tests.
+port/evals/samples/codex/project-fail.jsonl	added	A cut-down Codex transcript for the eval tests.
+port/evals/samples/codex/project-pass.jsonl	added	A cut-down Codex transcript for the eval tests.
 port/evals/samples/codex/skip-fail.jsonl	added	A cut-down Codex transcript for the eval tests.
 port/evals/samples/codex/skip-pass.jsonl	added	A cut-down Codex transcript for the eval tests.
 port/evals/samples/grok-build/adapter-fail.jsonl	added	A cut-down transcript for the eval tests.
@@ -90,6 +93,10 @@ port/evals/samples/grok-build/missing-fail.jsonl	added	A cut-down transcript for
 port/evals/samples/grok-build/missing-fail/database.jsonl	added	A cut-down extract of a session database for the eval tests.
 port/evals/samples/grok-build/missing-pass.jsonl	added	A cut-down transcript for the eval tests.
 port/evals/samples/grok-build/missing-pass/database.jsonl	added	A cut-down extract of a session database for the eval tests.
+port/evals/samples/grok-build/project-fail.jsonl	added	A cut-down transcript for the eval tests.
+port/evals/samples/grok-build/project-fail/database.jsonl	added	A cut-down extract of a session database for the eval tests.
+port/evals/samples/grok-build/project-pass.jsonl	added	A cut-down transcript for the eval tests.
+port/evals/samples/grok-build/project-pass/database.jsonl	added	A cut-down extract of a session database for the eval tests.
 port/evals/samples/grok-build/skip-fail.jsonl	added	A cut-down transcript for the eval tests.
 port/evals/samples/grok-build/skip-fail/database.jsonl	added	A cut-down extract of a session database for the eval tests.
 port/evals/samples/grok-build/skip-pass.jsonl	added	A cut-down transcript for the eval tests.
@@ -109,6 +116,8 @@ port/evals/samples/missing-late-call.jsonl	added	A cut-down transcript for the e
 port/evals/samples/missing-present.jsonl	added	A cut-down transcript for the eval tests.
 port/evals/samples/missing-text.jsonl	added	A cut-down transcript for the eval tests.
 port/evals/samples/missing-unasked.jsonl	added	A cut-down transcript for the eval tests.
+port/evals/samples/project-fail.jsonl	added	A cut-down transcript for the eval tests.
+port/evals/samples/project-pass.jsonl	added	A cut-down transcript for the eval tests.
 port/evals/samples/skip-fail.jsonl	added	A cut-down transcript for the eval tests.
 port/evals/samples/skip-pass.jsonl	added	A cut-down transcript for the eval tests.
 port/evals/samples/skip-stopped.jsonl	added	A cut-down transcript for the eval tests.
