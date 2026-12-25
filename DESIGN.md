@@ -106,9 +106,9 @@ The Grok Build adapters, `skills/setup-apstack/adapters/grok-build/`, and the Gr
 
 The Orca adapters, `skills/setup-apstack/adapters/orca/`, make these detail choices, which the owner can overrule:
 
-- They start Grok Build in a terminal of its own, with the row's model and effort in the environment variable `GROK_CONFIG`, and then give the brief to that terminal. The owner asked on 2026-12-25 that the row's effort is used. A start with `--effort` from a terminal saves the effort as the user's default. Grok Build's guide says the same of `--model`. The variable holds for one run and saves nothing.
+- They start Grok Build in a terminal of its own, with the row's model and effort in the environment variable `GROK_CONFIG`, and then give the brief to that terminal. The owner asked on 2026-12-25 that the row's effort is used. A start with `--effort` from a terminal saves the effort as the user's default. Grok Build's guide says the same of `--model`. The variable lays its values over the user's configuration for that one process. It does not limit what Grok Build writes after the start.
 - Orca refuses to give a brief to an existing terminal when the caller is an Orca worker itself. There, and on a paired server, where nobody has tried the terminal way, the start names the model and leaves the effort out, and the agent says so in its reply.
-- The Grok Build terminal runs with `--always-approve`, as the Grok Build adapters do, because an agent that waits for an approval in a background tab looks like a slow one.
+- The Grok Build terminal runs with `--always-approve`, as the Grok Build adapters do, because an agent that waits for an approval in a background tab looks like a slow one. Grok Build's sandbox is off by default, so such an agent can write outside the worktree. The calling agent tells the user in its reply what the start allows.
 
 Setup can also wrap one of the user's own skills as an adapter. It reads the skill and checks it against the capability's contract. Then it writes an adapter that says what to pass, what comes back, and any gaps.
 

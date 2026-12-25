@@ -42,7 +42,7 @@ If a start fails, do only what the receipt's `next` says. If it names a `failedS
 
 ## Start Grok Build
 
-Start `grok` in a terminal of its own, with the row's model and effort in `GROK_CONFIG`. Those values hold for that one run, and the user's own settings stay as they are. Then give the brief to that terminal.
+Start `grok` in a terminal of its own, with the row's model and effort in `GROK_CONFIG`. It lays those values over the user's configuration for that one process. Then give the brief to that terminal.
 
 ```sh
 orca terminal create --environment local --worktree current --title '<title>' --command "GROK_CONFIG='{\"models\":{\"default\":\"<id>\",\"default_reasoning_effort\":\"<level>\"}}' grok --always-approve" --json
@@ -53,7 +53,7 @@ orca orchestration worker-start --environment local --spec-file <brief.md> --tas
 
 - The first command prints the handle in `result.terminal.handle`. Without an effort, leave `default_reasoning_effort` out.
 - Before the last command, check the line under the prompt on the screen. It names the model and the effort, such as `Grok 4.7 (medium)`. If it names another model, close the terminal and treat the row's model as rejected. If it names another effort, say so in your reply. If the screen shows something else first, such as a sign-in or the question whether to trust the folder, ask the user to answer it in that terminal, and wait. Do not answer it yourself.
-- `--always-approve` lets the agent run every tool without asking. Without it, the agent waits for the user at each approval.
+- `--always-approve` lets the agent run its tools without asking. Without it, the agent waits for the user at each approval. Tell the user in your reply what this start allows. Grok Build runs its tools without asking. Its sandbox is off unless the user's configuration turns it on, so it can write outside the worktree. The user's permission rules and hooks still apply.
 - The receipt names no model and no effort. The rest works as for every other worker, except that Orca does not close this terminal. Close it yourself, as under "Clean up".
 - Orca refuses `--terminal` when you are an Orca worker yourself. Then use the command of the section above with `--agent grok` and `--model`, and without `--effort`. If the row has an effort, say in your reply that Orca could not pass it, and that the agent ran on the user's own default effort.
 
