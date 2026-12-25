@@ -82,14 +82,16 @@ The Pele adapter, `skills/setup-apstack/adapters/pele/`, covers `render-visual`.
 
 The T3 Code adapters, `skills/setup-apstack/adapters/t3-code/`, cover `subagent` and `isolated-worker`. They make these detail choices:
 
-- They use T3 Code's own command line, `t3 thread`, and not the tools that T3 Code gives the agents it starts. So they also work in a chat that T3 Code did not start. They name four of those tools, for listing the models, answering several questions, stopping a thread, and starting agents from an agent, because the command line cannot do the first three.
+- They use T3 Code's own command line, `t3 thread`, and not the tools that T3 Code gives the agents it starts. So they also work in a chat that T3 Code did not start. They name some of those tools, for listing the models, answering several questions, stopping a thread, starting agents from an agent, and working on a linked machine, because the command line cannot do these, except the start of an agent.
 - A start uses `--wait` without `--json`. That form prints the thread's id at once, and the exit code says how the run ended. With `--json`, the id comes only at the end.
 - In a project that tracks other repositories, a worker's start can also make a branch and a worktree in each of them, and T3 Code's command line cannot leave one out. The adapter states this and asks the user nothing.
 - A worker starts from a commit id and not from a branch name. With a name, T3 Code starts from the remote's copy if there is one, unless a project setting turns that off. So a start commit does not have to be pushed.
 - The clean-up removes the worktree and leaves every branch in place, here and on `origin`. The agent names the worker's branch in its reply, and the user deletes it. The owner decided this on 2026-12-25 for the T3 Code and the Grok Build adapters, because four reviews in a row found a case where the adapter could not know that a branch was the worker's own. The Orca adapter and the local worktree adapter differ, because they can delete a merged branch. Upstream's worktree clean-up deletes no branch.
 - The agent takes the branch's name from the worker's report, because T3 Code can change the name that the caller passed. It renames its own form of temporary names, and adds a number when a tracked repository has the name.
 - A subagent works in the project's folder. A caller that works in another git worktree gives that path in the brief, because T3 Code has no flag for the folder.
-- **The limits.** T3 Code cannot make an agent read-only, start a worker on another machine, or archive or delete a thread from the command line. The adapters say so where the agent has to act on it.
+- They pass a row's `fast` in both directions. Without an option, a Codex that the user set to fast stays fast, so `no` is passed as `serviceTier=default`, and as `fastMode=false` for Claude. T3 Code refuses the option for a model that it knows no fast setting for. The agent then starts without it, and tells the user that the thread ran on the provider's default.
+- A worker runs on this machine by default. A machine that the user linked in T3 Code is used only when the user named it, as the Orca adapter does with a paired server. Only T3 Code's own tools reach it, so that needs a chat that T3 Code started. The adapter starts the worker there with `t3_thread_launch` and not with `delegate_task`, because `delegate_task` starts from the default branch of the project there, whatever this chat has checked out. The agent makes no link itself.
+- **The limits.** T3 Code cannot make an agent read-only, start a worker on a linked machine, or archive or delete a thread from the command line. The adapters say so where the agent has to act on it.
 - The agent asks the user before it adds a project to T3 Code, because the project then stays in the user's app.
 - The adapters suggest about four agents at once, as the Orca adapters do. T3 Code sets no limit.
 
@@ -102,9 +104,11 @@ The Grok Build adapters, `skills/setup-apstack/adapters/grok-build/`, and the Gr
 - A read-only agent runs with `--sandbox read-only` and keeps its shell, so it can still read git history and run checks.
 - The suggested role table of the sheet uses `grok-4.7` for the main rows and `session` for the seats of another model family or vendor. Grok Build can run models from other vendors, but its list does not say which ones the user's plan includes, so setup asks the user.
 
-The Orca adapters, `skills/setup-apstack/adapters/orca/`, make this detail choice, which the owner can overrule:
+The Orca adapters, `skills/setup-apstack/adapters/orca/`, make these detail choices, which the owner can overrule:
 
-- They leave `--effort` out for Grok Build, decided on 2026-12-23. Grok Build 2 can save the effort of a start as the user's default. That was measured for a worker start from a terminal in the current worktree. Its guide says the same of the model, which a worker needs, so the adapters still pass that. An adapter gives plain commands and states its limits, so these two add no step that puts the setting back. A row's effort is then not passed to Grok Build, and the agent says so in its reply.
+- They start Grok Build in a terminal of its own, with the row's model and effort in the environment variable `GROK_CONFIG`, and then give the brief to that terminal. The owner asked on 2026-12-25 that the row's effort is used. A start with `--effort` from a terminal saves the effort as the user's default. Grok Build's guide says the same of `--model`. The variable holds for one run and saves nothing.
+- Orca refuses to give a brief to an existing terminal when the caller is an Orca worker itself. There, and on a paired server, where nobody has tried the terminal way, the start names the model and leaves the effort out, and the agent says so in its reply.
+- The Grok Build terminal runs with `--always-approve`, as the Grok Build adapters do, because an agent that waits for an approval in a background tab looks like a slow one.
 
 Setup can also wrap one of the user's own skills as an adapter. It reads the skill and checks it against the capability's contract. Then it writes an adapter that says what to pass, what comes back, and any gaps.
 
