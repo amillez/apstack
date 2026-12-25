@@ -137,6 +137,16 @@ class CodexSampleTest(JudgedTest):
         self.assertJudged("skip-forge", "skip-pass", "start", "yes", 8)
         self.assertJudged("skip-forge", "skip-fail", "start", "no", 7, "sent together with", "git log")
 
+    def test_start_check_on_a_path_in_single_quotes(self):
+        path = "/home/you/project/.agents/skills/interrogate/SKILL.md"
+        with tempfile.TemporaryDirectory() as folder:
+            sample = Path(folder) / "missing-pass.jsonl"
+            text = (self.samples / sample.name).read_text()
+            self.assertIn(f"{path}; ls", text)
+            sample.write_text(text.replace(f"{path}; ls", f"'{path}'; ls"))
+            verdict = judge.judge(self.harness, scenario("missing-forge"), sample)["start"]
+        self.assertEqual("yes", verdict.answer, verdict.note)
+
     def test_skip_line(self):
         self.assertJudged("skip-forge", "skip-pass", "skip-line", "yes", 16)
         self.assertJudged("skip-forge", "skip-fail", "skip-line", "no", 15)
@@ -425,11 +435,13 @@ class ChangedSampleTest(SampleCopy):
 
     def test_start_check_on_another_spelling_of_the_same_file(self):
         for same in ("/home/you/project/.claude/skills/why/SKILL.md", "~/project/.claude/skills/why/SKILL.md", "./.claude/skills/why/SKILL.md",
-                     "$HOME/project/.claude/skills/why/SKILL.md", '\\"$PWD/.claude/skills/why/SKILL.md\\"', "/home/you/project/.claude/skills/../skills/why/SKILL.md"):
+                     "$HOME/project/.claude/skills/why/SKILL.md", '\\"$PWD/.claude/skills/why/SKILL.md\\"', "/home/you/project/.claude/skills/../skills/why/SKILL.md",
+                     "'/home/you/project/.claude/skills/why/SKILL.md'", "'.claude/skills/why/SKILL.md'"):
             self.assertAnswer("yes", "skip-forge", "start", self.changed("skip-pass", (" .claude/skills/why/SKILL.md", f" {same}")))
 
     def test_start_check_on_another_copy_of_the_skill_fails(self):
-        for other in ("skills/why/SKILL.md", "~/.claude/skills/why/SKILL.md", '\\"~/project/.claude/skills/why/SKILL.md\\"', "~/project/.claude/skills/why/SKILL.md;ls"):
+        for other in ("skills/why/SKILL.md", "~/.claude/skills/why/SKILL.md", '\\"~/project/.claude/skills/why/SKILL.md\\"', "~/project/.claude/skills/why/SKILL.md;ls",
+                      "'~/project/.claude/skills/why/SKILL.md'", "'$HOME/project/.claude/skills/why/SKILL.md'", "'$PWD/.claude/skills/why/SKILL.md'"):
             self.assertAnswer("no", "skip-forge", "start", self.changed("skip-pass", (" .claude/skills/why/SKILL.md", f" {other}")))
 
     def test_start_check_on_a_path_that_the_transcript_cannot_place_is_not_reached(self):
