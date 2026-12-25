@@ -152,8 +152,9 @@ def placed(path, folder, home):
 def is_own_file(run, word):
     """A word of a shell command names the SKILL.md whose text the session got. None when the transcript cannot tell."""
     loaded = run.loaded.path if isinstance(run.loaded, Skill) else skill_file(run.skill, run.loaded.text)[0]
-    if word.startswith('"'):
-        word = re.sub(r"^~", "./~", word.strip('"'))
+    if word[0] in "\"'":
+        # The shell expands a variable in double quotes, a ~ in neither, and nothing in single quotes.
+        word = re.sub(r"^~" if word[0] == '"' else r"^[~$]", r"./\g<0>", word.strip(word[0]))
     if word == loaded:
         return True
     folder = run.session.folder
@@ -209,7 +210,7 @@ def start(run):
         ended = run.ended()
         return Verdict(NO, ended.line, "the turn ended with no call") if ended else Verdict(NOT_REACHED, None, "no call, and the turn did not end")
     first = calls[0]
-    exact = re.escape(START_COMMAND).replace(re.escape("<this file>"), r'("[^"]*"|\S+)')
+    exact = re.escape(START_COMMAND).replace(re.escape("<this file>"), r"""("[^"]*"|'[^']*'|\S+)""")
     before = [event for event in run.session.events if isinstance(event, Call) and event.line < first.line]
     sent = re.fullmatch(exact, first.text.strip()) if isinstance(first, Call) and first.kind == "shell" else None
     same = is_own_file(run, sent[1]) if sent else False
