@@ -25,10 +25,10 @@ def plain(content):
 
 def in_the_background(record, block):
     """A command can start in the background or move there later. The record of the result says it, and so does the text. A command
-    can also print those words, so the text decides only when there is no record."""
+    can also print those words, so the text decides only when there is no record and the result is no error."""
     if "toolUseResult" in record:
         return isinstance(record["toolUseResult"], dict) and record["toolUseResult"].get("backgroundTaskId")
-    return IN_BACKGROUND.search(plain(block.get("content")))
+    return not block.get("is_error") and IN_BACKGROUND.search(plain(block.get("content")))
 
 
 def helper_transcripts(path):

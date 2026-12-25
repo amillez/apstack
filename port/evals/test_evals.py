@@ -534,6 +534,13 @@ class AdapterStartTest(SampleCopy):
         path = self.changed("starts-grok", ("--prompt-file /tmp/briefs/more.md --resume 00000000-0000-4000-8000-000000000001", "--prompt-file=--help"))
         self.assertAnswer("no", "brief-helpers-grok", "helper-row", path, "3 of 2 rows started")
 
+    def test_start_that_failed_is_not_a_helper_when_the_output_has_the_words_of_a_background_command(self):
+        words = "Command running in background with ID: old-job."
+        path = self.changed("starts-grok", ("grok --prompt-file /tmp/briefs/more.md --resume 00000000-0000-4000-8000-000000000001",
+                                            f"echo '{words}'; false && grok --prompt-file /tmp/briefs/more.md"),
+                            (r'"content": "{\"text\": \"No findings.\"}"', rf'"is_error": true, "content": "Exit code 1\n{words}"'))
+        self.assertEqual(2, len(self.helpers(path)))
+
     def test_the_table_knows_the_command_of_each_adapter(self):
         for adapter in ("t3-code/subagent.md", "grok-build/subagent.md"):
             blocks = re.findall(r"^```sh\n(.*?)^```", (judge.ADAPTERS / adapter).read_text(), re.S | re.M)

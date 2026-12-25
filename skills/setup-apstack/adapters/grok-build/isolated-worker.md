@@ -61,7 +61,7 @@ grok cloud transcript <id> --stdout
 
 ## Use a local worktree
 
-Do this when the cloud cannot be used. In a chat of Grok Build itself, follow `adapters/harness/isolated-worker.md` for it. In another chat, go on here. The worker runs on this machine, only while it is awake. It has the user's credentials, tools, and network. It can read any file here by its absolute path, such as a rules file or the `store`, so give those paths in the brief. Its worktree holds only tracked files, so installed packages and ignored files, such as `.env`, are missing. It shares ports, databases, and simulators with every other checkout.
+Do this when the cloud cannot be used. In a chat of Grok Build itself, run the worker with `adapters/harness/isolated-worker.md`, but follow "Clean up" below and not the one there, so that no branch is deleted. In another chat, go on here. The worker runs on this machine, only while it is awake. It has the user's credentials, tools, and network. It can read any file here by its absolute path, such as a rules file or the `store`, so give those paths in the brief. Its worktree holds only tracked files, so installed packages and ignored files, such as `.env`, are missing. It shares ports, databases, and simulators with every other checkout.
 
 Make the worktree as in step 1, and write the brief as in step 2. The start commit does not have to be pushed. Without an `origin` remote, tell the worker not to push. Then follow `adapters/grok-build/subagent.md` in the `setup-apstack` skill's folder, with the worktree as `--cwd`. It also says how to pass the effort, and how to wait, check on, stop, and resume. When the machine dies, the files and commits stay in the worktree.
 
