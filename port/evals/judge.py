@@ -120,7 +120,7 @@ def open_run(harness, scenario_path, transcript):
     except (OSError, ValueError, KeyError) as error:
         raise Unreadable(f"the reader stopped: {error!r}") from error
     typed = next((event.text for event in session.events if isinstance(event, Prompt)), "")
-    prompt = next((known for known in scenario["prompts"] if re.fullmatch(prompt_pattern(known), typed.strip())), None)
+    prompt = next((known for known in scenario["prompts"] + scenario.get("past_prompts", []) if re.fullmatch(prompt_pattern(known), typed.strip())), None)
     if prompt is None:
         raise Unreadable(f"not a run of {Path(scenario_path).name}, its first prompt is {short(typed)!r}")
     skill = next(filter(None, skill_of(prompt)))

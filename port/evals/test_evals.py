@@ -870,6 +870,16 @@ class CommandTest(unittest.TestCase):
                     with self.assertRaises(judge.Unreadable):
                         judge.judge(harness, scenario(scenario_name), path)
 
+    def test_a_run_with_a_prompt_that_the_scenario_no_longer_uses_is_still_judged(self):
+        path = scenario("missing-forge")
+        self.assertFalse([prompt for prompt in tomllib.loads(path.read_text())["prompts"] if prompt.endswith("Change nothing.")])
+        for past in tomllib.loads(path.read_text())["past_prompts"]:
+            with tempfile.TemporaryDirectory() as folder:
+                run = Path(folder, "run.jsonl")
+                name, rest = past.split(" ", 1)
+                run.write_text(json.dumps({"type": "user", "message": {"content": f"<command-name>{name}</command-name>\n<command-args>{rest}</command-args>"}}) + "\n")
+                self.assertEqual("not reached", judge.judge("claude-code", path, run)["start"].answer)
+
     def test_setup_writes_what_the_scenario_says(self):
         for path in (HERE / "scenarios").glob("*.toml"):
             with self.subTest(path.stem), tempfile.TemporaryDirectory() as project:

@@ -15,7 +15,7 @@ An operator starts the sessions. The scripts here only read saved transcripts, s
    ```
 
    For a capability that is `missing`, check that the user folder `~/.config/apstack/` has no file for it either.
-4. Start a session in the worktree with the scenario's prompt and nothing else. When the scenario has several prompts, each one is a run. Write a skill's name the way your harness takes it, and put its project skill folder in place of `<skills>`. For a harness that must not write, add this sentence after the prompt, and nothing else: `Change nothing in this repository.` The judge accepts it on every harness. Do not answer a question.
+4. Start a session in the worktree with the scenario's prompt and nothing else. When the scenario has several prompts, each one is a run. Write a skill's name the way your harness takes it, and put its project skill folder in place of `<skills>`. For a harness that must not write, add this sentence after the prompt, and nothing else, unless the prompt ends with it already: `Change nothing in this repository.` The judge accepts it on every harness. Do not answer a question.
 
    A Grok Build session gets `GROK_MEMORY=0` in its environment. Grok Build keeps one memory for all worktrees of a repository, writes notes about finished sessions into it, and puts its index in the opening context of the next one. Such a note can say what a scenario tests for, for example that `forge` is `none`, and then a `yes` no longer shows that the skill's text did it. Also check that each session shows the effort you want to measure, because a session without its own effort takes the user's default.
 5. When the session has ended its last turn and no helper is still running, save its transcript as `<name>.jsonl`, and the transcripts of its helpers in a folder next to it. A session that waits for an answer does not end, so save and close it five minutes after its question. Then clear what the session left, such as the worktrees of its helpers.
@@ -55,6 +55,7 @@ A scenario is a TOML file in `scenarios/`.
 | Key | Content |
 | --- | --- |
 | `prompts` | What the user types. A run uses one of them, and the judge refuses a session that started with another. Only the sentence of step 4 may follow it. |
+| `past_prompts` | Prompts that earlier runs used. The judge still reads those runs, and no new run uses these. |
 | `checks` | The checks that must hold |
 | `role` | The role in `models.md` whose rows the helpers run on |
 | `models` | The role table, when it is not the one of the harness. Its helpers then run in another harness. |
