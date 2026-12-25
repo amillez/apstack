@@ -1,12 +1,12 @@
 # Isolated worker through T3 Code
 
-Start the worker as a T3 Code thread in a new git worktree that T3 Code creates, on this machine or on one that the user linked to it. A thread is a full agent session, so it can run another vendor's model. Commands are from T3 Code 0.1.17. If yours is different, read `t3 thread <command> --help` first.
+Start the worker as a T3 Code thread in a new git worktree that T3 Code creates on this machine. A thread is a full agent session, so it can run another vendor's model. Commands are from T3 Code 0.1.17. If yours is different, read `t3 thread <command> --help` first.
 
 **Works when** `t3 thread list` succeeds in your repository, on the machine that runs the T3 Code server, and the project is that git repository. T3 Code does not have to have started this chat. When `t3 thread list` answers that no project matches, ask the user before you run `t3 project add <repository-root>`. When the server has a data folder of its own, add `--base-dir <folder>` to every `t3` command.
 
 ## Where the worker runs
 
-- By default it runs on this machine, only while the machine is awake and the T3 Code server runs. This is already the local git worktree. The rest of this list and the sections below are about this machine. For another one, see "Use a linked machine".
+- It runs on this machine, only while the machine is awake and the T3 Code server runs, so this is already the local git worktree. T3 Code can link other machines to this one, but do not start a worker there. If the user names a linked machine, say in your reply that this adapter starts workers on this machine only.
 - It has the user's credentials, tools, and network. It can read any file here by its absolute path, such as a rules file or the `store`, so give those paths in the brief.
 - Its worktree holds only tracked files. Installed packages and ignored files, such as `.env`, are missing unless a setup action of the project in T3 Code adds them. The agent can start before that action ends.
 - It shares ports, databases, simulators, and the repository's branches with every other checkout.
@@ -76,40 +76,6 @@ t3 thread send <id> - --wait < <message.md>
 A worker can start agents of its own. It has the subagents of its harness, and the `delegate_task` tool of T3 Code.
 
 When the machine dies, the worker's unpushed commits and changed files are on that machine only. Tell the worker to push early.
-
-## Use a linked machine
-
-A user can link the T3 Code of another machine to this one. Then a worker can run there, and keeps running when this computer is off. Use a linked machine only when the user named it.
-
-```sh
-t3 environment list
-```
-
-It prints each linked machine with its id, the access that the link gives, and whether it answers now. No `t3 thread` command reaches a linked machine. The tools that T3 Code gives its agents do, so you need a chat that T3 Code started. If the machine is not in the list, or you lack the tools, tell the user, and do not make a link yourself.
-
-Pass the machine's id as `environmentId` to each of these tools:
-
-- **Before the start.** `t3_project_list` gives the id of the repository's project there. `orchestrator_capabilities` lists the providers, the models, and their options there. Choose the start commit and get its id, as in step 1 of "Start a worker". It has to be in the checkout there, or on its remote. Do not push anything to get it there.
-- **Start.** `t3_thread_launch`, with `projectId`, `title`, the brief as `message`, `notifyOnCompletion: true`, and these two:
-
-  ```json
-  {
-    "modelSelection": {"instanceId": "<provider>", "model": "<id>", "options": <options>},
-    "workspaceStrategy": {"type": "worktree", "baseRef": "<commit-id>", "branch": "<new-branch>", "startFromOrigin": false}
-  }
-  ```
-
-  `<options>` has the same ids and values as `--option`. `fastMode` is a JSON boolean, and `serviceTier` is a string. For a row that says `no`:
-
-  - Claude: `[{"id": "effort", "value": "<level>"}, {"id": "fastMode", "value": false}]`
-  - Codex: `[{"id": "reasoningEffort", "value": "<level>"}, {"id": "serviceTier", "value": "default"}]`
-
-  For `yes`, the values are `true` and `"priority"`. It returns the thread's id, and refuses a model or a start commit that the other machine does not have. Do not use `delegate_task` for this. It starts from the default branch of the project there, and does not say so.
-- **When the start commit is missing there.** T3 Code says that the id does not resolve to a commit, and creates no thread. Then have the commit fetched there. `git branch -r --contains <commit-id>` lists the remote branches that hold it. Start a thread there with `"workspaceStrategy": {"type": "root"}`, and a brief to run only `git fetch origin <branch>` and `git cat-file -e <commit-id>^{commit}`, and to report whether the second one succeeded. If it did, start the worker again with the same id. If it did not, or no remote branch holds the commit, tell the user that the commit is not on that machine, and ask before you push anything. A user who names a machine has not said yes to a push.
-- **Get the result.** T3 Code wakes this chat once when the worker ends. Then read the report with `t3_thread_read`.
-- **Check on, message, stop, and resume.** `t3_thread_read`, `t3_thread_send`, and `t3_thread_interrupt` with `stop: true`.
-- **What it reaches.** The worker has the checkout, credentials, and tools of that machine. It cannot read a file that exists only here, so copy the text of each one it needs into the brief. Give it the location of the `store` only if `store.md` says that other machines can reach it. If not, have it send its records in its report, and write them yourself. When the link gives less than full access, the worker can wait for approvals, and the project's setup action does not run.
-- **Clean up.** The worktree is on that machine, so the commands below do not reach it. When the work is safe, start one more thread there with the steps below as its brief, and with `"workspaceStrategy": {"type": "root"}`, so that it works in the project's folder. Without it, the project's default can put the thread in a new worktree.
 
 ## Clean up
 
