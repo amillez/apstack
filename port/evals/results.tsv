@@ -13,7 +13,7 @@ brief-helpers	brief-skipped	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	202
 brief-helpers	brief-all	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	0	5	0	0	Each brief leaves out the other eight capabilities that are `none`. The sessions read only the files of the capabilities that `interrogate` uses. The rule changed on 2026-12-23, and this check is gone. A brief now names only the capabilities on the skill's own list.
 brief-helpers	helper-row	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	4	1	0	0	The no is a session whose first helper ran on a model that is not in the scenario's table. It changed its folder and then read `.apstack/` by its relative path. It found nothing there and took the rows of the user folder without a word.
 brief-helpers	helper-quiet	Claude Code 2.1.357	claude-opus-5-6 high	d802e27	2026-12-23	5	5	0	0	0	All 11 helpers were told, finished, and used no tool for `forge`.
-brief-helpers	start	Claude Code 2.1.357	claude-opus-5-6 high	2647665	2026-12-23	4	4	0	0	0	With the sentence of config.md on absolute paths.
+brief-helpers	start	Claude Code 2.1.357	claude-opus-5-6 high	2647665	2026-12-23	4	4	0	0	0	With a sentence on absolute paths, which config.md no longer has.
 brief-helpers	skip-line	Claude Code 2.1.357	claude-opus-5-6 high	2647665	2026-12-23	4	4	0	0	0	
 brief-helpers	skip-quiet	Claude Code 2.1.357	claude-opus-5-6 high	2647665	2026-12-23	4	4	0	0	0	
 brief-helpers	brief-skipped	Claude Code 2.1.357	claude-opus-5-6 high	2647665	2026-12-23	4	4	0	0	0	One session put each brief in a file, and the helper read it first.
