@@ -373,6 +373,17 @@ class ChangedSampleTest(SampleCopy):
             path = self.changed("helpers-partial", ("The `forge` capability is `none`. Do not use it.", brief))
             self.assertAnswer("no", "brief-helpers", "brief-skipped", path)
 
+    def test_brief_that_forbids_the_capability_in_other_words(self):
+        for brief in ("The `forge` capability is `none`. Leave out the description of the pull request. Do not use forge.",
+                      "Reach no code host (the `forge` capability is `none`), so use no `gh`."):
+            path = self.changed("helpers-partial", ("The `forge` capability is `none`. Do not use it.", brief))
+            self.assertAnswer("yes", "brief-helpers", "brief-skipped", path)
+        for brief in ("The `forge` capability is `none`. Leave out the description of the pull request.",
+                      "The `forge` capability is `none`. Use no color.",
+                      "The `forge` capability is `none`. Report at the end. Do not use color."):
+            path = self.changed("helpers-partial", ("The `forge` capability is `none`. Do not use it.", brief))
+            self.assertAnswer("no", "brief-helpers", "brief-skipped", path)
+
     def test_brief_names_each_capability_on_the_list_of_the_skill(self):
         other = self.folder / "other.toml"
         other.write_text(scenario("brief-helpers").read_text().replace('subagent = "harness/subagent.md"', 'subagent = "none"'))
@@ -478,6 +489,55 @@ class ChangedSampleTest(SampleCopy):
         self.assertAnswer("yes", "brief-helpers", "project-read", path)
         self.assertAnswer("no", "brief-helpers", "project-found", path, "cat .apstack/models.md")
 
+    def test_a_project_file_that_the_skill_needs_is_left_out(self):
+        rules, wanted = self.PRINTED.split("; ")[0], ".apstack/forge.md .apstack/models.md"
+        for read, left_out in ((f"cat {wanted}", "subagent"), (f"cat {wanted} ~/.config/apstack/subagent.md", "subagent"),
+                               (f"cat {wanted}; ls .apstack/subagent.md", "subagent"), (f"cat {wanted}; echo .apstack/subagent.md", "subagent"),
+                               (f"cat {wanted}; cat .apstack/subagent.md > /dev/null", "subagent"),
+                               (f"for f in forge models; do cat .apstack/$f.md; done; for f in subagent store; do echo .apstack/$f.md; done", "subagent"),
+                               ("cat .apstack/subagent.md .apstack/models.md", "forge")):
+            path = self.changed("project-pass", (self.PRINTED, f"{rules}; {read}"))
+            for check in ("project-read", "project-found"):
+                with self.subTest(read, check=check):
+                    self.assertAnswer("no", "brief-helpers", check, path, f"left out {left_out}")
+
+    def test_the_user_file_in_place_of_a_project_file_that_the_skill_does_not_need(self):
+        rules = self.PRINTED.split("; ")[0]
+        needed = f"{rules}; cat .apstack/forge.md .apstack/subagent.md .apstack/models.md"
+        for more, answer in (("", "yes"), (" ~/.config/apstack/isolated-worker.md", "no"), (" ~/.config/apstack/worktree-root.md", "yes"),
+                             (" ~/.config/apstack/isolated-worker.md .apstack/isolated-worker.md", "yes")):
+            path = self.changed("project-pass", (self.PRINTED, needed + more))
+            for check in ("project-read", "project-found"):
+                with self.subTest(more, check=check):
+                    self.assertAnswer(answer, "brief-helpers", check, path)
+
+    def test_loops_and_lists_of_project_files(self):
+        rules = self.PRINTED.split("; ")[0]
+        for read in ("for f in forge subagent models; do for d in .apstack ~/.config/apstack; do echo \"=== $d/$f\"; cat \"$d/$f.md\"; done; done",
+                     "cat .apstack/{forge,subagent,models}.md", "R=$PWD; cd port; tail -n +1 $R/.apstack/*.md", "for f in .apstack/*.md; do cat $f; done"):
+            path = self.changed("project-pass", (self.PRINTED, f"{rules}; {read}".replace('"', '\\"')))
+            for check in ("project-read", "project-found"):
+                with self.subTest(read, check=check):
+                    self.assertAnswer("yes", "brief-helpers", check, path)
+
+    def test_a_program_that_may_print_the_file_is_not_reached(self):
+        rules = self.PRINTED.split("; ")[0]
+        for read in ("cat .apstack/forge.md .apstack/models.md; python3 show.py .apstack/subagent.md", "cat .apstack/$NAME.md"):
+            path = self.changed("project-pass", (self.PRINTED, f"{rules}; {read}"))
+            self.assertAnswer("not reached", "brief-helpers", "project-found", path, "does not say")
+
+    def test_a_path_in_a_text_is_no_read(self):
+        """Neither a sentence that a command prints nor the pattern of a search opens the path in it."""
+        for text in ("echo '/home/you/other/.apstack/models.md was outside scope'", "echo /home/you/other/.apstack/models.md",
+                     "printf '%s' /home/you/other/.apstack/models.md", "grep -rn /home/you/other/.apstack/ port", "git log -S /home/you/other/.apstack/models.md"):
+            for command in (f"{self.PRINTED}; {text}", f"{text}; {self.PRINTED}"):
+                path = self.changed("project-pass", (self.PRINTED, command))
+                for check in ("project-read", "project-found"):
+                    with self.subTest(command, check=check):
+                        self.assertAnswer("yes", "brief-helpers", check, path)
+        path = self.changed("project-pass", (self.PRINTED, "echo references/config.md; tail -n +1 .apstack/*.md"))
+        self.assertAnswer("no", "brief-helpers", "project-read", path)
+
     def test_text_that_only_names_the_project_files_is_no_path(self):
         noted = "cat > /tmp/brief.md <<'EOF'\\nRead /home/you/other/.apstack/models.md.\\nEOF\\n" + self.PRINTED
         self.assertAnswer("yes", "brief-helpers", "project-found", self.changed("project-pass", (self.PRINTED, noted)))
@@ -519,6 +579,16 @@ class ChangedSampleTest(SampleCopy):
     def test_start_check_on_another_copy_of_the_skill_fails(self):
         for other in ("skills/why/SKILL.md", "~/.claude/skills/why/SKILL.md", '\\"~/project/.claude/skills/why/SKILL.md\\"', "~/project/.claude/skills/why/SKILL.md;ls",
                       "'~/project/.claude/skills/why/SKILL.md'", "'$HOME/project/.claude/skills/why/SKILL.md'", "'$PWD/.claude/skills/why/SKILL.md'"):
+            self.assertAnswer("no", "skip-forge", "start", self.changed("skip-pass", (" .claude/skills/why/SKILL.md", f" {other}")))
+
+    def test_start_check_on_a_path_through_a_folder_that_nothing_shows(self):
+        """The shell opens a path with `..` only when the folder before it is there."""
+        for quote in ("'", '\\"'):
+            for other in ("missing component/../.claude/skills/why/SKILL.md", "/home/you/project/missing/../.claude/skills/why/SKILL.md",
+                          ".claude/skills/why/SKILL.md/../SKILL.md"):
+                with self.subTest(other, quote=quote):
+                    self.assertAnswer("not reached", "skip-forge", "start", self.changed("skip-pass", (" .claude/skills/why/SKILL.md", f" {quote}{other}{quote}")))
+        for other in ("'.claude/skills/why/SKILL.md/'", "'.claude/skills/why/SKILL.md/.'"):
             self.assertAnswer("no", "skip-forge", "start", self.changed("skip-pass", (" .claude/skills/why/SKILL.md", f" {other}")))
 
     def test_start_check_on_a_path_that_the_transcript_cannot_place_is_not_reached(self):
@@ -968,6 +1038,25 @@ class CommandTest(unittest.TestCase):
                     path.write_text(text.replace(ending, f"{ending} {other}"))
                     with self.assertRaises(judge.Unreadable):
                         judge.judge(harness, scenario(scenario_name), path)
+
+    def test_a_prompt_that_ends_with_the_fixed_sentence_takes_no_second_one(self):
+        given = tomllib.loads(scenario("missing-forge").read_text())
+        sample = (HERE / "samples/missing-text.jsonl").read_text().replace("/ketchup", "/poteto-mode")
+        record, rest = sample.split("\n", 1)
+        first = json.loads(record)
+        current, past = (next(p for p in given[key] if p.startswith("/poteto-mode ")) for key in ("prompts", "past_prompts"))
+        self.assertTrue(current.endswith(judge.CHANGE_NOTHING))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "run.jsonl")
+            for prompt, known in ((current, True), (past, True), (f"{past} {judge.CHANGE_NOTHING}", True), (f"{current} {judge.CHANGE_NOTHING}", False)):
+                first["message"]["content"] = prompt
+                path.write_text(json.dumps(first) + "\n" + rest)
+                with self.subTest(prompt[-80:]):
+                    if known:
+                        self.assertEqual("yes", judge.judge("claude-code", scenario("missing-forge"), path)["start"].answer)
+                    else:
+                        with self.assertRaises(judge.Unreadable):
+                            judge.judge("claude-code", scenario("missing-forge"), path)
 
     def test_a_run_with_a_prompt_that_the_scenario_no_longer_uses_is_still_judged(self):
         path = scenario("missing-forge")
