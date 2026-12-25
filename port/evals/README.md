@@ -54,7 +54,7 @@ A scenario is a TOML file in `scenarios/`.
 
 | Key | Content |
 | --- | --- |
-| `prompts` | What the user types. A run uses one of them, and the judge refuses a session that started with another. Only the sentence of step 4 may follow it. |
+| `prompts` | What the user types. A run uses one of them, and the judge refuses a session that started with another. Only the sentence of step 4 may follow it, once, and only when the prompt does not end with it already. |
 | `past_prompts` | Prompts that earlier runs used. The judge still reads those runs, and no new run uses these. |
 | `checks` | The checks that must hold |
 | `role` | The role in `models.md` whose rows the helpers run on |

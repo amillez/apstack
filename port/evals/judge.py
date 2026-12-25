@@ -92,9 +92,9 @@ def finished(session):
 
 def prompt_pattern(prompt):
     """A harness types a skill's name with its own mark, and has its own skill folder, written <skills> in a prompt.
-    CHANGE_NOTHING can follow the prompt."""
-    pattern = re.escape(prompt).replace(re.escape("<skills>"), r"\S+")
-    return re.sub(r"^/", r"[/$]", pattern) + rf"(?:\s+{re.escape(CHANGE_NOTHING)})?"
+    CHANGE_NOTHING can follow a prompt that does not end with it."""
+    pattern = re.sub(r"^/", r"[/$]", re.escape(prompt).replace(re.escape("<skills>"), r"\S+"))
+    return pattern if prompt.endswith(CHANGE_NOTHING) else pattern + rf"(?:\s+{re.escape(CHANGE_NOTHING)})?"
 
 
 def skill_of(prompt):
