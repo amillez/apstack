@@ -86,10 +86,24 @@ The T3 Code adapters, `skills/setup-apstack/adapters/t3-code/`, cover `subagent`
 - A start uses `--wait` without `--json`. That form prints the thread's id at once, and the exit code says how the run ended. With `--json`, the id comes only at the end.
 - In a project that tracks other repositories, a worker's start can also make a branch and a worktree in each of them, and T3 Code's command line cannot leave one out. The adapter states this and asks the user nothing.
 - A worker starts from a commit id and not from a branch name. With a name, T3 Code starts from the remote's copy if there is one, unless a project setting turns that off. So a start commit does not have to be pushed.
+- A worker reports the branch that is checked out when it starts, and the clean-up deletes that one only. The name that the caller passed can differ, because T3 Code renames its own form of temporary names, and adds a number when a tracked repository has the name. `t3 thread show` prints the branch that is checked out later.
 - A subagent works in the project's folder. A caller that works in another git worktree gives that path in the brief, because T3 Code has no flag for the folder.
 - **The limits.** T3 Code cannot make an agent read-only, start a worker on another machine, or archive or delete a thread from the command line. The adapters say so where the agent has to act on it.
 - The agent asks the user before it adds a project to T3 Code, because the project then stays in the user's app.
 - The adapters suggest about four agents at once, as the Orca adapters do. T3 Code sets no limit.
+
+The Grok Build adapters, `skills/setup-apstack/adapters/grok-build/`, and the Grok Build facts sheet make these detail choices:
+
+- The owner decided on 2026-12-23 that they describe Grok Build 2 only. Upstream's isolated worker is a cloud agent, and only version 2 has a command that starts one.
+- A chat in Grok Build starts subagents with its own tool, through the harness adapters and the sheet. The Grok Build adapters are for a chat in another harness, which starts a Grok Build agent with the `grok` command. A cloud worker is the exception. A chat in Grok Build starts it through `grok-build/isolated-worker.md` too.
+- `isolated-worker.md` gives the cloud first, as upstream does, and a local git worktree for the case where the cloud cannot be used. It starts a cloud worker from a new worktree, because `grok cloud send` uploads the uncommitted and untracked files of the folder it runs in.
+- The caller chooses a branch name that is new on `origin` too. So a branch of that name on `origin` is the worker's own, and the clean-up can delete it.
+- A read-only agent runs with `--sandbox read-only` and keeps its shell, so it can still read git history and run checks.
+- The suggested role table of the sheet uses `grok-4.7` for the main rows and `session` for the seats of another model family or vendor. Grok Build can run models from other vendors, but its list does not say which ones the user's plan includes, so setup asks the user.
+
+The Orca adapters, `skills/setup-apstack/adapters/orca/`, make this detail choice, which the owner can overrule:
+
+- They leave `--effort` out for Grok Build, decided on 2026-12-23. Grok Build 2 can save the effort of a start as the user's default. That was measured for a worker start from a terminal in the current worktree. Its guide says the same of the model, which a worker needs, so the adapters still pass that. An adapter gives plain commands and states its limits, so these two add no step that puts the setting back. A row's effort is then not passed to Grok Build, and the agent says so in its reply.
 
 Setup can also wrap one of the user's own skills as an adapter. It reads the skill and checks it against the capability's contract. Then it writes an adapter that says what to pass, what comes back, and any gaps.
 

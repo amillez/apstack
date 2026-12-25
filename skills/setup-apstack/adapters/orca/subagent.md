@@ -17,6 +17,7 @@ orca agent models --agent <agent> --json
 - `<agent>` is the CLI that runs the model. Take the one that lists the model in `orca agent models`. For example, `claude` runs Anthropic models, `codex` runs OpenAI models, and `grok` runs xAI models.
 - The JSON form gives each model's effort levels in `efforts`, and the full id behind a short name in `resolvedModel`.
 - Pass the row's model as `--model` and its effort as `--effort`. `--effort` needs `--model`. When the row has no effort, as in a `session` row, leave `--effort` out, unless the skill you are running sets one.
+- With `--agent grok`, always leave `--effort` out, because Grok Build 2 can save the effort of a start as the user's default. If the row has an effort, say in your reply that it was not passed.
 - For `session`, pass the id of the model you run on, and your own agent. Without `--model`, the worker runs on its CLI's own default, which can be a different model.
 - A short family name that the list lacks, such as `fable`, stands for the newest listed model of that family.
 - When the list lacks the row's model in any other way, the model is rejected. Do not pass it, because Orca may accept a wrong id, and do not pick another one here. Follow the fallback rule of the skill you are running. If it has none, report the rejected model and stop. An agent that runs on `session` after a rejection never counts as the judge from another vendor.
@@ -24,13 +25,13 @@ orca agent models --agent <agent> --json
 
 ## Start an agent
 
-Write the brief to a file. Give the task a title with `--task-title`, or the brief's first line becomes it.
+Write the brief to a file. Give the task a title with `--task-title`, or the brief's first line becomes it. With `--agent grok`, or without an effort, drop `--effort <level>` from the command.
 
 ```sh
 orca orchestration worker-start --environment local --spec-file <brief.md> --worktree current --agent <agent> --model <id> --effort <level> --json
 ```
 
-The receipt holds `dispatchId`, `taskId`, `runId`, and the `model` and `effort` that Orca used. Keep the `dispatchId`, because every later command takes it. If `model` is neither the id you passed nor its `resolvedModel`, stop the worker and treat the row's model as rejected. If `effort` is not the one you passed, say so in your reply.
+The receipt holds `dispatchId`, `taskId`, `runId`, and the `model` and `effort` that Orca used. Keep the `dispatchId`, because every later command takes it. If `model` is neither the id you passed nor its `resolvedModel`, stop the worker and treat the row's model as rejected. If the row or the skill sets an effort and `effort` is another one, say so in your reply.
 
 - **Brief.** It stands alone. Give absolute paths, the limits, and what to report. Orca tells the worker to report in three sentences, so ask for a file when you need more, and have the worker pass its path with `--report-path`.
 - **Folder.** `--worktree current` is this workspace. Agents that edit the same files need their own worktrees, which is the isolated worker's job.

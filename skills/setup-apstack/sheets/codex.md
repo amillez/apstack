@@ -14,7 +14,7 @@
 - The folders go by day, not by project, so there is no transcript folder for one repository. The first line of each file names its working folder in `.payload.cwd`. So does each `turn_context` line, because a session can go on in another folder. List the files that name no folder but the project's with:
 
   ```sh
-  for f in ~/.codex/sessions/*/*/*/rollout-*.jsonl; do
+  find ~/.codex/sessions/ -name 'rollout-*.jsonl' | while IFS= read -r f; do
     if jq -en --arg dir "<absolute-path>" 'input.payload.cwd == $dir and all(inputs | select(.type == "turn_context"); .payload.cwd == $dir)' "$f" >/dev/null; then echo "$f"; fi
   done
   ```
