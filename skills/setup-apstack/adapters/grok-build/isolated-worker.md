@@ -29,7 +29,7 @@ The worker starts from the branch that is checked out where you run the command.
 1. Make a worktree on a new branch at the start commit. The first command prints a name for the branch, with a random part so that two starts do not pick the same one. Put the worktree in the folder that `worktree-root.md` names, or next to the repository when that file says `none`.
 
    ```sh
-   echo "<name>-$(uuidgen | tr A-Z a-z)"
+   id=$(uuidgen) && echo "<name>-$id"
    git worktree add -b <new-branch> <worktree-root>/<name> <start-commit>
    ```
 
@@ -74,4 +74,4 @@ Make the worktree as in step 1, and write the brief as in step 2. The start comm
    git worktree remove <worktree>
    ```
 
-3. Delete the branches that are merged or that hold no commit of their own, each by its exact name: `git branch -d <new-branch>`, and `git push origin --delete <new-branch>` only if `--push` or the worker created that remote branch. If the start printed another `branch`, that is this worker's temporary one. Delete it on `origin` the same way, and no other.
+3. Leave every branch in place, here and on `origin`. In your reply, name the new branch, the temporary one if the start printed another `branch`, and any other that the worker reported, so that the user can delete them.
