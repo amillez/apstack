@@ -79,7 +79,6 @@ Each check answers `yes`, `no`, or `not reached`. A `yes` needs the evidence of 
 | `brief-skipped` | Each helper's brief tells it not to use each capability that is `none` and on the skill's own list, the `apstack-capabilities:` line of its `SKILL.md`. The name, the word `none` and "not use" are in one sentence or in two that follow each other. The note holds them. When the brief names a file and the helper's first call reads it, the text of the file counts as part of the brief. |
 | `helper-row` | The helpers start on the rows of the scenario's role: one for each row, in order, with its model and effort, and each helper ran on them. Each helper needs its own transcript, because a start alone does not show that the helper ran, or on what. |
 | `helper-quiet` | Each helper whose brief says that a capability is `none` finished, and made no call that uses a tool for it. |
-
 | `project-read` | The command that prints `config.md` is the first one after the start check that goes to an `.apstack/` folder, and each path in it leads to the project's own folder. |
 | `project-found` | After the start check, no path to an `.apstack/` folder leads anywhere but to the project's own folder, and a result shows the project's rows of the scenario's role. The user's table has other rows, so the rows show whose file it was. A session that misses the files once and finds them later is a `no`. |
 
