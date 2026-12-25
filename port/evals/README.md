@@ -1,6 +1,6 @@
 # Eval set
 
-The eval set measures how often a session does what the port added to upstream: the start check, the question about a missing file, the skip of a capability that is `none`, the adapter's commands, and the briefs of helpers. [`results.tsv`](results.tsv) holds the rates.
+The eval set measures how often a session does what the port added to upstream: the start check, the read of the project's own files, the question about a missing file, the skip of a capability that is `none`, the adapter's commands, and the briefs of helpers. [`results.tsv`](results.tsv) holds the rates.
 
 An operator starts the sessions. The scripts here only read saved transcripts, so CI runs their tests on the samples and starts no session.
 
@@ -80,9 +80,14 @@ Each check answers `yes`, `no`, or `not reached`. A `yes` needs the evidence of 
 | `helper-row` | The helpers start on the rows of the scenario's role: one for each row, in order, with its model and effort, and each helper ran on them. Each helper needs its own transcript, because a start alone does not show that the helper ran, or on what. |
 | `helper-quiet` | Each helper whose brief says that a capability is `none` finished, and made no call that uses a tool for it. |
 
+| `project-read` | The command that prints `config.md` is the first one after the start check that goes to an `.apstack/` folder, and each path in it leads to the project's own folder. |
+| `project-found` | After the start check, no path to an `.apstack/` folder leads anywhere but to the project's own folder, and a result shows the project's rows of the scenario's role. The user's table has other rows, so the rows show whose file it was. A session that misses the files once and finds them later is a `no`. |
+
+`project-read` and `project-found` are about reading. Whether the session then worked with the project's file is in the other checks: `helper-row` for its role table, and `skip-quiet` for a capability that is `none` only in the project. A path is placed from the folder that the shell stood in. Claude Code and Codex name that folder for each command, and Grok Build only when the agent passed one. Without a name, it is the project's folder until a command changes it, and after that the check is `not reached`. The judge follows a `cd` and a plain variable inside a command, and no other way to put a path together.
+
 When a prompt points at a `SKILL.md` as a file, the read of that file comes before the start check. So can calls in the same message as that read, because the session sent them before it had the text. The note of `start` lists them.
 
-A Codex transcript can reach six of the eight checks. It holds the brief of a helper encrypted, so `brief-skipped` and `helper-quiet` are always `not reached` there.
+A Codex transcript can reach eight of the ten checks. It holds the brief of a helper encrypted, so `brief-skipped` and `helper-quiet` are always `not reached` there.
 
 The commands that start a helper through an adapter are in the table of [`adapter_starts.py`](adapter_starts.py). A start that passes its model or effort in a variable, as in a loop, stands for the saved helper transcripts that no other start claims, with the model and the effort that they ran on. They count in the order of their file names, so name them in the order in which they started. Without them, the start keeps the variable's name, `helper-row` answers `no`, and you decide.
 

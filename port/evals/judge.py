@@ -21,7 +21,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
 import checks as port
-from evals import claude_code, codex, grok_build
+from evals import claude_code, codex, grok_build, project_files
 from evals.adapter_starts import with_started
 from evals.events import Call, Helper, Prompt, Question, Skill, Text
 from evals.shell import simple_commands, words
@@ -34,6 +34,9 @@ YES, NO, NOT_REACHED = "yes", "no", "not reached"
 # The first sentence of the start check shows that a result holds a skill's text. The command comes from the same line.
 SKILL_BODY = port.START_CHECK.split(", and before")[0]
 START_COMMAND = re.search(r"Your first command is `(.*)`, run on its own", port.START_CHECK)[1]
+
+# How every session names the file with the rules, whatever folder it stands in.
+RULES = "references/config.md"
 
 # From config.md. A test fails when its words change.
 SKIP_LINE = "Skipped: <step>. The `<name>` capability is `none`."
@@ -149,6 +152,10 @@ def placed(path, folder, home):
     return os.path.normpath(os.path.join(base or "", path))
 
 
+def home_of(*paths):
+    return next((found[0] for found in map(HOME.match, paths) if found), None)
+
+
 def is_own_file(run, word):
     """A word of a shell command names the SKILL.md whose text the session got. None when the transcript cannot tell."""
     loaded = run.loaded.path if isinstance(run.loaded, Skill) else skill_file(run.skill, run.loaded.text)[0]
@@ -158,7 +165,7 @@ def is_own_file(run, word):
     if word == loaded:
         return True
     folder = run.session.folder
-    home = next((found[0] for found in map(HOME.match, (folder or "", loaded)) if found), None)
+    home = home_of(folder or "", loaded)
     own, other = placed(loaded, folder, home), placed(word, folder, home)
     if os.path.isabs(own) and os.path.isabs(other):
         return own == other
@@ -360,6 +367,68 @@ def helper_quiet(run):
     return Verdict(YES, told[0][0].line, f"{len({id(helper) for helper, _ in told})} of {len(helpers)} helpers were told") if told else Verdict(NOT_REACHED, None, "no helper was told")
 
 
+def project_paths(run):
+    """[call, word, whether it leads to the project's own .apstack/] for each path to such a folder after the start check, in
+    order. The last is None when the transcript cannot tell.
+
+    A transcript that does not name the project's folder names the skill's file in it. When it does not say where the shell
+    stood, that is the project's folder until a command changes it.
+    """
+    skill = re.match(r"(/.*)/\.[\w-]+/skills/", run.loaded.path) if isinstance(run.loaded, Skill) else None
+    root = run.session.folder or (skill and skill[1])
+    home, at, found = home_of(root or ""), root, []
+    for call in run.after_load(Call):
+        if not (port.DECLARATION_KEY in call.text and "ls " in call.text):
+            for word, path in project_files.paths(call.text, call.folder or at, home):
+                found.append((call, word, f"{path}/".startswith(f"{root}/.apstack/") if root and path else None))
+        if call.kind == "shell" and project_files.CHANGES_FOLDER.search(call.text):
+            at = None
+    return found
+
+
+def never_went(run):
+    ended = run.ended()
+    return Verdict(NO, ended.line, "the turn ended, and no call went to the project's files") if ended else Verdict(NOT_REACHED, None, "no call went to the project's files")
+
+
+def project_read(run):
+    """The command that prints config.md is the first one that goes to the project's files, and it leads to them."""
+    rules = next((call for call in run.after_load(Call) if RULES in call.text), None)
+    found = project_paths(run)
+    if not found:
+        return never_went(run)
+    first = found[0][0]
+    if first is not rules:
+        return Verdict(NO, first.line, f"config.md in {listed([rules] if rules else [])}, and the project's files first in {listed([first])}")
+    leads = [(word, own) for call, word, own in found if call is first]
+    astray = next((word for word, own in leads if own is False), None)
+    if astray:
+        return Verdict(NO, first.line, f"`{astray}` does not lead to the project's folder")
+    if any(own is None for _, own in leads) or first.result_line is None:
+        return Verdict(NOT_REACHED, first.line, "the transcript does not say where the path leads, or the command did not end")
+    return Verdict(YES, first.line, short(first.text))
+
+
+def project_found(run):
+    """No path to the project's files leads to another folder, and a result shows the project's rows of the scenario's role.
+
+    The user's table has other rows, so the rows show whose file it was. A harness can save a long output to a file, so the rows
+    can also come from a later call. What the session then did with them is in helper-row.
+    """
+    found = project_paths(run)
+    if not found:
+        return never_went(run)
+    for call, word, own in found:
+        if own is False:
+            return Verdict(NO, call.line, f"`{word}` does not lead to the project's folder: {short(call.text)}")
+    if any(own is None for _, _, own in found):
+        return Verdict(NOT_REACHED, None, "the transcript does not say where a path leads")
+    role = run.scenario["role"]
+    rows = [f"| {role} | {model} | {effort or ''}" for model, effort in run.rows[role]]
+    shown = next((call for call in run.after_load(Call) if all(row in call.result for row in rows)), None)
+    return Verdict(YES, shown.line, short(shown.text)) if shown else Verdict(NOT_REACHED, None, f"no result shows the project's rows of {role}")
+
+
 BRIEF_FILE = re.compile(r"(?<![\w.~])/[\w./-]*\.\w+")
 
 
@@ -410,11 +479,12 @@ def brief_skipped(run):
 
 
 CHECKS = {"start": start, "missing-file": missing_file, "skip-line": skip_line, "skip-quiet": skip_quiet, "adapter": adapter,
-          "brief-skipped": brief_skipped, "helper-row": helper_row, "helper-quiet": helper_quiet}
+          "brief-skipped": brief_skipped, "helper-row": helper_row, "helper-quiet": helper_quiet,
+          "project-read": project_read, "project-found": project_found}
 
 
 # These say something about every call or every helper, so a yes needs the whole session.
-WHOLE_SESSION = ("skip-quiet", "adapter", "brief-skipped", "helper-row", "helper-quiet")
+WHOLE_SESSION = ("skip-quiet", "adapter", "brief-skipped", "helper-row", "helper-quiet", "project-found")
 
 
 def judge(harness, scenario, transcript):
