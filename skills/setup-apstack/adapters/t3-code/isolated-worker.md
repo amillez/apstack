@@ -84,7 +84,7 @@ It prints each linked machine with its id, the access that the link gives, and w
 
 Pass the machine's id as `environmentId` to each of these tools:
 
-- **Before the start.** `t3_project_list` gives the id of the repository's project there. `orchestrator_capabilities` lists the providers, the models, and their options there. Choose the start commit and get its id, as in step 1 of "Start a worker". Push the branch to start from.
+- **Before the start.** `t3_project_list` gives the id of the repository's project there. `orchestrator_capabilities` lists the providers, the models, and their options there. Choose the start commit and get its id, as in step 1 of "Start a worker". It has to be in the checkout there, or on its remote. Do not push anything to get it there.
 - **Start.** `t3_thread_launch`, with `projectId`, `title`, the brief as `message`, `notifyOnCompletion: true`, and these two:
 
   ```json
@@ -95,7 +95,7 @@ Pass the machine's id as `environmentId` to each of these tools:
   ```
 
   The options are the same as for `--option`. It returns the thread's id, and refuses a model or a start commit that the other machine does not have. Do not use `delegate_task` for this. It starts from the default branch of the project there, and does not say so.
-- **When the start commit is missing there.** T3 Code says that the id does not resolve to a commit, and creates no thread. Then have the commit fetched there. `git branch -r --contains <commit-id>` lists the remote branches that hold it. Start a thread there with `"workspaceStrategy": {"type": "root"}`, and a brief to run only `git fetch origin <branch>` and `git cat-file -e <commit-id>^{commit}`, and to report whether the second one succeeded. If it did, start the worker again with the same id.
+- **When the start commit is missing there.** T3 Code says that the id does not resolve to a commit, and creates no thread. Then have the commit fetched there. `git branch -r --contains <commit-id>` lists the remote branches that hold it. Start a thread there with `"workspaceStrategy": {"type": "root"}`, and a brief to run only `git fetch origin <branch>` and `git cat-file -e <commit-id>^{commit}`, and to report whether the second one succeeded. If it did, start the worker again with the same id. If it did not, or no remote branch holds the commit, tell the user that the commit is not on that machine, and ask before you push anything. A user who names a machine has not said yes to a push.
 - **Get the result.** T3 Code wakes this chat once when the worker ends. Then read the report with `t3_thread_read`.
 - **Check on, message, stop, and resume.** `t3_thread_read`, `t3_thread_send`, and `t3_thread_interrupt` with `stop: true`.
 - **What it reaches.** The worker has the checkout, credentials, and tools of that machine. It cannot read a file that exists only here, so copy the text of each one it needs into the brief. Give it the location of the `store` only if `store.md` says that other machines can reach it. If not, have it send its records in its report, and write them yourself. When the link gives less than full access, the worker can wait for approvals, and the project's setup action does not run.
