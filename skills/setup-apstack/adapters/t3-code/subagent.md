@@ -13,14 +13,14 @@ Start each agent as a T3 Code thread in the project's folder. A thread is a full
 - No command lists the providers, the models, or their effort levels. When you need the list, ask the user. If T3 Code started this chat, which `echo "$T3CODE_THREAD_ID"` shows by printing a value, your `orchestrator_capabilities` tool lists some of them, and finds the others with `search`.
 - T3 Code refuses a model that the provider does not list, and starts no thread. The model is then rejected. Do not pick another one here. Follow the fallback rule of the skill you are running. If it has none, report the rejected model and stop. An agent that runs on `session` after a rejection never counts as the judge from another vendor.
 - T3 Code also refuses an effort that is not in the model's list, and the message names the levels. Without a list of models or options it checks nothing. The thread then starts, and a refusal by the provider comes back as a failed run.
-- When the row's `fast` is `no`, add no option, and the provider's default holds. When it is `yes`, add `--option fastMode=true` for Claude, or `--option serviceTier=priority` for Codex. If T3 Code refuses the option, start without it, and say so once in your reply.
+- Pass the row's `fast` too, also when it is `no`, because a provider that the user set to fast can stay fast without it. For `no`, add `--option fastMode=false` for Claude, or `--option serviceTier=default` for Codex. For `yes`, add `--option fastMode=true` for Claude, or `--option serviceTier=priority` for Codex. T3 Code refuses the option for a model that it knows no fast setting for. Then start without it, and say once in your reply that the row's `fast` could not be passed, and that the thread ran on the provider's own default.
 
 ## Start an agent
 
 Write the brief to a file, and pass it on stdin with `-` as the message:
 
 ```sh
-t3 thread start <project-folder> - --title '<title>' --provider <provider> --model <id> --option effort=<level> --wait < <brief.md>
+t3 thread start <project-folder> - --title '<title>' --provider <provider> --model <id> --option effort=<level> --option fastMode=<true-or-false> --wait < <brief.md>
 ```
 
 It prints `Thread <id>` at once, and the agent's last message when the agent ends. Keep the id, because every later command takes it.
