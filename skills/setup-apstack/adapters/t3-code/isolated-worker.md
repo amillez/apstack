@@ -99,7 +99,7 @@ Pass the machine's id as `environmentId` to each of these tools:
 - **Get the result.** T3 Code wakes this chat once when the worker ends. Then read the report with `t3_thread_read`.
 - **Check on, message, stop, and resume.** `t3_thread_read`, `t3_thread_send`, and `t3_thread_interrupt` with `stop: true`.
 - **What it reaches.** The worker has the checkout, credentials, and tools of that machine. It cannot read a file that exists only here, so copy the text of each one it needs into the brief. Give it the location of the `store` only if `store.md` says that other machines can reach it. If not, have it send its records in its report, and write them yourself. When the link gives less than full access, the worker can wait for approvals, and the project's setup action does not run.
-- **Clean up.** The worktree is on that machine, so the commands below do not reach it. When the work is safe, start one more thread there with the steps below as its brief, and without `workspaceStrategy`, so that it works in the project's folder.
+- **Clean up.** The worktree is on that machine, so the commands below do not reach it. When the work is safe, start one more thread there with the steps below as its brief, and with `"workspaceStrategy": {"type": "root"}`, so that it works in the project's folder. Without it, the project's default can put the thread in a new worktree.
 
 ## Clean up
 
