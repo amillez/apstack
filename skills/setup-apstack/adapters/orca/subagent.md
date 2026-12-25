@@ -17,7 +17,7 @@ orca agent models --agent <agent> --json
 - `<agent>` is the CLI that runs the model. Take the one that lists the model in `orca agent models`. For example, `claude` runs Anthropic models, `codex` runs OpenAI models, and `grok` runs xAI models.
 - The JSON form gives each model's effort levels in `efforts`, and the full id behind a short name in `resolvedModel`.
 - Pass the row's model as `--model` and its effort as `--effort`. `--effort` needs `--model`. When the row has no effort, as in a `session` row, leave `--effort` out, unless the skill you are running sets one.
-- With `--agent grok`, always leave `--effort` out, because Grok Build 2 can save the effort of a start as the user's default. If the row has an effort, say in your reply that it was not passed.
+- A row that `grok` runs starts in another way, because Grok Build 2 can save the `--effort` of a start as the user's default. See "Start Grok Build" below. Never pass `--effort` with `--agent grok`.
 - For `session`, pass the id of the model you run on, and your own agent. Without `--model`, the worker runs on its CLI's own default, which can be a different model.
 - A short family name that the list lacks, such as `fable`, stands for the newest listed model of that family.
 - When the list lacks the row's model in any other way, the model is rejected. Do not pass it, because Orca may accept a wrong id, and do not pick another one here. Follow the fallback rule of the skill you are running. If it has none, report the rejected model and stop. An agent that runs on `session` after a rejection never counts as the judge from another vendor.
@@ -25,7 +25,7 @@ orca agent models --agent <agent> --json
 
 ## Start an agent
 
-Write the brief to a file. Give the task a title with `--task-title`, or the brief's first line becomes it. With `--agent grok`, or without an effort, drop `--effort <level>` from the command.
+Write the brief to a file. Give the task a title with `--task-title`, or the brief's first line becomes it. Without an effort, drop `--effort <level>` from the command.
 
 ```sh
 orca orchestration worker-start --environment local --spec-file <brief.md> --worktree current --agent <agent> --model <id> --effort <level> --json
@@ -39,6 +39,23 @@ The receipt holds `dispatchId`, `taskId`, `runId`, and the `model` and `effort` 
 - **Several at once.** Start up to about four, then more as those return. Each start waits until its agent is ready, so run them from one shell command, each with `&` and its own output file. `orca skills get orchestration --reference references/parallel-start.md` has the form.
 
 If a start fails, do only what the receipt's `next` says. If it names a `failedStage`, read `orca skills get orchestration --reference references/recovery-and-cleanup.md`. Do not run the start again on your own.
+
+## Start Grok Build
+
+Start `grok` in a terminal of its own, with the row's model and effort in `GROK_CONFIG`. It lays those values over the user's configuration for that one process. Then give the brief to that terminal.
+
+```sh
+orca terminal create --environment local --worktree current --title '<title>' --command "GROK_CONFIG='{\"models\":{\"default\":\"<id>\",\"default_reasoning_effort\":\"<level>\"}}' grok --always-approve" --json
+orca terminal wait --environment local --terminal <handle> --for tui-idle --timeout-ms 60000 --json
+orca terminal read --environment local --terminal <handle> --screen
+orca orchestration worker-start --environment local --spec-file <brief.md> --task-title '<title>' --terminal <handle> --json
+```
+
+- The first command prints the handle in `result.terminal.handle`. Without an effort, leave `default_reasoning_effort` out.
+- Before the last command, check the line under the prompt on the screen. It names the model and the effort, such as `Grok 4.7 (medium)`. If it names another model, close the terminal and treat the row's model as rejected. If it names another effort, say so in your reply. If the screen shows something else first, such as a sign-in or the question whether to trust the folder, ask the user to answer it in that terminal, and wait. Do not answer it yourself.
+- `--always-approve` lets the agent run its tools without asking. Without it, the agent waits for the user at each approval. Tell the user in your reply what this start allows. Grok Build runs its tools without asking. Its sandbox is off unless the user's configuration turns it on, so it can write outside the worktree. The user's permission rules and hooks still apply.
+- The receipt names no model and no effort. The rest works as for every other worker, except that Orca does not close this terminal. Close it yourself, as under "Clean up".
+- Orca refuses `--terminal` when you are an Orca worker yourself. Then use the command of the section above with `--agent grok` and `--model`, and without `--effort`. If the row has an effort, say in your reply that Orca could not pass it, and that the agent ran on the user's own default effort.
 
 ## Get the result
 
@@ -59,7 +76,7 @@ orca orchestration worker-stop --dispatch <dispatch_id>
 - `--type handoff` asks the worker to act. `send` reaches a busy worker when its turn ends. Add `--interrupt` to stop that turn first.
 - `send` can also give new work to a worker that has finished or closed. The receipt says what happened: `follow_up` and `reopened` keep its conversation, and `started_fresh` is a new agent with the earlier context. If `send` refuses, do what the refusal says next. Start a new worker only when `worker-show` prints `"liveness": "exited"` and the workspace is still there. Otherwise the first agent may still be running, so stop and report it. Start the new one with `--worktree current`, and give it the first brief, everything you added later, and the earlier report.
 - `reply` answers a question that a worker sent you.
-- `worker-stop` exits 1 with `stop_unknown` when it could not prove that the agent stopped. Read `worker-show` before you try again.
+- `worker-stop` exits 1 with `stop_unknown` when it could not prove that the agent stopped. Read `worker-show` before you try again. It does not stop an agent in a terminal that you created. Close that terminal instead.
 
 ## Clean up
 
@@ -67,4 +84,10 @@ A worker in the current workspace closes on its own about two minutes after it r
 
 ```sh
 orca orchestration worker-release --dispatch <dispatch_id>
+```
+
+A terminal that you created for Grok Build stays open. Close it when the agent has reported:
+
+```sh
+orca terminal close --environment local --terminal <handle> --tab
 ```

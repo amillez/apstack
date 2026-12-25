@@ -6,7 +6,7 @@ Start the worker as a T3 Code thread in a new git worktree that T3 Code creates 
 
 ## Where the worker runs
 
-- It runs on this machine, only while the machine is awake and the T3 Code server runs. No command starts a worker on another machine, so this is already the local git worktree.
+- It runs on this machine, only while the machine is awake and the T3 Code server runs, so this is already the local git worktree. T3 Code can link other machines to this one, but do not start a worker there. If the user names a linked machine, say in your reply that this adapter starts workers on this machine only.
 - It has the user's credentials, tools, and network. It can read any file here by its absolute path, such as a rules file or the `store`, so give those paths in the brief.
 - Its worktree holds only tracked files. Installed packages and ignored files, such as `.env`, are missing unless a setup action of the project in T3 Code adds them. The agent can start before that action ends.
 - It shares ports, databases, simulators, and the repository's branches with every other checkout.
@@ -20,7 +20,7 @@ Start the worker as a T3 Code thread in a new git worktree that T3 Code creates 
 - No command lists the providers, the models, or their effort levels. When you need the list, ask the user. If T3 Code started this chat, which `echo "$T3CODE_THREAD_ID"` shows by printing a value, your `orchestrator_capabilities` tool lists some of them, and finds the others with `search`.
 - T3 Code refuses a model that the provider does not list, and starts no thread. The model is then rejected. Do not pick another one here. Follow the fallback rule of the skill you are running. If it has none, report the rejected model and stop. A worker that runs on `session` after a rejection never counts as the judge from another vendor.
 - T3 Code also refuses an effort that is not in the model's list, and the message names the levels. Without a list of models or options it checks nothing. The thread then starts, and a refusal by the provider comes back as a failed run.
-- When the row's `fast` is `no`, add no option, and the provider's default holds. When it is `yes`, add `--option fastMode=true` for Claude, or `--option serviceTier=priority` for Codex. If T3 Code refuses the option, start without it, and say so once in your reply.
+- Pass the row's `fast` too, also when it is `no`, because a provider that the user set to fast can stay fast without it. For `no`, add `--option fastMode=false` for Claude, or `--option serviceTier=default` for Codex. For `yes`, add `--option fastMode=true` for Claude, or `--option serviceTier=priority` for Codex. T3 Code refuses the option for a model that it knows no fast setting for. Then start without it, and say once in your reply that the row's `fast` could not be passed, and that the thread ran on the provider's own default.
 
 ## Start a worker
 
@@ -29,8 +29,13 @@ Start the worker as a T3 Code thread in a new git worktree that T3 Code creates 
 3. Start it, with the brief on stdin and `-` as the message. `--branch` names the new branch, which must not exist yet.
 
    ```sh
-   t3 thread start <project-folder> - --title '<title>' --worktree <commit-id> --branch <new-branch> --provider <provider> --model <id> --option effort=<level> --wait < <brief.md>
+   t3 thread start <project-folder> - --title '<title>' --worktree <commit-id> --branch <new-branch> --provider <provider> --model <id> <options> --wait < <brief.md>
    ```
+
+   `<options>` depends on the provider:
+
+   - Claude: `--option effort=<level> --option fastMode=<true-or-false>`
+   - Codex: `--option reasoningEffort=<level> --option serviceTier=<priority-or-default>`
 
 It prints `Thread <id>` at once, and the worker's last message when the worker ends. Keep the id, because every later command takes it.
 
