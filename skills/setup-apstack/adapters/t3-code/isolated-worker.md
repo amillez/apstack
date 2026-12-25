@@ -62,7 +62,7 @@ t3 thread show <id> --messages 3
 t3 thread send <id> - --wait < <message.md>
 ```
 
-- `show` prints the state, the branch that is checked out now, the worktree's path, and the latest messages.
+- `show` prints the state, the branch that the thread has recorded, the worktree's path, and the latest messages.
 - `send` reaches a busy worker as its next turn. It interrupts nothing.
 - When the worker waits on a question, `send` answers it. It refuses several questions at once. The user answers those in the app, or you do with your `t3_pending_request` tool if T3 Code started this chat. A permission needs the user, in the app.
 - `send` to a worker that has ended resumes it in the same worktree, with its conversation.
@@ -74,7 +74,7 @@ When the machine dies, the worker's unpushed commits and changed files are on th
 
 ## Clean up
 
-The worktree and the branch stay until somebody removes them. First take the worktree's path from `t3 thread show <id>`, and the branch from the worker's report. When the report has none, take the branch that `show` prints. T3 Code can change the name that you passed.
+The worktree and the branch stay until somebody removes them. First take the worktree's path from `t3 thread show <id>`, and the branch from the worker's report. When the report has none, take the branch that the thread has recorded, which `show` prints. Another one can be checked out by then. T3 Code can change the name that you passed.
 
 1. Check that the work is safe. `git -C <worktree> status --short` prints nothing, and the commits are pushed or merged.
 2. Stop the servers and other processes that the worker started.
