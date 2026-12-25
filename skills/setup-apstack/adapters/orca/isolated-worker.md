@@ -71,7 +71,7 @@ If a start fails, do only what the receipt's `next` says. If it names a `failedS
 On this machine, make the worktree first:
 
 ```sh
-orca worktree create --name <short-name> --base-branch <ref> --json
+orca worktree create --environment local --name <short-name> --base-branch <ref> --json
 ```
 
 Add `--repo` and `--setup` as for `worker-start` above. The full id is in `result.worktree.id`. Keep it as the workspace. Then follow the section "Start Grok Build" of `adapters/orca/subagent.md` in the `setup-apstack` skill's folder, with `--worktree id:<workspace>` in place of `--worktree current` in its first command.
@@ -112,9 +112,9 @@ When the worker's machine dies, its unpushed commits and changed files are on th
    orca orchestration worker-release --dispatch <dispatch_id>
    ```
 
-   Orca does not close a terminal that you created for Grok Build. Close it with `orca terminal close --terminal <handle> --tab`.
+   Orca does not close a terminal that you created for Grok Build. Close it with `orca terminal close --environment local --terminal <handle> --tab`.
 
-3. Remove the worktree. `<workspace>` is the full id from the receipt. Orca refuses `current`, and it refuses a worktree that fails its git checks. Look at what is there before you use `--force`. For a server, add `--environment <server-id>`.
+3. Remove the worktree. `<workspace>` is the full id from the receipt. Orca refuses `current`, and it refuses a worktree that fails its git checks. Look at what is there before you use `--force`. For a server, add `--environment <server-id>`. For a worktree that you created for Grok Build, add `--environment local`.
 
    ```sh
    orca worktree rm --worktree id:<workspace> --json

@@ -45,9 +45,9 @@ If a start fails, do only what the receipt's `next` says. If it names a `failedS
 Start `grok` in a terminal of its own, with the row's model and effort in `GROK_CONFIG`. Those values hold for that one run, and the user's own settings stay as they are. Then give the brief to that terminal.
 
 ```sh
-orca terminal create --worktree current --title '<title>' --command "GROK_CONFIG='{\"models\":{\"default\":\"<id>\",\"default_reasoning_effort\":\"<level>\"}}' grok --always-approve" --json
-orca terminal wait --terminal <handle> --for tui-idle --timeout-ms 60000 --json
-orca terminal read --terminal <handle> --screen
+orca terminal create --environment local --worktree current --title '<title>' --command "GROK_CONFIG='{\"models\":{\"default\":\"<id>\",\"default_reasoning_effort\":\"<level>\"}}' grok --always-approve" --json
+orca terminal wait --environment local --terminal <handle> --for tui-idle --timeout-ms 60000 --json
+orca terminal read --environment local --terminal <handle> --screen
 orca orchestration worker-start --environment local --spec-file <brief.md> --task-title '<title>' --terminal <handle> --json
 ```
 
@@ -89,5 +89,5 @@ orca orchestration worker-release --dispatch <dispatch_id>
 A terminal that you created for Grok Build stays open. Close it when the agent has reported:
 
 ```sh
-orca terminal close --terminal <handle> --tab
+orca terminal close --environment local --terminal <handle> --tab
 ```
