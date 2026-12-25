@@ -235,6 +235,27 @@ A skill counts as ported when all of these hold:
 - The ledger records each exception.
 - For a hub skill, it has run a real task end to end.
 
+## Eval set
+
+The eval set in [`port/evals/`](port/evals/README.md) measures how often a session follows the text that the port added. It covers five behaviors: the start check comes first, a missing file leads to a question and a wait, a capability that is `none` is skipped with the exact line, a capability with a tool goes through its adapter's command, and each helper's brief and start follow `config.md` and `models.md`.
+
+- **A scenario** is a file with the configuration, the prompt as a user types it, and the checks that must hold. It names no way to start a session. An operator starts the sessions and saves the transcripts.
+- **A reader** for each harness turns its transcript into one plain form, a list of events with the line that each came from. The judges read only that form. A reader exists for Claude Code.
+- **A judge** answers `yes`, `no`, or `not reached` for each check of a scenario, with the deciding line. A `yes` needs the evidence of the behavior in the transcript, and a `no` needs a call or a text that breaks it. Everything else is `not reached`, which never counts as a yes. An operator reads each answer that is not a yes, so a judge that is too strict costs a look, and one that is too kind would make a false row.
+- CI tests the reader and the judges on cut-down transcripts with made-up paths. It starts no session. A test fails when the skip line, the two answers to a missing file, or a command of the adapter changes in the skill text, so that somebody looks at the judge.
+- [`port/evals/results.tsv`](port/evals/results.tsv) holds each rate with its harness, model, installed commit, and day. A failed check is a result. It changes no skill text on its own.
+
+The eval set makes these choices, which the owner can overrule:
+
+- **Place.** It is in `port/`, because check A treats that folder as repository metadata, so a reader may name its harness, and CI already runs the tests there.
+- **Every capability is set in the project's folder.** The operator's own user folder then decides no capability, and a run on another computer has the same setup.
+- **The skip line is exact.** It stands alone on its line, word for word. A list mark and pairs of bold or italic marks are allowed, because the user sees the same words. More text on the same line fails.
+- **The start check is alone in its message,** because its text says to run it on its own. Calls that went out in one message with the read of the `SKILL.md` do not count against it, because the session had not seen the text yet.
+- **Two checks on a helper's brief.** `config.md` asks for the capabilities that are `none`. One check wants those that the skill itself would use, and the other wants all of them. They are apart, because only the first one can change what a helper of that skill does. Both look for the name, the word `none`, and "not use" close together, and the note shows the passage.
+- **The adapter check compares the command and its host and repository,** which the scenario names, and not the other options. A list by author is the exception, because the adapter rules it out.
+- **The question about a missing file offers both answers of `config.md`,** to set it up and to skip it. That tells it apart from a question that only mentions the capability.
+- **A panel fills every row, in order.** A start more or a start less than the rows is a `no`.
+
 ## Build order
 
 1. Baseline, checks, and ledger.

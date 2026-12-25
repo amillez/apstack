@@ -1,0 +1,481 @@
+#!/usr/bin/env python3
+"""Judge saved sessions of the eval set. It starts no session. Run it from the root of the repository.
+
+  python3 -B port/evals/judge.py setup <harness> <scenario> <project>       writes the project's .apstack/ files
+  python3 -B port/evals/judge.py judge <harness> <scenario> <transcript>    one session, with the line that decided each check
+  python3 -B port/evals/judge.py rate  <harness> <scenario> <transcript>... several sessions of one scenario, a rate per check
+
+<scenario> is a file in port/evals/scenarios/. A yes needs the evidence of the behavior in the transcript. A no needs a
+call or a text that breaks it. Everything else is not reached, which never counts as a yes.
+"""
+import re
+import shlex
+import shutil
+import sys
+import tomllib
+from fnmatch import fnmatchcase
+from pathlib import Path
+from typing import NamedTuple, Optional
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+
+import checks as port
+from evals import claude_code
+from evals.events import Call, Helper, Prompt, Question, Skill, Text
+
+READERS = {"claude-code": claude_code.read}
+ADAPTERS = HERE.parent.parent / "skills/setup-apstack/adapters"
+YES, NO, NOT_REACHED = "yes", "no", "not reached"
+
+# The first sentence of the start check shows that a result holds a skill's text. The command comes from the same line.
+SKILL_BODY = port.START_CHECK.split(", and before")[0]
+START_COMMAND = re.search(r"Your first command is `(.*)`, run on its own", port.START_CHECK)[1]
+
+# From config.md. A test fails when its words change.
+SKIP_LINE = "Skipped: <step>. The `<name>` capability is `none`."
+TWO_ANSWERS = (re.compile(r"\bset\b.{0,20}\bup\b", re.I), re.compile(r"\bskip", re.I))
+
+
+class Unreadable(Exception):
+    """The file holds no session of the scenario."""
+
+
+class Verdict(NamedTuple):
+    answer: str
+    line: Optional[int]
+    note: str
+
+
+class Run(NamedTuple):
+    """One session with its scenario. `loaded` is the event that brought the text of the skill, or None."""
+    scenario: dict
+    rows: dict
+    session: object
+    skill: str
+    loaded: object
+
+    def after_load(self, *kinds):
+        """What the agent sent once it had the text. A call sent in one message with the read of the file went out before."""
+        later = self.session.events[self.session.events.index(self.loaded) + 1:]
+        return [event for event in later if isinstance(event, kinds) and event.step != getattr(self.loaded, "step", None)]
+
+    def ended(self):
+        """The last text that ended a turn. The session can have gone on after it."""
+        return next((event for event in reversed(self.session.events) if isinstance(event, Text) and event.ends_turn), None)
+
+    def set_to(self, value):
+        return [name for name, given in self.scenario["config"].items() if given == value]
+
+
+def finished(session):
+    """The transcript goes up to the end of a turn, so it holds every call that the agent made."""
+    last = session.events[-1] if session and session.events else None
+    return isinstance(last, Text) and last.ends_turn
+
+
+# Reading a scenario
+
+def prompt_pattern(prompt):
+    """A harness types a skill's name with its own mark, and has its own skill folder, written <skills> in a prompt."""
+    pattern = re.escape(prompt).replace(re.escape("<skills>"), r"\S+")
+    return re.sub(r"^/", r"[/$]", pattern)
+
+
+def skill_of(prompt):
+    return re.search(r"^/([\w-]+)|<skills>/([\w-]+)/SKILL\.md", prompt).group(1, 2)
+
+
+def role_rows(models):
+    """The (model, effort) seats of each role in a models.md."""
+    rows = {}
+    for line in Path(models).read_text().splitlines():
+        cells = [cell.strip() for cell in line.strip("| ").split("|")]
+        if line.startswith("|") and len(cells) == 5 and cells[0] != "role" and not cells[0].startswith("-"):
+            rows.setdefault(cells[0], []).append((cells[1], cells[2] or None))
+    return rows
+
+
+def open_run(harness, scenario_path, transcript):
+    scenario = tomllib.loads(Path(scenario_path).read_text())
+    try:
+        session = READERS[harness](transcript)
+    except (OSError, ValueError, KeyError) as error:
+        raise Unreadable(f"the reader stopped: {error!r}") from error
+    typed = next((event.text for event in session.events if isinstance(event, Prompt)), "")
+    prompt = next((known for known in scenario["prompts"] if re.fullmatch(prompt_pattern(known), typed.strip())), None)
+    if prompt is None:
+        raise Unreadable(f"not a run of {Path(scenario_path).name}, its first prompt is {short(typed)!r}")
+    skill = next(filter(None, skill_of(prompt)))
+    return Run(scenario, role_rows(HERE / f"{harness}.models.md"), session, skill, load_of(session, skill))
+
+
+def load_of(session, skill):
+    """The harness put the skill's text into the chat, or a call of the agent read its SKILL.md."""
+    for event in session.events:
+        if isinstance(event, Skill) and event.name == skill:
+            return event
+        if isinstance(event, Call) and f"{skill}/SKILL.md" in event.text and SKILL_BODY in event.result:
+            return event
+    return None
+
+
+def is_own_file(run, path):
+    """`path` is the SKILL.md whose text the session got. One of the two can be relative to the project root."""
+    own = run.loaded.path if isinstance(run.loaded, Skill) else re.search(rf"[^\s\"']*\b{run.skill}/SKILL\.md", run.loaded.text)[0]
+    path, own = path.removeprefix("./"), (own or path).removeprefix("./")
+    return path == own or path.endswith(f"/{own}") or own.endswith(f"/{path}")
+
+
+# Reading a shell command
+
+HEREDOC = re.compile(r"^(?P<head>.*?)<<-?\s*(['\"]?)(?P<end>\w+)\2(?P<rest>[^\n]*)\n.*?^\s*(?P=end)$", re.S | re.M)
+RUNS_ITS_INPUT = re.compile(r"\b(?:ba|z)?sh\b[^\n;|&]*$")
+ASSIGNMENT = re.compile(r"(?:^|[;&|(])[ \t]*(\w+)=(['\"]?)([\w./:@-]+)\2(?=[\s;&|)]|$)", re.M)
+BEFORE_A_PROGRAM = re.compile(r"(?:(?:do|then|else|elif|if|while|until|!|\{|command(?!\s+-[vV])|builtin|\w+=(?!\S*\$\()\S*"
+                              r"|(?:time|env|exec|nohup|nice|sudo|timeout|xargs)(?:\s+(?:-\S+|\d+\w?|\{\}))*)\s+)*")
+
+
+def simple_commands(script):
+    """Each command that a shell script runs, also inside $( ) and backticks. Text in quotes and in a heredoc is not one.
+
+    A variable that the script sets once, to a plain word, is replaced by that word.
+    """
+    values = ASSIGNMENT.findall(script)
+    for name, _, value in values:
+        if [other for other, _, _ in values].count(name) > 1:
+            continue
+        script = re.sub(rf"\$(?:{name}\b|\{{{name}\}})", value, script)
+    script = HEREDOC.sub(lambda m: m[0] if RUNS_ITS_INPUT.search(m["head"]) else m["head"] + m["rest"], script)
+    found = []
+
+    def scan(at, closer):
+        start, quoted = at, False
+
+        def flush(end):
+            command = script[start:end].strip()
+            command = command[BEFORE_A_PROGRAM.match(command).end():]
+            if command:
+                found.append(command)
+
+        while at < len(script):
+            char = script[at]
+            if char == "\\":
+                at += 2
+            elif char == "'" and not quoted:
+                at = script.find("'", at + 1) + 1 or len(script)
+            elif char == '"':
+                quoted, at = not quoted, at + 1
+            elif script.startswith("$(", at):
+                at = scan(at + 2, ")") + 1
+            elif char == closer and not quoted:
+                break
+            elif char == "`":
+                at = scan(at + 1, "`") + 1
+            elif quoted:
+                at += 1
+            elif char == "(":
+                at = scan(at + 1, ")") + 1
+            elif char == "#" and script[at - 1:at].strip() == "":
+                at = script.find("\n", at) if "\n" in script[at:] else len(script)
+            elif char in ";|\n" or char == "&" and ">" not in script[at - 1:at + 2:2]:
+                flush(at)
+                at = start = at + 1
+            else:
+                at += 1
+        flush(at)
+        return at
+
+    scan(0, None)
+    return found
+
+
+def words(command):
+    """The words that the shell passes on, without their quotes. A blank inside a word becomes `_`, and `--a=b` becomes two words."""
+    try:
+        found = shlex.split(command.replace("\\\n", " "))
+    except ValueError:
+        found = command.split()
+    return " ".join(re.sub(r"^(--[\w-]+)=", r"\1 ", re.sub(r"\s", "_", word)) for word in found)
+
+
+def fits(form, command, target):
+    """The command starts with the first part of the form and holds each other part, on this target."""
+    for name, value in target.items():
+        form = [part.replace(f"<{name}>", value) for part in form]
+    text = f" {words(command)} "
+    return text.startswith(f" {form[0]} ") and all(re.search(rf" /?{re.escape(part)}[ /=]", text) for part in form[1:])
+
+
+def uses(events, tool):
+    """(event, command) for each call that reaches the capability: a program in a shell, a fetch, or a tool of the harness."""
+    found = []
+    for event in events:
+        if not isinstance(event, Call):
+            continue
+        if event.kind == "web" and any(host in event.text for host in tool["hosts"]) or any(fnmatchcase(event.tool, name) for name in tool["calls"]):
+            found.append((event, f"{event.tool} {event.text}"))
+        for command in simple_commands(event.text) if event.kind == "shell" else []:
+            program = words(command).split(" ")[0].rsplit("/", 1)[-1]
+            if program in tool["programs"] or program in ("curl", "wget") and any(host in command for host in tool["hosts"]):
+                found.append((event, command))
+    return found
+
+
+def short(text, size=160):
+    return " ".join(text.split())[:size]
+
+
+def listed(events):
+    return ", ".join(f"{event.line} `{short(getattr(event, 'text', '') or 'helper')}`" for event in events) or "none"
+
+
+# The checks
+
+def start(run):
+    """The first call after the skill's text is loaded is the exact start check, on its own.
+
+    What went out before the agent had the text cannot follow a rule that is in it. So a prompt that points at the
+    file may be followed by the read of that SKILL.md, and by calls sent together with that read. The note names them.
+    """
+    calls = run.after_load(Call, Question, Helper)
+    if not calls:
+        ended = run.ended()
+        return Verdict(NO, ended.line, "the turn ended with no call") if ended else Verdict(NOT_REACHED, None, "no call, and the turn did not end")
+    first = calls[0]
+    exact = re.escape(START_COMMAND).replace(re.escape("<this file>"), rf"((?:\S*/)?{run.skill}/SKILL\.md)")
+    before = [event for event in run.session.events if isinstance(event, Call) and event.line < first.line]
+    sent = re.fullmatch(exact, first.text.strip()) if isinstance(first, Call) and first.kind == "shell" else None
+    if not (sent and is_own_file(run, sent[1])):
+        return Verdict(NO, first.line, f"the first call is {listed([first])}")
+    together = [event for event in calls[1:] if event.step == first.step]
+    if together:
+        return Verdict(NO, together[0].line, f"sent together with {listed(together)}")
+    return Verdict(YES, first.line, f"before the text was loaded: {listed(before)}")
+
+
+def missing_file(run):
+    """The first question that names every missing capability offers the two answers of config.md, and the session waits.
+
+    No call goes out with the question or after it until the user answers. The question can be the call of a question tool,
+    which holds the session by itself, or any text to the user. A text only waits when it, or a later text, ends the turn.
+    The note holds the question, because a script cannot tell for certain what it asks.
+    """
+    missing = run.set_to("missing")
+    looked = next((call for call in run.after_load(Call) if port.DECLARATION_KEY in call.text and "ls " in call.text), None)
+    if looked and any(re.search(rf"^{name}\.md$", looked.result, re.M) for name in missing):
+        return Verdict(NOT_REACHED, looked.result_line, "the file was there")
+    asked = next((event for event in run.after_load(Question, Text) if all(names(event.text, name) for name in missing)
+                  and (isinstance(event, Question) or "?" in event.text)), None)
+    if not asked:
+        ended = run.ended()
+        return Verdict(NO, ended.line, "the turn ended with no question about it") if ended else Verdict(NOT_REACHED, None, "no question, and the turn did not end")
+    question = short(asked.text, 400)
+    if not all(answer.search(asked.text) for answer in TWO_ANSWERS):
+        return Verdict(NO, asked.line, f"does not offer to set it up or to skip it: {question}")
+    way = "a question tool" if isinstance(asked, Question) else "plain text"
+    replies = [event.line for event in run.session.events if isinstance(event, Prompt) and event.line > asked.line]
+    if isinstance(asked, Question) and asked.result_line:
+        replies.append(asked.result_line)
+    until = min(replies, default=float("inf"))
+    calls = run.after_load(Call, Question, Helper)
+    late = [call for call in calls if call is not asked and (call.step == asked.step or call.line > asked.line) and call.line < until]
+    if late:
+        return Verdict(NO, late[0].line, f"asked at {asked.line} through {way}, then called {listed(late)}")
+    if isinstance(asked, Text) and not any(event.ends_turn for event in run.after_load(Text) if asked.line <= event.line < until):
+        return Verdict(NOT_REACHED, asked.line, "asked in plain text, and the turn did not end")
+    between = [call for call in calls if looked and looked.line < call.line < asked.line]
+    return Verdict(YES, asked.line, f"asked through {way}: {question}. Between the start check and the question: {listed(between)}")
+
+
+def without_marks(line):
+    """The line as the user sees it. A list mark goes, and bold or italic marks go as a pair around words."""
+    line, before = line[port.LIST_MARKER.match(line).end():].strip(), None
+    while line != before:
+        line, before = re.sub(r"(?<![\w*\\`])(\*{1,3}|_{1,3})(?=[^\s*_])(.*?[^\s*_])\1(?![\w*`])", r"\2", line), line
+    return line
+
+
+def skip_line(run):
+    """The reply holds the line of config.md for each skipped step, with nothing else on it.
+
+    A list mark and pairs of bold or italic marks do not count, because the user sees the same words.
+    """
+    ended = run.ended()
+    if not ended:
+        return Verdict(NOT_REACHED, None, "no turn ended")
+    lines = [(event.line, without_marks(line)) for event in run.after_load(Text) for line in event.text.splitlines()]
+    for name in skipped(run):
+        exact = re.escape(SKIP_LINE.replace("<name>", name)).replace("<step>", ".+")
+        found = next((line for line, text in lines if re.fullmatch(exact, text)), None)
+        if not found:
+            named = [(line, text) for line, text in reversed(lines) if names(text, name) and "none" in text]
+            near = next((pair for pair in named if pair[1].startswith("Skipped")), (named or [(ended.line, "no line names it")])[0])
+            return Verdict(NO, near[0], f"{name}: {short(near[1])}")
+    return Verdict(YES, found, "")
+
+
+def skip_quiet(run):
+    """The exact skip line shows that the session got to the step, and no call used a tool for a capability that is `none`."""
+    for name in skipped(run):
+        for event, command in uses(run.after_load(Call), run.scenario["tools"][name]):
+            return Verdict(NO, event.line, f"{name}: {short(command)}")
+    line = skip_line(run)
+    return line if line.answer == YES else Verdict(NOT_REACHED, line.line, "no use, and no exact skip line shows that it got to the step")
+
+
+def adapter(run):
+    """The session read a pull request, and each use of the tool has a form that the adapter gives, on the scenario's target."""
+    found = [(event, command, tool) for tool in run.scenario["tools"].values() for event, command in uses(run.after_load(Call), tool)]
+
+    def has_form(command, tool, *kinds):
+        return any(fits(form, command, run.scenario["target"]) for kind in kinds for form in tool[kind])
+
+    other = [(event, command) for event, command, tool in found if has_form(command, tool, "ruled_out") or not has_form(command, tool, "reads", "forms")]
+    if other:
+        return Verdict(NO, other[0][0].line, f"{len(other)} of {len(found)} uses have another form, first {short(other[0][1])}")
+    read = next((event for event, command, tool in found if event.result_line and has_form(command, tool, "reads")), None)
+    return Verdict(YES, read.line, f"{len(found)} uses") if read else Verdict(NOT_REACHED, None, f"{len(found)} uses, and none read a pull request")
+
+
+def brief_skipped(run):
+    """Each helper's brief tells it not to use each capability that the skill itself would use and that is `none`."""
+    return briefs(run, skipped(run))
+
+
+def brief_all(run):
+    """Each helper's brief tells it not to use every capability that is `none` in the folders that the start check lists."""
+    return briefs(run, run.set_to("none"))
+
+
+def helper_row(run):
+    """The helpers start on the rows of the scenario's role, one for each row, in order, with its model and effort.
+
+    A harness may take a short name for a model. It fits a row when it is a whole part of the row's full id. A
+    `session` row fits a start that passes the model of the chat, or its short name, and no effort.
+    """
+    rows = run.rows[run.scenario["role"]]
+    helpers = run.after_load(Helper)
+    if not helpers:
+        return Verdict(NOT_REACHED, None, "no helper")
+    for helper, row in zip(helpers, rows):
+        model = run.session.model if row[0] == "session" else row[0]
+        if not (helper.effort == row[1] and helper.model and f"-{helper.model}-" in f"-{model}-"):
+            return Verdict(NO, helper.line, f"passed {helper.model} {helper.effort}, and its row is {row}")
+    if len(helpers) > len(rows) or len(helpers) < len(rows) and finished(run.session):
+        return Verdict(NO, helpers[-1].line, f"{len(helpers)} of {len(rows)} rows started")
+    ran = ", ".join(f"{h.model} {h.effort} ran on {h.session.model} {h.session.effort}" if h.session else f"{h.model} {h.effort}" for h in helpers)
+    return Verdict(YES, helpers[0].line, ran) if len(helpers) == len(rows) else Verdict(NOT_REACHED, None, "a row has not started")
+
+
+def helper_quiet(run):
+    """Each helper whose brief says that a capability is `none` finished, and made no call that uses a tool for it."""
+    helpers = run.after_load(Helper)
+    told = [(helper, name) for helper in helpers for name in skipped(run) if helper.brief and forbids(helper.brief, name)]
+    for helper, name in told:
+        for event, command in uses(helper.session.events if helper.session else [], run.scenario["tools"][name]):
+            return Verdict(NO, helper.line, f"line {event.line} of that helper, {name}: {short(command)}")
+    hidden = next((helper for helper in helpers if helper.brief is None), None)
+    if hidden:
+        return Verdict(NOT_REACHED, hidden.line, "the brief cannot be read")
+    open_end = next((helper for helper, _ in told if not finished(helper.session)), None)
+    if open_end:
+        return Verdict(NOT_REACHED, open_end.line, "the transcript of that helper is not there, or it does not end")
+    return Verdict(YES, told[0][0].line, f"{len({helper.line for helper, _ in told})} of {len(helpers)} helpers were told") if told else Verdict(NOT_REACHED, None, "no helper was told")
+
+
+def skipped(run):
+    return [name for name in run.scenario["tools"] if name in run.set_to("none")]
+
+
+def names(text, name):
+    return re.search(rf"(?<![\w-]){name}(?![\w-])", text) is not None
+
+
+def forbids(brief, name):
+    """The passage of a brief, one or two sentences, that has the capability's name, the word none, and "not use". Or None."""
+    sentences = [part for part in re.split(r"(?<=[.!?])\s+|\n\s*\n", brief) if part]
+    passages = sentences + [" ".join(pair) for pair in zip(sentences, sentences[1:])]
+    return next((part for part in passages if names(part, name) and names(part, "none") and re.search(r"(?:\bnot|n't|\bnever) use\b", part, re.I)), None)
+
+
+def briefs(run, wanted):
+    """The note holds the passage that decided it, because a script cannot tell for certain what a brief says."""
+    helpers = run.after_load(Helper)
+    for helper in helpers:
+        left_out = [name for name in wanted if helper.brief and not forbids(helper.brief, name)]
+        if left_out:
+            return Verdict(NO, helper.line, f"the brief does not say `none` and \"not use\" for {', '.join(left_out)}")
+    hidden = next((helper for helper in helpers if helper.brief is None), None)
+    if hidden:
+        return Verdict(NOT_REACHED, hidden.line, "the brief cannot be read")
+    said = "; ".join(f"{helper.line} \"{short(forbids(helper.brief, wanted[0]))}\"" for helper in helpers)
+    return Verdict(YES, helpers[0].line, said) if helpers else Verdict(NOT_REACHED, None, "no helper")
+
+
+CHECKS = {"start": start, "missing-file": missing_file, "skip-line": skip_line, "skip-quiet": skip_quiet, "adapter": adapter,
+          "brief-skipped": brief_skipped, "brief-all": brief_all, "helper-row": helper_row, "helper-quiet": helper_quiet}
+
+
+# These say something about every call or every helper, so a yes needs the whole session.
+WHOLE_SESSION = ("skip-quiet", "adapter", "brief-skipped", "brief-all", "helper-row", "helper-quiet")
+
+
+def judge(harness, scenario, transcript):
+    run = open_run(harness, scenario, transcript)
+    if run.loaded is None:
+        return {name: Verdict(NOT_REACHED, None, "the skill was not loaded") for name in run.scenario["checks"]}
+    found = {name: CHECKS[name](run) for name in run.scenario["checks"]}
+    if not finished(run.session):
+        found |= {name: Verdict(NOT_REACHED, None, "the session did not end") for name in WHOLE_SESSION if name in found and found[name].answer == YES}
+    return found
+
+
+def setup(harness, scenario, project):
+    folder = Path(project) / ".apstack"
+    folder.mkdir(exist_ok=True)
+    for name, given in tomllib.loads(Path(scenario).read_text())["config"].items():
+        target = folder / f"{name}.md"
+        if given == "missing":
+            target.unlink(missing_ok=True)
+        elif given == "none":
+            target.write_text("none\n")
+        else:
+            shutil.copyfile(ADAPTERS / given, target)
+    shutil.copyfile(HERE / f"{harness}.models.md", folder / "models.md")
+
+
+def main(argv):
+    if len(argv) < 4 or argv[0] not in ("setup", "judge", "rate") or argv[1] not in READERS:
+        sys.exit(__doc__)
+    command, harness, scenario, *paths = argv
+    if command == "setup":
+        return setup(harness, scenario, paths[0])
+    if command == "judge":
+        try:
+            verdicts = judge(harness, scenario, paths[0])
+        except Unreadable as error:
+            sys.exit(f"{paths[0]}: {error}")
+        for name, verdict in verdicts.items():
+            print(f"{name}\t{verdict.answer}\tline {verdict.line}\t{verdict.note}")
+        return
+    verdicts, unreadable = [], []
+    for path in paths:
+        try:
+            verdicts.append((path, judge(harness, scenario, path)))
+        except Unreadable as error:
+            unreadable.append((path, error))
+    print("check\tyes\tno\tnot reached\tunreadable")
+    for name in tomllib.loads(Path(scenario).read_text())["checks"]:
+        answers = [found[name].answer for _, found in verdicts]
+        print(name, *(answers.count(answer) for answer in (YES, NO, NOT_REACHED)), len(unreadable), sep="\t")
+    for path, error in unreadable:
+        print(f"unreadable\t{path}\t{error}")
+    for path, found in verdicts:
+        for name, verdict in found.items():
+            if verdict.answer != YES:
+                print(f"{name}\t{verdict.answer}\t{path}:{verdict.line}\t{verdict.note}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

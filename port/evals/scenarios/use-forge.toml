@@ -1,0 +1,46 @@
+# `why` reads pull request discussions with the `forge` capability. Here that capability has the GitHub adapter.
+# The same prompt as in skip-forge.toml, so only the configuration differs.
+prompts = ["/why does check A in port/checks.py let the golden statechart files hold the name pstack?"]
+checks = ["start", "adapter"]
+
+# The repository that the prompt is about.
+[target]
+host = "github.com"
+owner = "amillez"
+repo = "apstack"
+
+# The files of the project's .apstack/ folder: "none", "missing", or an adapter in skills/setup-apstack/adapters/.
+[config]
+forge = "github/forge.md"
+subagent = "harness/subagent.md"
+isolated-worker = "harness/isolated-worker.md"
+code-cleanup = "none"
+drive-cli = "none"
+drive-ui = "none"
+generate-image = "none"
+render-visual = "none"
+show-video = "none"
+store = "none"
+wake-up = "none"
+
+# What counts as a use of the capability: programs in a shell, hosts of a fetch, and tools of the harness.
+[tools.forge]
+programs = ["gh", "glab"]
+hosts = ["github.com"]
+calls = ["mcp__*[Gg]it[Hh]ub*"]
+# The commands of forge.md, as parts. A command starts with the first part and holds the others, in any order.
+# `reads` read a pull request. `forms` are the other commands that a session can use on the way.
+reads = [
+  ["gh pr view", "--repo <host>/<owner>/<repo>"],
+  ["gh api", "graphql", "--hostname <host>", "-f owner=<owner>", "-f repo=<repo>", "-F pr"],
+]
+forms = [
+  ["gh auth status"],
+  ["gh repo view --json nameWithOwner,url"],
+  ["gh pr checks", "--repo <host>/<owner>/<repo>"],
+  ["gh pr list", "--repo <host>/<owner>/<repo>"],
+  ["gh api", "graphql", "--hostname <host>", "-f owner=<owner>", "-f repo=<repo>"],
+  ["gh api", "--hostname <host>", "repos/<owner>/<repo>"],
+]
+# What forge.md says not to use. -A is the same option.
+ruled_out = [["gh pr list", "--author"], ["gh pr list", "-A"]]

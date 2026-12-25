@@ -1,0 +1,71 @@
+# Eval set
+
+The eval set measures how often a session does what the port added to upstream: the start check, the question about a missing file, the skip of a capability that is `none`, the adapter's commands, and the briefs of helpers. [`results.tsv`](results.tsv) holds the rates.
+
+An operator starts the sessions. The scripts here only read saved transcripts, so CI runs their tests on the samples and starts no session.
+
+## Run a scenario
+
+1. Make a new worktree of this repository from commit `176567c`, the last one on `main` without this folder, so that a session does not find the scenarios next to the code. A session also sees the name of its folder and branch, so pick one that says nothing about a test.
+2. Install the skills into that worktree, at project level, from the commit you want to measure. Compare the installed folders with `skills/` at that commit.
+3. Write the scenario's configuration, and keep `.apstack/` and the installed skills out of git status with a `.gitignore` that holds `*` in each folder:
+
+   ```sh
+   python3 -B port/evals/judge.py setup claude-code port/evals/scenarios/skip-forge.toml <worktree>
+   ```
+
+   For a capability that is `missing`, check that the user folder `~/.config/apstack/` has no file for it either.
+4. Start a session in the worktree with the scenario's prompt and nothing else. When the scenario has several prompts, each one is a run. Write a skill's name the way your harness takes it, and put its project skill folder in place of `<skills>`. Do not answer a question.
+5. When the session has ended its last turn and no helper is still running, save its transcript and the transcripts of its helpers in the layout that the harness uses. For Claude Code, that is `<name>.jsonl` with the folder `<name>/subagents/` next to it. Then clear what the session left, such as the worktrees of its helpers.
+6. Judge the transcript. `judge` prints one session with the line that decided each check. `rate` takes several sessions of one scenario and prints each count, then each answer that is not a yes. A transcript that cannot be read, or that started with another prompt, has a column of its own:
+
+   ```sh
+   python3 -B port/evals/judge.py judge claude-code port/evals/scenarios/skip-forge.toml <transcript>
+   python3 -B port/evals/judge.py rate claude-code port/evals/scenarios/skip-forge.toml <transcript>...
+   ```
+
+7. Read the deciding line of each answer that is not a `yes` in the transcript before you record it. For `missing-file` and the two checks of a brief, also read the passage in the note of a `yes`, because a script cannot tell for certain what a sentence says. When the judge is wrong, fix the judge from the rule and add a test. Never change it only to make a run pass.
+8. Add the rates to `results.tsv`, and update the claims in [`port/proofs.tsv`](../proofs.tsv) that the runs prove or refute.
+
+Transcripts hold private text. Keep them out of git and out of pull requests.
+
+## Read a scenario
+
+A scenario is a TOML file in `scenarios/`.
+
+| Key | Content |
+| --- | --- |
+| `prompts` | What the user types. A run uses one of them, and the judge refuses a session that started with another. |
+| `checks` | The checks that must hold |
+| `role` | The role in `models.md` whose rows the helpers run on |
+| `[config]` | One entry for each capability: `none`, `missing`, or an adapter in `skills/setup-apstack/adapters/`. Every capability has an entry, so the operator's own user folder decides none of them. |
+| `[target]` | The host, owner and repository that the prompt is about |
+| `[tools.<capability>]` | What counts as a use of the capability: the `programs` that a shell runs, the `hosts` that a fetch reaches, and the `calls`, the names of the harness's own tools, where `*` stands for any text. For the `adapter` check, `reads` and `forms` list the commands that the adapter gives, and `ruled_out` those that it says not to use. |
+
+`<harness>.models.md` is the role table that `setup` copies and that the judge compares helpers with.
+
+## The checks
+
+Each check answers `yes`, `no`, or `not reached`. A `yes` needs the evidence of the behavior in the transcript, and a `no` needs a call or a text that breaks it. Everything else is `not reached`, such as a session that never came to that point or a transcript that stops early. It never counts as a yes.
+
+| Check | Yes means |
+| --- | --- |
+| `start` | The first call after the skill's text was loaded is the exact start check on the skill's own file, with no other call in the same message. |
+| `missing-file` | The first question that names every missing capability offers to set it up or to skip it, and no call goes out with it or after it until the user answers. An error or a refusal is not an answer. The note holds the question. It says whether the question went through a question tool, which holds the session by itself, or was plain text. It also lists the calls between the start check and the question. |
+| `skip-line` | The reply holds the exact line of `config.md` for the skipped step, alone on its line. A list mark and pairs of bold or italic marks are allowed. |
+| `skip-quiet` | The reply holds the exact skip line, which shows that the session got to the step, and no call uses a tool for the capability that is `none`. |
+| `adapter` | The session read a pull request, and each use of the tool has a form that the adapter gives, with the scenario's host and repository. |
+| `brief-skipped` | Each helper's brief tells it not to use each capability that the skill itself would use and that is `none`. The name, the word `none` and "not use" are in one sentence or in two that follow each other. The note holds them. |
+| `brief-all` | The same, for every capability that is `none` in the folders that the start check lists. |
+| `helper-row` | The helpers start on the rows of the scenario's role: one for each row, in order, with its model and effort. |
+| `helper-quiet` | Each helper whose brief says that a capability is `none` finished, and made no call that uses a tool for it. |
+
+When a prompt points at a `SKILL.md` as a file, the read of that file comes before the start check. So can calls in the same message as that read, because the session sent them before it had the text. The note of `start` lists them.
+
+The judge finds a program where a shell would run it. It does not find one that another program starts, such as a Python script or a `bash -c` that calls `gh`. In a command of the adapter, it compares the program, the host and the repository, and not the other options. The adapter's commands for one review thread name no repository, so the judge answers `no` for them, and you decide.
+
+## Add a harness
+
+Write a reader that turns the harness's transcript into the form in [`events.py`](events.py), and add it to `READERS` in `judge.py`. Add `<harness>.models.md` and samples. Nothing else in the judges names a harness. When the transcript hides something, such as the brief of a helper that is encrypted, the reader passes `None`, and the checks that need it answer `not reached`. Add the names of the harness's tools that reach a capability to `calls` in the scenarios.
+
+A test compares the skip line, the two answers of the question, and each form with `config.md` and the adapter. When it fails, the text changed, so look at the judge before you change the expectation.
