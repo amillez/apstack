@@ -233,7 +233,9 @@ skills/setup-apstack/adapters/pele/render-visual.md	added	The Pele adapter for t
 skills/setup-apstack/adapters/pele/render.md	verbatim	
 skills/setup-apstack/references/capabilities.md	added	One contract per capability. Check B reads the known capability names from its sections.
 skills/setup-apstack/references/config.md	added	The configuration rules for every skill run that uses the folder.
+skills/setup-apstack/sheets/antigravity-cli.md	added	Facts sheet for Antigravity CLI.
 skills/setup-apstack/sheets/claude-code.md	added	Facts sheet for Claude Code.
+skills/setup-apstack/sheets/codex.md	added	Facts sheet for Codex.
 skills/sharpen/SKILL.md	verbatim	
 skills/sharpen/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/show-me-your-work/SKILL.md	ported	
