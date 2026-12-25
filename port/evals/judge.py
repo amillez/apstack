@@ -470,11 +470,30 @@ def brief_of(helper):
     return helper.brief
 
 
+NOT_USE = re.compile(r"(?:\bnot|n't|\bnever) use\b", re.I)
+
+
 def forbids(brief, name):
-    """The passage of a brief, one or two sentences, that has the capability's name, the word none, and "not use". Or None."""
+    """The passage of a brief that says that the capability is `none` and is not to be used. Or None.
+
+    It is one or two sentences with the capability's name, the word none, and "not use". It is also one sentence with "use no" in
+    place of "not use", or a paragraph with one sentence that says `none` and a later one that says not to use the capability.
+    """
+    def has(part, *patterns):
+        return names(part, name) and all(re.search(pattern, part, re.I) for pattern in patterns)
+
+    for paragraph in re.split(r"\n\s*\n", brief):
+        sentences = [part for part in re.split(r"(?<=[.!?])\s+", paragraph) if part]
+        for at, sentence in enumerate(sentences):
+            if has(sentence, r"(?<![\w-])none(?![\w-])", r"\buse no\b"):
+                return sentence
+            status = has(sentence, r"(?<![\w-])none(?![\w-])")
+            ban = next((n for n in range(at + 1, len(sentences)) if has(sentences[n], NOT_USE.pattern)), None)
+            if status and ban:
+                return " ".join(sentences[at:ban + 1])
     sentences = [part for part in re.split(r"(?<=[.!?])\s+|\n\s*\n", brief) if part]
     passages = sentences + [" ".join(pair) for pair in zip(sentences, sentences[1:])]
-    return next((part for part in passages if names(part, name) and names(part, "none") and re.search(r"(?:\bnot|n't|\bnever) use\b", part, re.I)), None)
+    return next((part for part in passages if names(part, name) and names(part, "none") and NOT_USE.search(part)), None)
 
 
 def brief_skipped(run):
