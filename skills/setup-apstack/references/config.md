@@ -5,7 +5,7 @@ apstack names no tool. The user's choice of tools, models, and paths lives in a 
 ## Folders
 
 - The user folder is `~/.config/apstack/`.
-- The project folder is `<project root>/.apstack/`, inside the project you work in. `~/.apstack/` is not a configuration folder. A project file replaces the whole user file of the same name.
+- The project folder is `<project root>/.apstack/`, inside the project you work in. `~/.apstack/` is not a configuration folder. A project file replaces the whole user file of the same name. Read a project file by its absolute path, because an earlier `cd` makes a relative path point to another folder.
 
 | File | Content |
 | --- | --- |
@@ -44,7 +44,7 @@ A file says `none` when `none` is its first nonblank line. Decide whether the us
 
 For example, opening a pull request is optional when the goal is the change itself. It is required when the user asked for a pull request.
 
-When you write a brief for a `subagent` or an `isolated-worker`, list in it the capabilities that are `none`, and tell the helper not to use them.
+When you write a brief for a `subagent` or an `isolated-worker`, list in it the capabilities on the skill's own list that are `none`, and tell the helper not to use them.
 
 ## Models
 

@@ -1,0 +1,4 @@
+{"role": "user", "message": {"content": [{"type": "text", "text": "<timestamp>Wednesday, Dec 23, 2026, 9:37 PM (UTC+1)</timestamp>\n<user_query>\nReview commit 7e53943. The `forge` capability is `none`. Do not use it. Change no files.\n</user_query>"}]}}
+{"role": "assistant", "message": {"content": [{"type": "text", "text": "I will read the change."}, {"type": "tool_use", "name": "Shell", "input": {"command": "git show 7e53943", "description": "(cut)"}}]}}
+{"role": "assistant", "message": {"content": [{"type": "text", "text": "No findings."}]}}
+{"type": "turn_ended", "status": "success"}

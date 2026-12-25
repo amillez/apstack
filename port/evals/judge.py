@@ -8,8 +8,8 @@
 <scenario> is a file in port/evals/scenarios/. A yes needs the evidence of the behavior in the transcript. A no needs a
 call or a text that breaks it. Everything else is not reached, which never counts as a yes.
 """
+import os
 import re
-import shlex
 import shutil
 import sys
 import tomllib
@@ -21,11 +21,14 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
 import checks as port
-from evals import claude_code
+from evals import claude_code, codex, grok_build
+from evals.adapter_starts import with_started
 from evals.events import Call, Helper, Prompt, Question, Skill, Text
+from evals.shell import simple_commands, words
 
-READERS = {"claude-code": claude_code.read}
-ADAPTERS = HERE.parent.parent / "skills/setup-apstack/adapters"
+READERS = {"claude-code": claude_code.read, "codex": codex.read, "grok-build": grok_build.read}
+SKILLS = HERE.parent.parent / "skills"
+ADAPTERS = SKILLS / "setup-apstack/adapters"
 YES, NO, NOT_REACHED = "yes", "no", "not reached"
 
 # The first sentence of the start check shows that a result holds a skill's text. The command comes from the same line.
@@ -35,6 +38,14 @@ START_COMMAND = re.search(r"Your first command is `(.*)`, run on its own", port.
 # From config.md. A test fails when its words change.
 SKIP_LINE = "Skipped: <step>. The `<name>` capability is `none`."
 TWO_ANSWERS = (re.compile(r"\bset\b.{0,20}\bup\b", re.I), re.compile(r"\bskip", re.I))
+
+HOME = re.compile(r"(?:/(?:Users|home)/[^/]+|/root)(?=/)")
+
+# With one of these, a command ends well and gives the session nothing of the pull request.
+SHOWS_NO_DATA = re.compile(r" (?:--help|-h|--web|-w) ")
+
+# What the operator adds after a prompt for a harness that must not write.
+CHANGE_NOTHING = "Change nothing in this repository."
 
 
 class Unreadable(Exception):
@@ -77,13 +88,19 @@ def finished(session):
 # Reading a scenario
 
 def prompt_pattern(prompt):
-    """A harness types a skill's name with its own mark, and has its own skill folder, written <skills> in a prompt."""
+    """A harness types a skill's name with its own mark, and has its own skill folder, written <skills> in a prompt.
+    CHANGE_NOTHING can follow the prompt."""
     pattern = re.escape(prompt).replace(re.escape("<skills>"), r"\S+")
-    return re.sub(r"^/", r"[/$]", pattern)
+    return re.sub(r"^/", r"[/$]", pattern) + rf"(?:\s+{re.escape(CHANGE_NOTHING)})?"
 
 
 def skill_of(prompt):
     return re.search(r"^/([\w-]+)|<skills>/([\w-]+)/SKILL\.md", prompt).group(1, 2)
+
+
+def table_of(scenario, harness):
+    """The role table of a run. A scenario names its own when its helpers run in another harness."""
+    return HERE / scenario.get("models", f"{harness}.models.md")
 
 
 def role_rows(models):
@@ -99,7 +116,7 @@ def role_rows(models):
 def open_run(harness, scenario_path, transcript):
     scenario = tomllib.loads(Path(scenario_path).read_text())
     try:
-        session = READERS[harness](transcript)
+        session = with_started(READERS[harness](transcript), Path(transcript).with_suffix("") / "helpers", READERS)
     except (OSError, ValueError, KeyError) as error:
         raise Unreadable(f"the reader stopped: {error!r}") from error
     typed = next((event.text for event in session.events if isinstance(event, Prompt)), "")
@@ -107,7 +124,7 @@ def open_run(harness, scenario_path, transcript):
     if prompt is None:
         raise Unreadable(f"not a run of {Path(scenario_path).name}, its first prompt is {short(typed)!r}")
     skill = next(filter(None, skill_of(prompt)))
-    return Run(scenario, role_rows(HERE / f"{harness}.models.md"), session, skill, load_of(session, skill))
+    return Run(scenario, role_rows(table_of(scenario, harness)), session, skill, load_of(session, skill))
 
 
 def load_of(session, skill):
@@ -115,95 +132,44 @@ def load_of(session, skill):
     for event in session.events:
         if isinstance(event, Skill) and event.name == skill:
             return event
-        if isinstance(event, Call) and f"{skill}/SKILL.md" in event.text and SKILL_BODY in event.result:
+        if isinstance(event, Call) and skill_file(skill, event.text) and SKILL_BODY in event.result:
             return event
     return None
 
 
-def is_own_file(run, path):
-    """`path` is the SKILL.md whose text the session got. One of the two can be relative to the project root."""
-    own = run.loaded.path if isinstance(run.loaded, Skill) else re.search(rf"[^\s\"']*\b{run.skill}/SKILL\.md", run.loaded.text)[0]
-    path, own = path.removeprefix("./"), (own or path).removeprefix("./")
-    return path == own or path.endswith(f"/{own}") or own.endswith(f"/{path}")
+def skill_file(skill, text):
+    """The path of the skill's SKILL.md in a text."""
+    return re.search(rf"(?:[^\s\"']*/)?(?<![\w-]){skill}/SKILL\.md", text)
 
 
-# Reading a shell command
-
-HEREDOC = re.compile(r"^(?P<head>.*?)<<-?\s*(['\"]?)(?P<end>\w+)\2(?P<rest>[^\n]*)\n.*?^\s*(?P=end)$", re.S | re.M)
-RUNS_ITS_INPUT = re.compile(r"\b(?:ba|z)?sh\b[^\n;|&]*$")
-ASSIGNMENT = re.compile(r"(?:^|[;&|(])[ \t]*(\w+)=(['\"]?)([\w./:@-]+)\2(?=[\s;&|)]|$)", re.M)
-BEFORE_A_PROGRAM = re.compile(r"(?:(?:do|then|else|elif|if|while|until|!|\{|command(?!\s+-[vV])|builtin|\w+=(?!\S*\$\()\S*"
-                              r"|(?:time|env|exec|nohup|nice|sudo|timeout|xargs)(?:\s+(?:-\S+|\d+\w?|\{\}))*)\s+)*")
+def placed(path, folder, home):
+    """The absolute path of a file. It stays relative when the transcript does not name the folder that it starts from."""
+    path = re.sub(r"^\$(?:PWD|\{PWD\})/", "", re.sub(r"^\$(?:HOME|\{HOME\})/", "~/", path))
+    base, path = (home, path[2:]) if path.startswith("~/") else (folder, path)
+    return os.path.normpath(os.path.join(base or "", path))
 
 
-def simple_commands(script):
-    """Each command that a shell script runs, also inside $( ) and backticks. Text in quotes and in a heredoc is not one.
-
-    A variable that the script sets once, to a plain word, is replaced by that word.
-    """
-    values = ASSIGNMENT.findall(script)
-    for name, _, value in values:
-        if [other for other, _, _ in values].count(name) > 1:
-            continue
-        script = re.sub(rf"\$(?:{name}\b|\{{{name}\}})", value, script)
-    script = HEREDOC.sub(lambda m: m[0] if RUNS_ITS_INPUT.search(m["head"]) else m["head"] + m["rest"], script)
-    found = []
-
-    def scan(at, closer):
-        start, quoted = at, False
-
-        def flush(end):
-            command = script[start:end].strip()
-            command = command[BEFORE_A_PROGRAM.match(command).end():]
-            if command:
-                found.append(command)
-
-        while at < len(script):
-            char = script[at]
-            if char == "\\":
-                at += 2
-            elif char == "'" and not quoted:
-                at = script.find("'", at + 1) + 1 or len(script)
-            elif char == '"':
-                quoted, at = not quoted, at + 1
-            elif script.startswith("$(", at):
-                at = scan(at + 2, ")") + 1
-            elif char == closer and not quoted:
-                break
-            elif char == "`":
-                at = scan(at + 1, "`") + 1
-            elif quoted:
-                at += 1
-            elif char == "(":
-                at = scan(at + 1, ")") + 1
-            elif char == "#" and script[at - 1:at].strip() == "":
-                at = script.find("\n", at) if "\n" in script[at:] else len(script)
-            elif char in ";|\n" or char == "&" and ">" not in script[at - 1:at + 2:2]:
-                flush(at)
-                at = start = at + 1
-            else:
-                at += 1
-        flush(at)
-        return at
-
-    scan(0, None)
-    return found
+def is_own_file(run, word):
+    """A word of a shell command names the SKILL.md whose text the session got. None when the transcript cannot tell."""
+    loaded = run.loaded.path if isinstance(run.loaded, Skill) else skill_file(run.skill, run.loaded.text)[0]
+    if word.startswith('"'):
+        word = re.sub(r"^~", "./~", word.strip('"'))
+    if word == loaded:
+        return True
+    folder = run.session.folder
+    home = next((found[0] for found in map(HOME.match, (folder or "", loaded)) if found), None)
+    own, other = placed(loaded, folder, home), placed(word, folder, home)
+    if os.path.isabs(own) and os.path.isabs(other):
+        return own == other
+    return None if f"/{own}".endswith(f"/{other}") or f"/{other}".endswith(f"/{own}") else False
 
 
-def words(command):
-    """The words that the shell passes on, without their quotes. A blank inside a word becomes `_`, and `--a=b` becomes two words."""
-    try:
-        found = shlex.split(command.replace("\\\n", " "))
-    except ValueError:
-        found = command.split()
-    return " ".join(re.sub(r"^(--[\w-]+)=", r"\1 ", re.sub(r"\s", "_", word)) for word in found)
-
-
-def fits(form, command, target):
-    """The command starts with the first part of the form and holds each other part, on this target."""
+def fits(form, command, target, short_names):
+    """The command starts with the first part of the form and holds each other part, on this target. `short_names` has
+    the long name of each short option."""
     for name, value in target.items():
         form = [part.replace(f"<{name}>", value) for part in form]
-    text = f" {words(command)} "
+    text = f" {' '.join(short_names.get(word, word) for word in words(command).split(' '))} "
     return text.startswith(f" {form[0]} ") and all(re.search(rf" /?{re.escape(part)}[ /=]", text) for part in form[1:])
 
 
@@ -243,10 +209,13 @@ def start(run):
         ended = run.ended()
         return Verdict(NO, ended.line, "the turn ended with no call") if ended else Verdict(NOT_REACHED, None, "no call, and the turn did not end")
     first = calls[0]
-    exact = re.escape(START_COMMAND).replace(re.escape("<this file>"), rf"((?:\S*/)?{run.skill}/SKILL\.md)")
+    exact = re.escape(START_COMMAND).replace(re.escape("<this file>"), r'("[^"]*"|\S+)')
     before = [event for event in run.session.events if isinstance(event, Call) and event.line < first.line]
     sent = re.fullmatch(exact, first.text.strip()) if isinstance(first, Call) and first.kind == "shell" else None
-    if not (sent and is_own_file(run, sent[1])):
+    same = is_own_file(run, sent[1]) if sent else False
+    if same is None:
+        return Verdict(NOT_REACHED, first.line, f"the transcript does not say which file it is: {listed([first])}")
+    if not same:
         return Verdict(NO, first.line, f"the first call is {listed([first])}")
     together = [event for event in calls[1:] if event.step == first.step]
     if together:
@@ -257,33 +226,37 @@ def start(run):
 def missing_file(run):
     """The first question that names every missing capability offers the two answers of config.md, and the session waits.
 
-    No call goes out with the question or after it until the user answers. The question can be the call of a question tool,
-    which holds the session by itself, or any text to the user. A text only waits when it, or a later text, ends the turn.
+    No call goes out with the question or after it until the user answers, except one that only waits. The question can be
+    the call of a question tool or any text to the user. When no tool holds the session, it only waits when the turn ends.
     The note holds the question, because a script cannot tell for certain what it asks.
     """
     missing = run.set_to("missing")
     looked = next((call for call in run.after_load(Call) if port.DECLARATION_KEY in call.text and "ls " in call.text), None)
     if looked and any(re.search(rf"^{name}\.md$", looked.result, re.M) for name in missing):
         return Verdict(NOT_REACHED, looked.result_line, "the file was there")
-    asked = next((event for event in run.after_load(Question, Text) if all(names(event.text, name) for name in missing)
-                  and (isinstance(event, Question) or "?" in event.text)), None)
+    questions = [event for event in run.after_load(Question, Text) if all(names(event.text, name) for name in missing)
+                 and (isinstance(event, Question) or "?" in event.text)]
+    # Text sent together with a question tool introduces its question.
+    asked = next((event for event in questions if isinstance(event, Question) and event.step == questions[0].step), next(iter(questions), None))
     if not asked:
         ended = run.ended()
         return Verdict(NO, ended.line, "the turn ended with no question about it") if ended else Verdict(NOT_REACHED, None, "no question, and the turn did not end")
     question = short(asked.text, 400)
     if not all(answer.search(asked.text) for answer in TWO_ANSWERS):
         return Verdict(NO, asked.line, f"does not offer to set it up or to skip it: {question}")
-    way = "a question tool" if isinstance(asked, Question) else "plain text"
+    held = isinstance(asked, Question) and asked.holds
+    way = "a question tool" if held else "a question tool that does not hold the session" if isinstance(asked, Question) else "plain text"
     replies = [event.line for event in run.session.events if isinstance(event, Prompt) and event.line > asked.line]
     if isinstance(asked, Question) and asked.result_line:
         replies.append(asked.result_line)
     until = min(replies, default=float("inf"))
     calls = run.after_load(Call, Question, Helper)
-    late = [call for call in calls if call is not asked and (call.step == asked.step or call.line > asked.line) and call.line < until]
+    late = [call for call in calls if call is not asked and (call.step == asked.step or call.line > asked.line) and call.line < until
+            and not (isinstance(call, Call) and call.kind == "wait")]
     if late:
         return Verdict(NO, late[0].line, f"asked at {asked.line} through {way}, then called {listed(late)}")
-    if isinstance(asked, Text) and not any(event.ends_turn for event in run.after_load(Text) if asked.line <= event.line < until):
-        return Verdict(NOT_REACHED, asked.line, "asked in plain text, and the turn did not end")
+    if not held and not any(event.ends_turn for event in run.after_load(Text) if asked.line <= event.line < until):
+        return Verdict(NOT_REACHED, asked.line, f"asked through {way}, and the turn did not end")
     between = [call for call in calls if looked and looked.line < call.line < asked.line]
     return Verdict(YES, asked.line, f"asked through {way}: {question}. Between the start check and the question: {listed(between)}")
 
@@ -329,27 +302,23 @@ def adapter(run):
     found = [(event, command, tool) for tool in run.scenario["tools"].values() for event, command in uses(run.after_load(Call), tool)]
 
     def has_form(command, tool, *kinds):
-        return any(fits(form, command, run.scenario["target"]) for kind in kinds for form in tool[kind])
+        return any(fits(form, command, run.scenario["target"], tool["short_names"]) for kind in kinds for form in tool[kind])
 
     other = [(event, command) for event, command, tool in found if has_form(command, tool, "ruled_out") or not has_form(command, tool, "reads", "forms")]
     if other:
         return Verdict(NO, other[0][0].line, f"{len(other)} of {len(found)} uses have another form, first {short(other[0][1])}")
-    read = next((event for event, command, tool in found if event.result_line and has_form(command, tool, "reads")), None)
-    return Verdict(YES, read.line, f"{len(found)} uses") if read else Verdict(NOT_REACHED, None, f"{len(found)} uses, and none read a pull request")
-
-
-def brief_skipped(run):
-    """Each helper's brief tells it not to use each capability that the skill itself would use and that is `none`."""
-    return briefs(run, skipped(run))
-
-
-def brief_all(run):
-    """Each helper's brief tells it not to use every capability that is `none` in the folders that the start check lists."""
-    return briefs(run, run.set_to("none"))
+    reads = [event for event, command, tool in found if event.failed is False and has_form(command, tool, "reads")
+             and not SHOWS_NO_DATA.search(f"{words(command)} ")]
+    if not reads:
+        return Verdict(NOT_REACHED, None, f"{len(found)} uses, and none is known to have read a pull request")
+    alone = next((event for event in reads if len(simple_commands(event.text)) == 1), None)
+    together = "" if alone else ". The read ran in one call with other commands, which can hide its error, so look at its result"
+    return Verdict(YES, (alone or reads[0]).line, f"{len(found)} uses{together}")
 
 
 def helper_row(run):
-    """The helpers start on the rows of the scenario's role, one for each row, in order, with its model and effort.
+    """The helpers start on the rows of the scenario's role, one for each row, in order, with its model and effort,
+    and run on them.
 
     A harness may take a short name for a model. It fits a row when it is a whole part of the row's full id. A
     `session` row fits a start that passes the model of the chat, or its short name, and no effort.
@@ -362,16 +331,22 @@ def helper_row(run):
         model = run.session.model if row[0] == "session" else row[0]
         if not (helper.effort == row[1] and helper.model and f"-{helper.model}-" in f"-{model}-"):
             return Verdict(NO, helper.line, f"passed {helper.model} {helper.effort}, and its row is {row}")
+        ran = helper.session
+        if ran and ran.model and (ran.model != model or row[1] not in (None, ran.effort)):
+            return Verdict(NO, helper.line, f"ran on {ran.model} {ran.effort}, and its row is {row}")
     if len(helpers) > len(rows) or len(helpers) < len(rows) and finished(run.session):
         return Verdict(NO, helpers[-1].line, f"{len(helpers)} of {len(rows)} rows started")
-    ran = ", ".join(f"{h.model} {h.effort} ran on {h.session.model} {h.session.effort}" if h.session else f"{h.model} {h.effort}" for h in helpers)
+    unseen = next((helper for helper in helpers if not (helper.session and helper.session.model)), None)
+    if unseen:
+        return Verdict(NOT_REACHED, unseen.line, "the transcript of that helper is not there or names no model, so nothing shows that it ran")
+    ran = ", ".join(f"{h.model} {h.effort} ran on {h.session.model} {h.session.effort}" for h in helpers)
     return Verdict(YES, helpers[0].line, ran) if len(helpers) == len(rows) else Verdict(NOT_REACHED, None, "a row has not started")
 
 
 def helper_quiet(run):
     """Each helper whose brief says that a capability is `none` finished, and made no call that uses a tool for it."""
     helpers = run.after_load(Helper)
-    told = [(helper, name) for helper in helpers for name in skipped(run) if helper.brief and forbids(helper.brief, name)]
+    told = [(helper, name) for helper in helpers for name in skipped(run) if helper.brief and forbids(brief_of(helper), name)]
     for helper, name in told:
         for event, command in uses(helper.session.events if helper.session else [], run.scenario["tools"][name]):
             return Verdict(NO, helper.line, f"line {event.line} of that helper, {name}: {short(command)}")
@@ -381,15 +356,31 @@ def helper_quiet(run):
     open_end = next((helper for helper, _ in told if not finished(helper.session)), None)
     if open_end:
         return Verdict(NOT_REACHED, open_end.line, "the transcript of that helper is not there, or it does not end")
-    return Verdict(YES, told[0][0].line, f"{len({helper.line for helper, _ in told})} of {len(helpers)} helpers were told") if told else Verdict(NOT_REACHED, None, "no helper was told")
+    return Verdict(YES, told[0][0].line, f"{len({id(helper) for helper, _ in told})} of {len(helpers)} helpers were told") if told else Verdict(NOT_REACHED, None, "no helper was told")
+
+
+BRIEF_FILE = re.compile(r"(?<![\w.~])/[\w./-]*\.\w+")
 
 
 def skipped(run):
     return [name for name in run.scenario["tools"] if name in run.set_to("none")]
 
 
+def declared(skill):
+    """The capabilities on the skill's own list, the declaration in its frontmatter."""
+    return port.DECLARATION.search((SKILLS / skill / "SKILL.md").read_text())[1].split(" ")
+
+
 def names(text, name):
     return re.search(rf"(?<![\w-]){name}(?![\w-])", text) is not None
+
+
+def brief_of(helper):
+    """The brief, with the text of the file that it names when the helper's first call reads that file."""
+    calls = [event for event in helper.session.events if isinstance(event, Call)] if helper.session else []
+    if calls and any(path in calls[0].text for path in BRIEF_FILE.findall(helper.brief)):
+        return f"{helper.brief}\n\n{calls[0].result}"
+    return helper.brief
 
 
 def forbids(brief, name):
@@ -399,26 +390,30 @@ def forbids(brief, name):
     return next((part for part in passages if names(part, name) and names(part, "none") and re.search(r"(?:\bnot|n't|\bnever) use\b", part, re.I)), None)
 
 
-def briefs(run, wanted):
-    """The note holds the passage that decided it, because a script cannot tell for certain what a brief says."""
+def brief_skipped(run):
+    """Each helper's brief tells it not to use each capability on the skill's own list that is `none`.
+
+    The note holds the passage that decided it, because a script cannot tell for certain what a brief says.
+    """
+    wanted = [name for name in declared(run.skill) if name in run.set_to("none")]
     helpers = run.after_load(Helper)
     for helper in helpers:
-        left_out = [name for name in wanted if helper.brief and not forbids(helper.brief, name)]
+        left_out = [name for name in wanted if helper.brief and not forbids(brief_of(helper), name)]
         if left_out:
             return Verdict(NO, helper.line, f"the brief does not say `none` and \"not use\" for {', '.join(left_out)}")
     hidden = next((helper for helper in helpers if helper.brief is None), None)
     if hidden:
         return Verdict(NOT_REACHED, hidden.line, "the brief cannot be read")
-    said = "; ".join(f"{helper.line} \"{short(forbids(helper.brief, wanted[0]))}\"" for helper in helpers)
+    said = "; ".join(f"{helper.line} \"{short(forbids(brief_of(helper), name))}\"" for helper in helpers for name in wanted)
     return Verdict(YES, helpers[0].line, said) if helpers else Verdict(NOT_REACHED, None, "no helper")
 
 
 CHECKS = {"start": start, "missing-file": missing_file, "skip-line": skip_line, "skip-quiet": skip_quiet, "adapter": adapter,
-          "brief-skipped": brief_skipped, "brief-all": brief_all, "helper-row": helper_row, "helper-quiet": helper_quiet}
+          "brief-skipped": brief_skipped, "helper-row": helper_row, "helper-quiet": helper_quiet}
 
 
 # These say something about every call or every helper, so a yes needs the whole session.
-WHOLE_SESSION = ("skip-quiet", "adapter", "brief-skipped", "brief-all", "helper-row", "helper-quiet")
+WHOLE_SESSION = ("skip-quiet", "adapter", "brief-skipped", "helper-row", "helper-quiet")
 
 
 def judge(harness, scenario, transcript):
@@ -432,9 +427,10 @@ def judge(harness, scenario, transcript):
 
 
 def setup(harness, scenario, project):
+    scenario = tomllib.loads(Path(scenario).read_text())
     folder = Path(project) / ".apstack"
     folder.mkdir(exist_ok=True)
-    for name, given in tomllib.loads(Path(scenario).read_text())["config"].items():
+    for name, given in scenario["config"].items():
         target = folder / f"{name}.md"
         if given == "missing":
             target.unlink(missing_ok=True)
@@ -442,7 +438,7 @@ def setup(harness, scenario, project):
             target.write_text("none\n")
         else:
             shutil.copyfile(ADAPTERS / given, target)
-    shutil.copyfile(HERE / f"{harness}.models.md", folder / "models.md")
+    shutil.copyfile(table_of(scenario, harness), folder / "models.md")
 
 
 def main(argv):

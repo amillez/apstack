@@ -14,10 +14,10 @@ class Prompt(NamedTuple):
 
 
 class Skill(NamedTuple):
-    """The harness put the text of a skill into the chat. `path` is its SKILL.md, or None when the harness does not say."""
+    """The harness put the text of a skill into the chat. `path` is its SKILL.md."""
     line: int
     name: str
-    path: Optional[str]
+    path: str
 
 
 class Text(NamedTuple):
@@ -29,7 +29,9 @@ class Text(NamedTuple):
 
 
 class Call(NamedTuple):
-    """`kind` is shell, web or other. `text` is the shell command as sent, or the input of another tool."""
+    """`kind` is shell, web, wait or other. A wait does nothing but let time pass, such as a sleep tool. `text` is the
+    shell command as sent, or the input of another tool. `failed` is None when the transcript does not say how the call ended,
+    such as a command that went on in the background. A shell call with several commands ends as its last one did."""
     line: int
     step: str
     kind: str
@@ -37,18 +39,22 @@ class Call(NamedTuple):
     text: str
     result_line: Optional[int]
     result: str
+    failed: Optional[bool] = None
 
 
 class Question(NamedTuple):
-    """A question through a tool that holds the session until the user answers. An error or a refusal is not an answer."""
+    """A question through a question tool. `holds` is whether the tool holds the session until the user answers. When it does
+    not, the answer comes as a Prompt. An error or a refusal is not an answer."""
     line: int
     step: str
     text: str
     result_line: Optional[int]
+    holds: bool
 
 
 class Helper(NamedTuple):
-    """The start of a helper with the harness's own tool. `model` and `effort` are what the start passed.
+    """The start of a helper, with the harness's own tool or with a command of an adapter. A start that was refused or that failed is a Call. `model` and `effort`
+    are what the start passed.
     `brief` is None when the transcript holds it in a form that cannot be read, such as encrypted.
     `session` is the helper's own session, or None when its transcript is not there or cannot be read."""
     line: int
@@ -60,7 +66,9 @@ class Helper(NamedTuple):
 
 
 class Session(NamedTuple):
-    """`model` and `effort` are what the agent ran on."""
+    """`model` and `effort` are what the agent ran on. `folder` is where the session started, or None when the transcript
+    does not say."""
     model: Optional[str]
     effort: Optional[str]
     events: list
+    folder: Optional[str] = None

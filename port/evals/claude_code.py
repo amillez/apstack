@@ -43,6 +43,9 @@ def read(path):
     answers = [(number, block) for number, record in records for block in blocks(record["message"]["content"]) if block["type"] == "tool_result"]
     results = {block["tool_use_id"]: (number, plain(block.get("content"))) for number, block in answers}
     errors = {block["tool_use_id"] for _, block in answers if block.get("is_error")}
+    # A command can start in the background or move there later. The text of the result says it in several ways.
+    in_background = {block["tool_use_id"] for _, record in records if isinstance(record.get("toolUseResult"), dict) and record["toolUseResult"].get("backgroundTaskId")
+                     for block in record["message"]["content"] if block["type"] == "tool_result"}
     helpers = helper_transcripts(path)
     model = effort = None
     events = []
@@ -65,14 +68,15 @@ def read(path):
                 continue
             tool, given = block["name"], block["input"]
             result_line, result = results.get(block["id"], (None, ""))
+            failed = None if result_line is None or block["id"] in in_background else block["id"] in errors
             if tool == "AskUserQuestion":
-                events.append(Question(number, step, json.dumps(given, ensure_ascii=False), None if block["id"] in errors else result_line))
-            elif tool == "Agent":
+                events.append(Question(number, step, json.dumps(given, ensure_ascii=False), None if block["id"] in errors else result_line, holds=True))
+            elif tool == "Agent" and block["id"] not in errors:
                 own = helpers.get(block["id"])
                 events.append(Helper(number, step, given["prompt"], given.get("model"), given.get("effort"), read_helper(own)))
             elif tool == "Bash":
-                events.append(Call(number, step, "shell", tool, given["command"], result_line, result))
+                events.append(Call(number, step, "shell", tool, given["command"], result_line, result, failed))
             else:
                 kind = "web" if tool in WEB_TOOLS else "other"
-                events.append(Call(number, step, kind, tool, json.dumps(given, ensure_ascii=False), result_line, result))
-    return Session(model, effort, events)
+                events.append(Call(number, step, kind, tool, json.dumps(given, ensure_ascii=False), result_line, result, failed))
+    return Session(model, effort, events, next((record["cwd"] for _, record in records if "cwd" in record), None))
