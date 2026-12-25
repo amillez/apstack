@@ -145,11 +145,24 @@ def skill_file(skill, text):
     return re.search(rf"(?:[^\s\"']*/)?(?<![\w-]){skill}/SKILL\.md", text)
 
 
-def placed(path, folder, home):
-    """The absolute path of a file. It stays relative when the transcript does not name the folder that it starts from."""
-    path = re.sub(r"^\$(?:PWD|\{PWD\})/", "", re.sub(r"^\$(?:HOME|\{HOME\})/", "~/", path))
-    base, path = (home, path[2:]) if path.startswith("~/") else (folder, path)
-    return os.path.normpath(os.path.join(base or "", path))
+def placed(path, folder, home, known=None):
+    """The absolute path of a file. It stays relative when the transcript does not name the folder that it starts from.
+
+    The shell opens a path with `..` only when the folder before it is there. With `known`, paths that are there, the answer is
+    None when none of them shows that folder.
+    """
+    def whole(path):
+        path = re.sub(r"^\$(?:PWD|\{PWD\})/", "", re.sub(r"^\$(?:HOME|\{HOME\})/", "~/", path))
+        base, path = (home, path[2:]) if path.startswith("~/") else (folder, path)
+        return os.path.join(base or "", path)
+
+    path = whole(path)
+    there = [os.path.normpath(whole(each)) for each in known or () if each]
+    for up in re.finditer(r"/\.\.(?=/|$)", path) if known else ():
+        before = os.path.normpath(path[:up.start()])
+        if not any(each.startswith(f"{before}/") or each == before and each == folder for each in there):
+            return None
+    return os.path.normpath(path)
 
 
 def home_of(*paths):
@@ -166,7 +179,11 @@ def is_own_file(run, word):
         return True
     folder = run.session.folder
     home = home_of(folder or "", loaded)
-    own, other = placed(loaded, folder, home), placed(word, folder, home)
+    if re.search(r"/\.?$", word):
+        return False
+    own, other = placed(loaded, folder, home), placed(word, folder, home, known=(loaded, folder))
+    if other is None:
+        return None
     if os.path.isabs(own) and os.path.isabs(other):
         return own == other
     return None if f"/{own}".endswith(f"/{other}") or f"/{other}".endswith(f"/{own}") else False
