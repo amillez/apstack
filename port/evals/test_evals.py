@@ -124,7 +124,7 @@ class SampleTest(JudgedTest):
 
     def test_project_files_missed_after_a_change_of_the_folder(self):
         self.assertJudged("brief-helpers", "project-fail", "project-read", "no", 7, "config.md in 5")
-        self.assertJudged("brief-helpers", "project-fail", "project-found", "no", 7, "`.apstack` does not lead to the project's folder")
+        self.assertJudged("brief-helpers", "project-fail", "project-found", "no", 7, "`.apstack/forge.md` does not lead to the project's folder")
 
     def test_session_that_never_went_to_the_project_files_fails(self):
         for check in ("project-read", "project-found"):
@@ -529,7 +529,8 @@ class ChangedSampleTest(SampleCopy):
     def test_a_path_in_a_text_is_no_read(self):
         """Neither a sentence that a command prints nor the pattern of a search opens the path in it."""
         for text in ("echo '/home/you/other/.apstack/models.md was outside scope'", "echo /home/you/other/.apstack/models.md",
-                     "printf '%s' /home/you/other/.apstack/models.md", "grep -rn /home/you/other/.apstack/ port", "git log -S /home/you/other/.apstack/models.md"):
+                     "printf '%s' /home/you/other/.apstack/models.md", "grep -rn /home/you/other/.apstack/ port", "git log -S /home/you/other/.apstack/models.md",
+                     "ls port # not /home/you/other/.apstack/models.md\\n"):
             for command in (f"{self.PRINTED}; {text}", f"{text}; {self.PRINTED}"):
                 path = self.changed("project-pass", (self.PRINTED, command))
                 for check in ("project-read", "project-found"):

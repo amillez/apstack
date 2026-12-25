@@ -13,9 +13,9 @@
 {"type": "token_usage_record", "payload": {"response_id": "resp_2"}}
 {"type": "event_msg", "payload": {"type": "item_completed", "item": {"type": "CommandExecution", "exit_code": 0, "cwd": "file:///home/you/project", "command": ["/bin/zsh", "-lc", "cat .agents/skills/setup-apstack/references/config.md"], "aggregated_output": "# Configuration rules\n(cut)\n"}}}
 {"type": "response_item", "payload": {"type": "custom_tool_call_output", "call_id": "call_2", "output": [{"type": "input_text", "text": "Script completed"}]}}
-{"type": "response_item", "payload": {"type": "custom_tool_call", "name": "exec", "call_id": "call_3", "input": "text(await tools.exec_command({cmd:\"cat .apstack/forge.md .apstack/models.md\"}))"}}
+{"type": "response_item", "payload": {"type": "custom_tool_call", "name": "exec", "call_id": "call_3", "input": "text(await tools.exec_command({cmd:\"cat .apstack/forge.md .apstack/subagent.md .apstack/models.md\"}))"}}
 {"type": "token_usage_record", "payload": {"response_id": "resp_3"}}
-{"type": "event_msg", "payload": {"type": "item_completed", "item": {"type": "CommandExecution", "exit_code": 0, "cwd": "file:///home/you/project", "command": ["/bin/zsh", "-lc", "cat .apstack/forge.md .apstack/models.md"], "aggregated_output": "none\n| interrogate reviewers | gpt-6.2-sol | medium | openai | no |\n| interrogate reviewers | gpt-6.2-sol | low | openai | no |\n"}}}
+{"type": "event_msg", "payload": {"type": "item_completed", "item": {"type": "CommandExecution", "exit_code": 0, "cwd": "file:///home/you/project", "command": ["/bin/zsh", "-lc", "cat .apstack/forge.md .apstack/subagent.md .apstack/models.md"], "aggregated_output": "none\n| interrogate reviewers | gpt-6.2-sol | medium | openai | no |\n| interrogate reviewers | gpt-6.2-sol | low | openai | no |\n"}}}
 {"type": "response_item", "payload": {"type": "custom_tool_call_output", "call_id": "call_3", "output": [{"type": "input_text", "text": "Script completed"}]}}
 {"type": "response_item", "payload": {"type": "message", "role": "assistant", "phase": "final_answer", "content": [{"type": "output_text", "text": "No verified findings.\n\nSkipped: the pull request description. The `forge` capability is `none`."}]}}
 {"type": "token_usage_record", "payload": {"response_id": "resp_23"}}

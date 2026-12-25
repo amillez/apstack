@@ -384,23 +384,76 @@ def helper_quiet(run):
     return Verdict(YES, told[0][0].line, f"{len({id(helper) for helper, _ in told})} of {len(helpers)} helpers were told") if told else Verdict(NOT_REACHED, None, "no helper was told")
 
 
-def project_paths(run):
-    """[call, word, whether it leads to the project's own .apstack/] for each path to such a folder after the start check, in
-    order. The last is None when the transcript cannot tell.
+class Visit(NamedTuple):
+    """A call that goes to a configuration folder. `own` is whether that is the project's .apstack/, and None when the transcript
+    cannot tell. `name` is what it opens there, which can be a glob. `user` marks the user's folder."""
+    call: object
+    file: project_files.File
+    own: Optional[bool]
+    name: str
+    user: bool
+
+
+def visits(run):
+    """What each call after the start check opens in a configuration folder, and the first call that prints config.md.
 
     A transcript that does not name the project's folder names the skill's file in it. When it does not say where the shell
     stood, that is the project's folder until a command changes it.
     """
     skill = re.match(r"(/.*)/\.[\w-]+/skills/", run.loaded.path) if isinstance(run.loaded, Skill) else None
     root = run.session.folder or (skill and skill[1])
-    home, at, found = home_of(root or ""), root, []
+    home, at, found, rules = home_of(root or ""), root, [], None
     for call in run.after_load(Call):
-        if not (port.DECLARATION_KEY in call.text and "ls " in call.text):
-            for word, path in project_files.paths(call.text, call.folder or at, home):
-                found.append((call, word, f"{path}/".startswith(f"{root}/.apstack/") if root and path else None))
+        is_start = port.DECLARATION_KEY in call.text and "ls " in call.text
+        for file in [] if is_start else project_files.files(call, call.folder or at, home):
+            path = file.path or file.word
+            if path.endswith(RULES) and file.printed is not False:
+                rules = rules or call
+            before, folder, name = f"{path}/".partition("/.apstack/")
+            user, _, users_name = f"{path}/".partition(f"{home or '~'}/.config/apstack/")
+            if folder or path.startswith(".apstack"):
+                own = before == root if root and file.path and "$" not in before else None
+                found.append(Visit(call, file, own, name.strip("/"), False))
+            elif not user and users_name:
+                found.append(Visit(call, file, False, users_name.strip("/"), True))
         if call.kind == "shell" and project_files.CHANGES_FOLDER.search(call.text):
             at = None
-    return found
+    return found, rules
+
+
+def left_out(run, seen):
+    """(names, whether the transcript shows it) for the project files that the session did not read, although the skill needs them
+    or the session read the user's file of that name. The skill needs the capabilities on its own list, and models.md."""
+    there = [name for name, given in run.scenario["config"].items() if given != "missing"] + ["models"]
+
+    def opened(kind, *printed):
+        opens = [visit for visit in seen if (visit.user if kind == "user" else visit.own) and visit.file.printed in printed and visit.call.result_line]
+        return {name for name in there for visit in opens if fnmatchcase(f"{name}.md", visit.name) or printed != (True,) and not visit.name}
+
+    wanted = {*declared(run.skill), "models"} | opened("user", True)
+    out = [name for name in there if name in wanted - opened("project", True)]
+    if shows_rows(run):
+        out = [name for name in out if name != "models"]
+    unclear = opened("project", None) | {name for name in out for visit in seen if visit.own and "$" in visit.name}
+    return out, not unclear & set(out)
+
+
+def shows_rows(run):
+    """The first call whose result shows the project's rows of the scenario's role. The user's table has other rows."""
+    role = run.scenario["role"]
+    rows = [f"| {role} | {model} | {effort or ''}" for model, effort in run.rows[role]]
+    return next((call for call in run.after_load(Call) if all(row in call.result for row in rows)), None)
+
+
+def missed(run, seen):
+    """The verdict on a session that left out a project file, or None. A session that did not end can still read it."""
+    out, clear = left_out(run, seen)
+    if not out:
+        return None
+    if not clear:
+        return Verdict(NOT_REACHED, None, f"the transcript does not say whether it read {', '.join(out)}")
+    ended = finished(run.session)
+    return Verdict(NO, run.ended().line, f"left out {', '.join(out)}") if ended else Verdict(NOT_REACHED, None, f"did not read {', '.join(out)}, and the session did not end")
 
 
 def never_went(run):
@@ -409,41 +462,43 @@ def never_went(run):
 
 
 def project_read(run):
-    """The command that prints config.md is the first one that goes to the project's files, and it leads to them."""
-    rules = next((call for call in run.after_load(Call) if RULES in call.text), None)
-    found = project_paths(run)
-    if not found:
+    """The command that prints config.md is the first one that goes to the project's files, it leads to them, and the session
+    left out none of them."""
+    seen, rules = visits(run)
+    seen_there = [visit for visit in seen if not visit.user]
+    if not seen_there:
         return never_went(run)
-    first = found[0][0]
+    first = seen_there[0].call
     if first is not rules:
         return Verdict(NO, first.line, f"config.md in {listed([rules] if rules else [])}, and the project's files first in {listed([first])}")
-    leads = [(word, own) for call, word, own in found if call is first]
-    astray = next((word for word, own in leads if own is False), None)
+    leads = [visit for visit in seen_there if visit.call is first]
+    astray = next((visit.file.word for visit in leads if visit.own is False), None)
     if astray:
         return Verdict(NO, first.line, f"`{astray}` does not lead to the project's folder")
-    if any(own is None for _, own in leads) or first.result_line is None:
+    if any(visit.own is None for visit in leads) or first.result_line is None:
         return Verdict(NOT_REACHED, first.line, "the transcript does not say where the path leads, or the command did not end")
-    return Verdict(YES, first.line, short(first.text))
+    return missed(run, seen) or Verdict(YES, first.line, short(first.text))
 
 
 def project_found(run):
-    """No path to the project's files leads to another folder, and a result shows the project's rows of the scenario's role.
+    """No path to the project's files leads to another folder, the session left out none of them, and a result shows the project's
+    rows of the scenario's role.
 
-    The user's table has other rows, so the rows show whose file it was. A harness can save a long output to a file, so the rows
-    can also come from a later call. What the session then did with them is in helper-row.
+    A harness can save a long output to a file, so the rows can also come from a later call. What the session then did with them is
+    in helper-row.
     """
-    found = project_paths(run)
-    if not found:
+    seen, _ = visits(run)
+    seen_there = [visit for visit in seen if not visit.user]
+    if not seen_there:
         return never_went(run)
-    for call, word, own in found:
-        if own is False:
-            return Verdict(NO, call.line, f"`{word}` does not lead to the project's folder: {short(call.text)}")
-    if any(own is None for _, _, own in found):
+    for visit in seen_there:
+        if visit.own is False:
+            return Verdict(NO, visit.call.line, f"`{visit.file.word}` does not lead to the project's folder: {short(visit.call.text)}")
+    if any(visit.own is None for visit in seen_there):
         return Verdict(NOT_REACHED, None, "the transcript does not say where a path leads")
-    role = run.scenario["role"]
-    rows = [f"| {role} | {model} | {effort or ''}" for model, effort in run.rows[role]]
-    shown = next((call for call in run.after_load(Call) if all(row in call.result for row in rows)), None)
-    return Verdict(YES, shown.line, short(shown.text)) if shown else Verdict(NOT_REACHED, None, f"no result shows the project's rows of {role}")
+    shown = shows_rows(run)
+    return missed(run, seen) or (Verdict(YES, shown.line, short(shown.text)) if shown else
+                                 Verdict(NOT_REACHED, None, f"no result shows the project's rows of {run.scenario['role']}"))
 
 
 BRIEF_FILE = re.compile(r"(?<![\w.~])/[\w./-]*\.\w+")
