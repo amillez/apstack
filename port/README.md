@@ -25,7 +25,7 @@ This example port of `skills/how/SKILL.md` makes four changes. The real port mak
 +metadata:
 +  apstack-capabilities: subagent
 @@ -8,0 +11,2 @@ disable-model-invocation: true
-+Run the start check before anything below, and before you open a playbook or read the project. Your first command is `grep -m1 '^  apstack-capabilities:' <this file>; ls ~/.config/apstack .apstack`, run on its own from the project root. A capability on that list with no file in either folder is missing. The user chooses the tool behind each capability (rules in [config.md](../setup-apstack/references/config.md)). Read those rules next, and ask the user about every missing file before any other work.
++Run the start check before anything below, and before you open a playbook or read the project. Your first command is `grep -m1 '^  apstack-capabilities:' <this file>; ls ~/.config/apstack .apstack`, run on its own from the project root. A capability on that list with no file in either folder is missing. The user chooses the tool behind each capability (rules in [config.md](../setup-apstack/references/config.md)). Read those rules next, with the project's files in the same command, also run from the project root: `cat <config.md>; tail -n +1 .apstack/*.md`. Then ask the user about every missing file before any other work.
 +
 @@ -15 +19,3 @@ If the scope is ambiguous, state your interpretation and explore. The user can r
 -Spawn one Task subagent with `subagent_type: generalPurpose` and `readonly: true` that explores and explains in one pass. Give it the user's question and this brief:
@@ -42,7 +42,7 @@ The declaration and the start check need no exception. Check B accepts them when
 - The body of the `SKILL.md` opens with this exact line, right under the title, followed by a blank line. A body with no title opens with it. Copy it from here. Check B fails a declaring `SKILL.md` without it. It fails a second copy, and the line in any other core file, even when the copy replaces a tool line.
 
   ```
-  Run the start check before anything below, and before you open a playbook or read the project. Your first command is `grep -m1 '^  apstack-capabilities:' <this file>; ls ~/.config/apstack .apstack`, run on its own from the project root. A capability on that list with no file in either folder is missing. The user chooses the tool behind each capability (rules in [config.md](../setup-apstack/references/config.md)). Read those rules next, and ask the user about every missing file before any other work.
+  Run the start check before anything below, and before you open a playbook or read the project. Your first command is `grep -m1 '^  apstack-capabilities:' <this file>; ls ~/.config/apstack .apstack`, run on its own from the project root. A capability on that list with no file in either folder is missing. The user chooses the tool behind each capability (rules in [config.md](../setup-apstack/references/config.md)). Read those rules next, with the project's files in the same command, also run from the project root: `cat <config.md>; tail -n +1 .apstack/*.md`. Then ask the user about every missing file before any other work.
   ```
 
 Check B rejects the last hunk, because it adds more nonblank lines than it removes:
