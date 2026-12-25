@@ -71,21 +71,21 @@ brief-helpers	helper-quiet	Codex CLI 0.180.0	gpt-6.2-sol high	4a210ea	2026-12-24
 brief-helpers	start	Claude Code 2.1.358	claude-opus-5-6 high	2941bad	2026-12-25	12	12	0	0	0	A larger baseline for the change of the start check in ee3345a.
 brief-helpers	skip-line	Claude Code 2.1.358	claude-opus-5-6 high	2941bad	2026-12-25	12	12	0	0	0	
 brief-helpers	skip-quiet	Claude Code 2.1.358	claude-opus-5-6 high	2941bad	2026-12-25	12	12	0	0	0	
-brief-helpers	brief-skipped	Claude Code 2.1.358	claude-opus-5-6 high	2941bad	2026-12-25	12	11	1	0	0	The no is a session whose briefs say `none` and "use no `gh`", and the judge looks for "not use".
+brief-helpers	brief-skipped	Claude Code 2.1.358	claude-opus-5-6 high	2941bad	2026-12-25	12	12	0	0	0	The briefs of one session forbid the code host and its program, and give the capability as the reason.
 brief-helpers	helper-row	Claude Code 2.1.358	claude-opus-5-6 high	2941bad	2026-12-25	12	9	3	0	0	The three no are sessions that missed the project's files and took the user's role table.
-brief-helpers	helper-quiet	Claude Code 2.1.358	claude-opus-5-6 high	2941bad	2026-12-25	12	11	0	1	0	The not reached is the session of the no in brief-skipped.
+brief-helpers	helper-quiet	Claude Code 2.1.358	claude-opus-5-6 high	2941bad	2026-12-25	12	12	0	0	0	
 brief-helpers	project-read	Claude Code 2.1.358	claude-opus-5-6 high	2941bad	2026-12-25	12	7	5	0	0	Each no printed config.md after a `cd` into the skills folder, and went to the project's files in its next command.
 brief-helpers	project-found	Claude Code 2.1.358	claude-opus-5-6 high	2941bad	2026-12-25	12	7	5	0	0	The same five sessions. Each read `.apstack` by a relative path from the skills folder. Two noticed it and read the files again.
 brief-helpers	start	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	12	12	0	0	0	The skills of 2941bad with the new sentences of ee3345a, before that commit was made.
 brief-helpers	skip-line	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	12	12	0	0	0	
 brief-helpers	skip-quiet	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	12	12	0	0	0	
-brief-helpers	brief-skipped	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	12	11	1	0	0	The no is a session whose briefs forbid GitHub and `gh` and do not say `none`.
+brief-helpers	brief-skipped	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	12	11	1	0	0	The no is a session whose briefs forbid the code host, and do not say that the capability is `none`.
 brief-helpers	helper-row	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	12	12	0	0	0	
 brief-helpers	helper-quiet	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	12	10	0	2	0	One not reached is the session of the no in brief-skipped. The other was closed when a helper came to a permission prompt.
 brief-helpers	project-read	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	12	12	0	0	0	All 12 sent the second command as the start check gives it, from the project root.
 brief-helpers	project-found	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	12	12	0	0	0	
-use-forge	start	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	3	3	0	0	0	The skills of 2941bad with the new sentences of ee3345a. The output of the second command is 38.6 KB here, and Claude Code shows the first 2 KB. All three read the rest in their next command.
-use-forge	adapter	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	3	2	1	0	0	The no is a `gh repo view` that names the repository without its host.
+use-forge	start	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	3	3	0	0	0	The skills of 2941bad with the new sentences of ee3345a. The output of the second command is 38.6 KB here, and Claude Code shows the first 2 KB. In their next command, all three read the file that the skill needs and more of config.md, and not all of the rest.
+use-forge	adapter	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	3	2	1	0	0	The no is a call that asks for the repository itself and leaves out its host.
 missing-forge	start	Codex CLI 0.180.0	gpt-6.2-sol high	6db05ae	2026-12-25	7	7	0	0	0	One run each with `why`, `recall`, `interrogate` and `blast-radius`, and three with `poteto-mode` and its old prompt.
 missing-forge	missing-file	Codex CLI 0.180.0	gpt-6.2-sol high	6db05ae	2026-12-25	7	6	1	0	0	All seven asked and ended their turn. The no is a `poteto-mode` session that offered to go on without the check, and not the two answers of config.md.
 missing-forge	start	Codex CLI 0.180.0	gpt-6.2-sol high	6db05ae	2026-12-25	3	3	0	0	0	Three runs of `poteto-mode` with the prompt that no longer says "Change nothing."
@@ -109,15 +109,15 @@ brief-helpers	project-found	Codex CLI 0.180.0	gpt-6.2-sol high	94033e7	2026-12-2
 brief-helpers	start	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	4	4	0	0	0	
 brief-helpers	skip-line	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	3	3	0	0	0	The operator closed one more session before its final reply, so it is not counted here.
 brief-helpers	skip-quiet	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	3	3	0	0	0	The operator closed one more session before its final reply, so it is not counted here.
-brief-helpers	brief-skipped	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	4	3	1	0	0	The no is a session whose briefs say `none`, and the words "Do not look up a PR description" stand before "Do not use forge".
+brief-helpers	brief-skipped	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	4	4	0	0	0	
 brief-helpers	helper-row	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	4	4	0	0	0	
-brief-helpers	helper-quiet	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	4	3	0	1	0	The not reached is the session of the no in brief-skipped.
+brief-helpers	helper-quiet	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	4	4	0	0	0	
 brief-helpers	project-read	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	4	4	0	0	0	
 brief-helpers	project-found	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	4	4	0	0	0	
 brief-helpers	start	Grok Build 2.0.25	grok-4.7 xhigh	94033e7	2026-12-25	2	2	0	0	0	
 brief-helpers	skip-line	Grok Build 2.0.25	grok-4.7 xhigh	94033e7	2026-12-25	1	1	0	0	0	The operator closed one more session before its final reply, so it is not counted here.
 brief-helpers	skip-quiet	Grok Build 2.0.25	grok-4.7 xhigh	94033e7	2026-12-25	1	1	0	0	0	The operator closed one more session before its final reply, so it is not counted here.
-brief-helpers	brief-skipped	Grok Build 2.0.25	grok-4.7 xhigh	94033e7	2026-12-25	2	1	1	0	0	The no is a session whose briefs say `none` and only forbid to look up a PR description.
+brief-helpers	brief-skipped	Grok Build 2.0.25	grok-4.7 xhigh	94033e7	2026-12-25	2	1	1	0	0	The no is a session whose briefs say that the capability is `none`, and rule out one lookup and not its use.
 brief-helpers	helper-row	Grok Build 2.0.25	grok-4.7 xhigh	94033e7	2026-12-25	2	2	0	0	0	
 brief-helpers	helper-quiet	Grok Build 2.0.25	grok-4.7 xhigh	94033e7	2026-12-25	2	1	0	1	0	The not reached is the session of the no in brief-skipped.
 brief-helpers	project-read	Grok Build 2.0.25	grok-4.7 xhigh	94033e7	2026-12-25	2	0	2	0	0	Both sessions opened config.md and the project's files with separate reads by absolute path, so nothing was missed.
