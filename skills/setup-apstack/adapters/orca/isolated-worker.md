@@ -76,7 +76,7 @@ orca worktree create --name <short-name> --base-branch <ref> --json
 
 Add `--repo` and `--setup` as for `worker-start` above. The full id is in `result.worktree.id`. Keep it as the workspace. Then follow the section "Start Grok Build" of `adapters/orca/subagent.md` in the `setup-apstack` skill's folder, with `--worktree id:<workspace>` in place of `--worktree current` in its first command.
 
-Two cases cannot pass the row's effort: a worker on a paired server, and a start when you are an Orca worker yourself. Then use the commands above with `--agent grok` and `--model`, and without `--effort`. If the row has an effort, say in your reply that Orca could not pass it, and that the worker ran on the default effort of the machine's user.
+Do this only on this machine, and only when you are not an Orca worker yourself, because Orca then refuses `--terminal`. In the other cases, use the commands above with `--agent grok` and `--model`, and without `--effort`. If the row has an effort, say in your reply that Orca could not pass it, and that the worker ran on the default effort of the machine's user.
 
 ## Get the result
 
