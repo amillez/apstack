@@ -29,8 +29,13 @@ Start the worker as a T3 Code thread in a new git worktree that T3 Code creates,
 3. Start it, with the brief on stdin and `-` as the message. `--branch` names the new branch, which must not exist yet.
 
    ```sh
-   t3 thread start <project-folder> - --title '<title>' --worktree <commit-id> --branch <new-branch> --provider <provider> --model <id> --option effort=<level> --option fastMode=<true-or-false> --wait < <brief.md>
+   t3 thread start <project-folder> - --title '<title>' --worktree <commit-id> --branch <new-branch> --provider <provider> --model <id> <options> --wait < <brief.md>
    ```
+
+   `<options>` depends on the provider:
+
+   - Claude: `--option effort=<level> --option fastMode=<true-or-false>`
+   - Codex: `--option reasoningEffort=<level> --option serviceTier=<priority-or-default>`
 
 It prints `Thread <id>` at once, and the worker's last message when the worker ends. Keep the id, because every later command takes it.
 
@@ -89,12 +94,17 @@ Pass the machine's id as `environmentId` to each of these tools:
 
   ```json
   {
-    "modelSelection": {"instanceId": "<provider>", "model": "<id>", "options": [{"id": "effort", "value": "<level>"}]},
+    "modelSelection": {"instanceId": "<provider>", "model": "<id>", "options": <options>},
     "workspaceStrategy": {"type": "worktree", "baseRef": "<commit-id>", "branch": "<new-branch>", "startFromOrigin": false}
   }
   ```
 
-  The options are the same as for `--option`. It returns the thread's id, and refuses a model or a start commit that the other machine does not have. Do not use `delegate_task` for this. It starts from the default branch of the project there, and does not say so.
+  `<options>` has the same ids and values as `--option`. `fastMode` is a JSON boolean, and `serviceTier` is a string. For a row that says `no`:
+
+  - Claude: `[{"id": "effort", "value": "<level>"}, {"id": "fastMode", "value": false}]`
+  - Codex: `[{"id": "reasoningEffort", "value": "<level>"}, {"id": "serviceTier", "value": "default"}]`
+
+  For `yes`, the values are `true` and `"priority"`. It returns the thread's id, and refuses a model or a start commit that the other machine does not have. Do not use `delegate_task` for this. It starts from the default branch of the project there, and does not say so.
 - **When the start commit is missing there.** T3 Code says that the id does not resolve to a commit, and creates no thread. Then have the commit fetched there. `git branch -r --contains <commit-id>` lists the remote branches that hold it. Start a thread there with `"workspaceStrategy": {"type": "root"}`, and a brief to run only `git fetch origin <branch>` and `git cat-file -e <commit-id>^{commit}`, and to report whether the second one succeeded. If it did, start the worker again with the same id. If it did not, or no remote branch holds the commit, tell the user that the commit is not on that machine, and ask before you push anything. A user who names a machine has not said yes to a push.
 - **Get the result.** T3 Code wakes this chat once when the worker ends. Then read the report with `t3_thread_read`.
 - **Check on, message, stop, and resume.** `t3_thread_read`, `t3_thread_send`, and `t3_thread_interrupt` with `stop: true`.

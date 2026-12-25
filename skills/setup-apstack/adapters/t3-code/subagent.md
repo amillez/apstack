@@ -20,8 +20,13 @@ Start each agent as a T3 Code thread in the project's folder. A thread is a full
 Write the brief to a file, and pass it on stdin with `-` as the message:
 
 ```sh
-t3 thread start <project-folder> - --title '<title>' --provider <provider> --model <id> --option effort=<level> --option fastMode=<true-or-false> --wait < <brief.md>
+t3 thread start <project-folder> - --title '<title>' --provider <provider> --model <id> <options> --wait < <brief.md>
 ```
+
+`<options>` depends on the provider:
+
+- Claude: `--option effort=<level> --option fastMode=<true-or-false>`
+- Codex: `--option reasoningEffort=<level> --option serviceTier=<priority-or-default>`
 
 It prints `Thread <id>` at once, and the agent's last message when the agent ends. Keep the id, because every later command takes it.
 
