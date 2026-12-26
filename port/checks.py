@@ -134,7 +134,8 @@ START_CHECK = ("Run the start check before anything below, and before you open a
                f"Your first command is `grep -m1 '^  {DECLARATION_KEY}' <this file>; ls ~/.config/apstack .apstack`, "
                "run on its own from the project root. A capability on that list with no file in either folder is missing. "
                "The user chooses the tool behind each capability (rules in [config.md](../setup-apstack/references/config.md)). "
-               "Read those rules next, and ask the user about every missing file before any other work.")
+               "Read those rules next, with the project's files in the same command, also run from the project root: "
+               "`cat <config.md>; tail -n +1 .apstack/*.md`. Then ask the user about every missing file before any other work.")
 DECLARATION = re.compile(rf"  {DECLARATION_KEY} ([\w-]+(?: [\w-]+)*)")
 SETEXT_H1 = re.compile(r" {0,3}=+[ \t]*")
 

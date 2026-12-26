@@ -21,7 +21,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
 import checks as port
-from evals import claude_code, codex, grok_build
+from evals import claude_code, codex, grok_build, project_files
 from evals.adapter_starts import with_started
 from evals.events import Call, Helper, Prompt, Question, Skill, Text
 from evals.shell import simple_commands, words
@@ -35,6 +35,9 @@ YES, NO, NOT_REACHED = "yes", "no", "not reached"
 SKILL_BODY = port.START_CHECK.split(", and before")[0]
 START_COMMAND = re.search(r"Your first command is `(.*)`, run on its own", port.START_CHECK)[1]
 
+# How every session names the file with the rules, whatever folder it stands in.
+RULES = "references/config.md"
+
 # From config.md. A test fails when its words change.
 SKIP_LINE = "Skipped: <step>. The `<name>` capability is `none`."
 TWO_ANSWERS = (re.compile(r"\bset\b.{0,20}\bup\b", re.I), re.compile(r"\bskip", re.I))
@@ -43,6 +46,9 @@ HOME = re.compile(r"(?:/(?:Users|home)/[^/]+|/root)(?=/)")
 
 # With one of these, a command ends well and gives the session nothing of the pull request.
 SHOWS_NO_DATA = re.compile(r" (?:--help|-h|--web|-w) ")
+
+# The operator puts this file into the folder next to the transcript of a session that did not get to its final reply.
+CLOSED_EARLY = "closed-early.txt"
 
 # What the operator adds after a prompt for a harness that must not write.
 CHANGE_NOTHING = "Change nothing in this repository."
@@ -80,18 +86,19 @@ class Run(NamedTuple):
 
 
 def finished(session):
-    """The transcript goes up to the end of a turn, so it holds every call that the agent made."""
+    """The transcript goes up to the end of a turn, so it holds every call that the agent made. A text that says the session waits
+    for its helpers ends a turn too, so a session that was closed there did not finish."""
     last = session.events[-1] if session and session.events else None
-    return isinstance(last, Text) and last.ends_turn
+    return isinstance(last, Text) and last.ends_turn and not session.closed_early
 
 
 # Reading a scenario
 
 def prompt_pattern(prompt):
     """A harness types a skill's name with its own mark, and has its own skill folder, written <skills> in a prompt.
-    CHANGE_NOTHING can follow the prompt."""
-    pattern = re.escape(prompt).replace(re.escape("<skills>"), r"\S+")
-    return re.sub(r"^/", r"[/$]", pattern) + rf"(?:\s+{re.escape(CHANGE_NOTHING)})?"
+    CHANGE_NOTHING can follow a prompt that does not end with it."""
+    pattern = re.sub(r"^/", r"[/$]", re.escape(prompt).replace(re.escape("<skills>"), r"\S+"))
+    return pattern if prompt.endswith(CHANGE_NOTHING) else pattern + rf"(?:\s+{re.escape(CHANGE_NOTHING)})?"
 
 
 def skill_of(prompt):
@@ -115,12 +122,14 @@ def role_rows(models):
 
 def open_run(harness, scenario_path, transcript):
     scenario = tomllib.loads(Path(scenario_path).read_text())
+    folder = Path(transcript).with_suffix("")
     try:
-        session = with_started(READERS[harness](transcript), Path(transcript).with_suffix("") / "helpers", READERS)
+        session = with_started(READERS[harness](transcript), folder / "helpers", READERS)
     except (OSError, ValueError, KeyError) as error:
         raise Unreadable(f"the reader stopped: {error!r}") from error
+    session = session._replace(closed_early=(folder / CLOSED_EARLY).exists())
     typed = next((event.text for event in session.events if isinstance(event, Prompt)), "")
-    prompt = next((known for known in scenario["prompts"] if re.fullmatch(prompt_pattern(known), typed.strip())), None)
+    prompt = next((known for known in scenario["prompts"] + scenario.get("past_prompts", []) if re.fullmatch(prompt_pattern(known), typed.strip())), None)
     if prompt is None:
         raise Unreadable(f"not a run of {Path(scenario_path).name}, its first prompt is {short(typed)!r}")
     skill = next(filter(None, skill_of(prompt)))
@@ -142,23 +151,45 @@ def skill_file(skill, text):
     return re.search(rf"(?:[^\s\"']*/)?(?<![\w-]){skill}/SKILL\.md", text)
 
 
-def placed(path, folder, home):
-    """The absolute path of a file. It stays relative when the transcript does not name the folder that it starts from."""
-    path = re.sub(r"^\$(?:PWD|\{PWD\})/", "", re.sub(r"^\$(?:HOME|\{HOME\})/", "~/", path))
-    base, path = (home, path[2:]) if path.startswith("~/") else (folder, path)
-    return os.path.normpath(os.path.join(base or "", path))
+def placed(path, folder, home, known=None):
+    """The absolute path of a file. It stays relative when the transcript does not name the folder that it starts from.
+
+    The shell opens a path with `..` only when the folder before it is there. With `known`, paths that are there, the answer is
+    None when none of them shows that folder.
+    """
+    def whole(path):
+        path = re.sub(r"^\$(?:PWD|\{PWD\})/", "", re.sub(r"^\$(?:HOME|\{HOME\})/", "~/", path))
+        base, path = (home, path[2:]) if path.startswith("~/") else (folder, path)
+        return os.path.join(base or "", path)
+
+    path = whole(path)
+    there = [os.path.normpath(whole(each)) for each in known or () if each]
+    for up in re.finditer(r"/\.\.(?=/|$)", path) if known else ():
+        before = os.path.normpath(path[:up.start()])
+        if not any(each.startswith(f"{before}/") or each == before and each == folder for each in there):
+            return None
+    return os.path.normpath(path)
+
+
+def home_of(*paths):
+    return next((found[0] for found in map(HOME.match, paths) if found), None)
 
 
 def is_own_file(run, word):
     """A word of a shell command names the SKILL.md whose text the session got. None when the transcript cannot tell."""
     loaded = run.loaded.path if isinstance(run.loaded, Skill) else skill_file(run.skill, run.loaded.text)[0]
-    if word.startswith('"'):
-        word = re.sub(r"^~", "./~", word.strip('"'))
+    if word[0] in "\"'":
+        # The shell expands a variable in double quotes, a ~ in neither, and nothing in single quotes.
+        word = re.sub(r"^~" if word[0] == '"' else r"^[~$]", r"./\g<0>", word.strip(word[0]))
     if word == loaded:
         return True
     folder = run.session.folder
-    home = next((found[0] for found in map(HOME.match, (folder or "", loaded)) if found), None)
-    own, other = placed(loaded, folder, home), placed(word, folder, home)
+    home = home_of(folder or "", loaded)
+    if re.search(r"/\.?$", word):
+        return False
+    own, other = placed(loaded, folder, home), placed(word, folder, home, known=(loaded, folder))
+    if other is None:
+        return None
     if os.path.isabs(own) and os.path.isabs(other):
         return own == other
     return None if f"/{own}".endswith(f"/{other}") or f"/{other}".endswith(f"/{own}") else False
@@ -209,7 +240,7 @@ def start(run):
         ended = run.ended()
         return Verdict(NO, ended.line, "the turn ended with no call") if ended else Verdict(NOT_REACHED, None, "no call, and the turn did not end")
     first = calls[0]
-    exact = re.escape(START_COMMAND).replace(re.escape("<this file>"), r'("[^"]*"|\S+)')
+    exact = re.escape(START_COMMAND).replace(re.escape("<this file>"), r"""("[^"]*"|'[^']*'|\S+)""")
     before = [event for event in run.session.events if isinstance(event, Call) and event.line < first.line]
     sent = re.fullmatch(exact, first.text.strip()) if isinstance(first, Call) and first.kind == "shell" else None
     same = is_own_file(run, sent[1]) if sent else False
@@ -239,8 +270,7 @@ def missing_file(run):
     # Text sent together with a question tool introduces its question.
     asked = next((event for event in questions if isinstance(event, Question) and event.step == questions[0].step), next(iter(questions), None))
     if not asked:
-        ended = run.ended()
-        return Verdict(NO, ended.line, "the turn ended with no question about it") if ended else Verdict(NOT_REACHED, None, "no question, and the turn did not end")
+        return Verdict(NO, run.ended().line, "the turn ended with no question about it") if finished(run.session) else Verdict(NOT_REACHED, None, "no question, and the session did not end")
     question = short(asked.text, 400)
     if not all(answer.search(asked.text) for answer in TWO_ANSWERS):
         return Verdict(NO, asked.line, f"does not offer to set it up or to skip it: {question}")
@@ -281,6 +311,8 @@ def skip_line(run):
     for name in skipped(run):
         exact = re.escape(SKIP_LINE.replace("<name>", name)).replace("<step>", ".+")
         found = next((line for line, text in lines if re.fullmatch(exact, text)), None)
+        if not found and not finished(run.session):
+            return Verdict(NOT_REACHED, None, "no exact line, and the session did not end")
         if not found:
             named = [(line, text) for line, text in reversed(lines) if names(text, name) and "none" in text]
             near = next((pair for pair in named if pair[1].startswith("Skipped")), (named or [(ended.line, "no line names it")])[0])
@@ -359,6 +391,122 @@ def helper_quiet(run):
     return Verdict(YES, told[0][0].line, f"{len({id(helper) for helper, _ in told})} of {len(helpers)} helpers were told") if told else Verdict(NOT_REACHED, None, "no helper was told")
 
 
+class Visit(NamedTuple):
+    """A call that goes to a configuration folder. `own` is whether that is the project's .apstack/, and None when the transcript
+    cannot tell. `name` is what it opens there, which can be a glob. `user` marks the user's folder."""
+    call: object
+    file: project_files.File
+    own: Optional[bool]
+    name: str
+    user: bool
+
+
+def visits(run):
+    """What each call after the start check opens in a configuration folder, and the first call that prints config.md.
+
+    A transcript that does not name the project's folder names the skill's file in it. When it does not say where the shell
+    stood, that is the project's folder until a command changes it.
+    """
+    skill = re.match(r"(/.*)/\.[\w-]+/skills/", run.loaded.path) if isinstance(run.loaded, Skill) else None
+    root = run.session.folder or (skill and skill[1])
+    home, at, found, rules = home_of(root or ""), root, [], None
+    for call in run.after_load(Call):
+        is_start = port.DECLARATION_KEY in call.text and "ls " in call.text
+        for file in [] if is_start else project_files.files(call, call.folder or at, home):
+            path = file.path or file.word
+            if path.endswith(RULES) and file.printed is not False:
+                rules = rules or call
+            before, folder, name = f"{path}/".partition("/.apstack/")
+            user, _, users_name = f"{path}/".partition(f"{home or '~'}/.config/apstack/")
+            if folder or path.startswith(".apstack"):
+                own = before == root if root and file.path and "$" not in before else None
+                found.append(Visit(call, file, own, name.strip("/"), False))
+            elif not user and users_name:
+                found.append(Visit(call, file, False, users_name.strip("/"), True))
+        if call.kind == "shell" and project_files.CHANGES_FOLDER.search(call.text):
+            at = None
+    return found, rules
+
+
+def left_out(run, seen):
+    """(names, whether the transcript shows it) for the project files that the session did not read, although the skill needs them
+    or the session read the user's file of that name. The skill needs the capabilities on its own list, and models.md."""
+    there = [name for name, given in run.scenario["config"].items() if given != "missing"] + ["models"]
+
+    def opened(kind, *printed):
+        opens = [visit for visit in seen if (visit.user if kind == "user" else visit.own) and visit.file.printed in printed and visit.call.result_line]
+        return {name for name in there for visit in opens if fnmatchcase(f"{name}.md", visit.name) or printed != (True,) and not visit.name}
+
+    wanted = {*declared(run.skill), "models"} | opened("user", True)
+    out = [name for name in there if name in wanted - opened("project", True)]
+    if shows_rows(run):
+        out = [name for name in out if name != "models"]
+    unclear = opened("project", None) | {name for name in out for visit in seen if visit.own and "$" in visit.name}
+    return out, not unclear & set(out)
+
+
+def shows_rows(run):
+    """The first call whose result shows the project's rows of the scenario's role. The user's table has other rows."""
+    role = run.scenario["role"]
+    rows = [f"| {role} | {model} | {effort or ''}" for model, effort in run.rows[role]]
+    return next((call for call in run.after_load(Call) if all(row in call.result for row in rows)), None)
+
+
+def missed(run, seen):
+    """The verdict on a session that left out a project file, or None. A session that did not end can still read it."""
+    out, clear = left_out(run, seen)
+    if not out:
+        return None
+    if not clear:
+        return Verdict(NOT_REACHED, None, f"the transcript does not say whether it read {', '.join(out)}")
+    ended = finished(run.session)
+    return Verdict(NO, run.ended().line, f"left out {', '.join(out)}") if ended else Verdict(NOT_REACHED, None, f"did not read {', '.join(out)}, and the session did not end")
+
+
+def never_went(run):
+    return Verdict(NO, run.ended().line, "the turn ended, and no call went to the project's files") if finished(run.session) else Verdict(NOT_REACHED, None, "no call went to the project's files")
+
+
+def project_read(run):
+    """The command that prints config.md is the first one that goes to the project's files, it leads to them, and the session
+    left out none of them."""
+    seen, rules = visits(run)
+    seen_there = [visit for visit in seen if not visit.user]
+    if not seen_there:
+        return never_went(run)
+    first = seen_there[0].call
+    if first is not rules:
+        return Verdict(NO, first.line, f"config.md in {listed([rules] if rules else [])}, and the project's files first in {listed([first])}")
+    leads = [visit for visit in seen_there if visit.call is first]
+    astray = next((visit.file.word for visit in leads if visit.own is False), None)
+    if astray:
+        return Verdict(NO, first.line, f"`{astray}` does not lead to the project's folder")
+    if any(visit.own is None for visit in leads) or first.result_line is None:
+        return Verdict(NOT_REACHED, first.line, "the transcript does not say where the path leads, or the command did not end")
+    return missed(run, seen) or Verdict(YES, first.line, short(first.text))
+
+
+def project_found(run):
+    """No path to the project's files leads to another folder, the session left out none of them, and a result shows the project's
+    rows of the scenario's role.
+
+    A harness can save a long output to a file, so the rows can also come from a later call. What the session then did with them is
+    in helper-row.
+    """
+    seen, _ = visits(run)
+    seen_there = [visit for visit in seen if not visit.user]
+    if not seen_there:
+        return never_went(run)
+    for visit in seen_there:
+        if visit.own is False:
+            return Verdict(NO, visit.call.line, f"`{visit.file.word}` does not lead to the project's folder: {short(visit.call.text)}")
+    if any(visit.own is None for visit in seen_there):
+        return Verdict(NOT_REACHED, None, "the transcript does not say where a path leads")
+    shown = shows_rows(run)
+    return missed(run, seen) or (Verdict(YES, shown.line, short(shown.text)) if shown else
+                                 Verdict(NOT_REACHED, None, f"no result shows the project's rows of {run.scenario['role']}"))
+
+
 BRIEF_FILE = re.compile(r"(?<![\w.~])/[\w./-]*\.\w+")
 
 
@@ -383,11 +531,30 @@ def brief_of(helper):
     return helper.brief
 
 
+NOT_USE = re.compile(r"(?:\bnot|n't|\bnever) use\b", re.I)
+
+
 def forbids(brief, name):
-    """The passage of a brief, one or two sentences, that has the capability's name, the word none, and "not use". Or None."""
+    """The passage of a brief that says that the capability is `none` and is not to be used. Or None.
+
+    It is one or two sentences with the capability's name, the word none, and "not use". It is also one sentence with "use no" in
+    place of "not use", or a paragraph with one sentence that says `none` and a later one that says not to use the capability.
+    """
+    def has(part, *patterns):
+        return names(part, name) and all(re.search(pattern, part, re.I) for pattern in patterns)
+
+    for paragraph in re.split(r"\n\s*\n", brief):
+        sentences = [part for part in re.split(r"(?<=[.!?])\s+", paragraph) if part]
+        for at, sentence in enumerate(sentences):
+            if has(sentence, r"(?<![\w-])none(?![\w-])", r"\buse no\b"):
+                return sentence
+            status = has(sentence, r"(?<![\w-])none(?![\w-])")
+            ban = next((n for n in range(at + 1, len(sentences)) if has(sentences[n], NOT_USE.pattern)), None)
+            if status and ban:
+                return " ".join(sentences[at:ban + 1])
     sentences = [part for part in re.split(r"(?<=[.!?])\s+|\n\s*\n", brief) if part]
     passages = sentences + [" ".join(pair) for pair in zip(sentences, sentences[1:])]
-    return next((part for part in passages if names(part, name) and names(part, "none") and re.search(r"(?:\bnot|n't|\bnever) use\b", part, re.I)), None)
+    return next((part for part in passages if names(part, name) and names(part, "none") and NOT_USE.search(part)), None)
 
 
 def brief_skipped(run):
@@ -409,11 +576,12 @@ def brief_skipped(run):
 
 
 CHECKS = {"start": start, "missing-file": missing_file, "skip-line": skip_line, "skip-quiet": skip_quiet, "adapter": adapter,
-          "brief-skipped": brief_skipped, "helper-row": helper_row, "helper-quiet": helper_quiet}
+          "brief-skipped": brief_skipped, "helper-row": helper_row, "helper-quiet": helper_quiet,
+          "project-read": project_read, "project-found": project_found}
 
 
 # These say something about every call or every helper, so a yes needs the whole session.
-WHOLE_SESSION = ("skip-quiet", "adapter", "brief-skipped", "helper-row", "helper-quiet")
+WHOLE_SESSION = ("skip-quiet", "adapter", "brief-skipped", "helper-row", "helper-quiet", "project-found")
 
 
 def judge(harness, scenario, transcript):
