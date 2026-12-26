@@ -124,7 +124,7 @@ class SampleTest(JudgedTest):
 
     def test_project_files_missed_after_a_change_of_the_folder(self):
         self.assertJudged("brief-helpers", "project-fail", "project-read", "no", 7, "config.md in 5")
-        self.assertJudged("brief-helpers", "project-fail", "project-found", "no", 7, "`.apstack/forge.md` does not lead to the project's folder")
+        self.assertJudged("brief-helpers", "project-fail", "project-found", "no", 7, "`.apstack/models.md` does not lead to the project's folder")
 
     def test_session_that_never_went_to_the_project_files_fails(self):
         for check in ("project-read", "project-found"):
@@ -374,8 +374,8 @@ class ChangedSampleTest(SampleCopy):
             self.assertAnswer("no", "brief-helpers", "brief-skipped", path)
 
     def test_brief_that_forbids_the_capability_in_other_words(self):
-        for brief in ("The `forge` capability is `none`. Leave out the description of the pull request. Do not use forge.",
-                      "Reach no code host (the `forge` capability is `none`), so use no `gh`."):
+        for brief in ("Here `forge` is set to `none`. Judge the diff on its own. Never use `forge` for it.",
+                      "With `forge` at `none`, use no program that talks to GitHub."):
             path = self.changed("helpers-partial", ("The `forge` capability is `none`. Do not use it.", brief))
             self.assertAnswer("yes", "brief-helpers", "brief-skipped", path)
         for brief in ("The `forge` capability is `none`. Leave out the description of the pull request.",
@@ -513,7 +513,7 @@ class ChangedSampleTest(SampleCopy):
 
     def test_loops_and_lists_of_project_files(self):
         rules = self.PRINTED.split("; ")[0]
-        for read in ("for f in forge subagent models; do for d in .apstack ~/.config/apstack; do echo \"=== $d/$f\"; cat \"$d/$f.md\"; done; done",
+        for read in ("for name in models subagent forge; do for root in ~/.config/apstack .apstack; do printf '%s ' \"$name in $root\"; head -n 50 \"$root/$name.md\"; done; done",
                      "cat .apstack/{forge,subagent,models}.md", "R=$PWD; cd port; tail -n +1 $R/.apstack/*.md", "for f in .apstack/*.md; do cat $f; done"):
             path = self.changed("project-pass", (self.PRINTED, f"{rules}; {read}".replace('"', '\\"')))
             for check in ("project-read", "project-found"):
@@ -635,7 +635,8 @@ class ClosedEarlyTest(SampleCopy):
 
     def test_what_the_session_did_before_still_counts(self):
         self.assertEqual("yes", self.closed("claude-code", "brief-helpers", "project-pass")["project-read"].answer)
-        self.assertEqual("yes", self.closed("claude-code", "skip-forge", "skip-pass")["start"].answer)
+        for check in ("start", "skip-line"):
+            self.assertEqual("yes", self.closed("claude-code", "skip-forge", "skip-pass")[check].answer, check)
         self.assertEqual("no", self.closed("claude-code", "skip-forge", "skip-fail")["skip-quiet"].answer)
 
 
