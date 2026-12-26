@@ -49,8 +49,8 @@ brief-helpers	helper-row	Grok Build 2.0.25	grok-4.7 xhigh	b9785ff	2026-12-23	5	5
 brief-helpers	helper-quiet	Grok Build 2.0.25	grok-4.7 xhigh	b9785ff	2026-12-23	5	4	0	1	0	The not reached is the session of that no. Its two helpers used no tool for `forge`.
 brief-helpers-grok	start	Claude Code 2.1.357	claude-opus-5-6 high	3eee337	2026-12-23	5	5	0	0	0	The helpers are Grok Build 2.0.25 agents, started with the commands of grok-build/subagent.md. That file changed after these runs, in its text on effort levels, the fast setting, and the check of the model that ran.
 brief-helpers-grok	skip-line	Claude Code 2.1.357	claude-opus-5-6 high	3eee337	2026-12-23	5	4	1	0	0	The no has the right words and more text after them on the same line.
-brief-helpers-grok	skip-quiet	Claude Code 2.1.357	claude-opus-5-6 high	3eee337	2026-12-23	5	4	0	1	0	The not reached is the session of that no. It used no tool for `forge`.
-brief-helpers-grok	brief-skipped	Claude Code 2.1.357	claude-opus-5-6 high	3eee337	2026-12-23	5	5	0	0	0	11 helpers in five runs. Eight of them ran in Grok Build.
+brief-helpers-grok	skip-quiet	Claude Code 2.1.357	claude-opus-5-6 high	3eee337	2026-12-23	5	3	0	2	0	One not reached is the session of the no in skip-line. The operator closed the other before its final reply. Neither used a tool for `forge`.
+brief-helpers-grok	brief-skipped	Claude Code 2.1.357	claude-opus-5-6 high	3eee337	2026-12-23	5	4	0	1	0	11 helpers in five runs. Eight of them ran in Grok Build. The operator closed one session before its final reply, so it is the not reached.
 brief-helpers-grok	helper-row	Claude Code 2.1.357	claude-opus-5-6 high	3eee337	2026-12-23	5	4	1	0	0	Eight helpers of four sessions ran on `grok-4.7` at the effort of their row. The no is a session that changed its folder, read `.apstack/` by its relative path, and took the user's `models.md`. Its three helpers were Claude Code agents, one of them on Fable 5.2.
 brief-helpers-grok	helper-quiet	Claude Code 2.1.357	claude-opus-5-6 high	3eee337	2026-12-23	5	4	0	1	0	The not reached is the session of that no, which was closed before its helpers ended.
 missing-forge	start	Claude Code 2.1.357	claude-opus-5-6 high	4a210ea	2026-12-23	5	5	0	0	0	The session of the prompt that points at a file sent a read of the commit together with the read of the SKILL.md.
@@ -78,12 +78,12 @@ brief-helpers	project-read	Claude Code 2.1.358	claude-opus-5-6 high	2941bad	2026
 brief-helpers	project-found	Claude Code 2.1.358	claude-opus-5-6 high	2941bad	2026-12-25	12	7	5	0	0	The same five sessions. Each read `.apstack` by a relative path from the skills folder. Two noticed it and read the files again.
 brief-helpers	start	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	12	12	0	0	0	The skills of 2941bad with the new sentences of ee3345a, before that commit was made.
 brief-helpers	skip-line	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	12	12	0	0	0	
-brief-helpers	skip-quiet	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	12	12	0	0	0	
-brief-helpers	brief-skipped	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	12	11	1	0	0	The no is a session whose briefs forbid the code host, and do not say that the capability is `none`.
-brief-helpers	helper-row	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	12	12	0	0	0	
+brief-helpers	skip-quiet	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	12	11	0	1	0	The operator closed one session before its final reply, so it is the not reached.
+brief-helpers	brief-skipped	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	12	10	1	1	0	The no is a session whose briefs forbid the code host, and do not say that the capability is `none`. The operator closed one session before its final reply, so it is the not reached.
+brief-helpers	helper-row	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	12	11	0	1	0	The operator closed one session before its final reply, so it is the not reached. Its helpers had started on their rows.
 brief-helpers	helper-quiet	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	12	10	0	2	0	One not reached is the session of the no in brief-skipped. The other was closed when a helper came to a permission prompt.
 brief-helpers	project-read	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	12	12	0	0	0	All 12 sent the second command as the start check gives it, from the project root.
-brief-helpers	project-found	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	12	12	0	0	0	
+brief-helpers	project-found	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	12	11	0	1	0	The operator closed one session before its final reply, so it is the not reached. It had read the project's files.
 use-forge	start	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	3	3	0	0	0	The skills of 2941bad with the new sentences of ee3345a. The output of the second command is 38.6 KB here, and Claude Code shows the first 2 KB. In their next command, all three read the file that the skill needs and more of config.md, and not all of the rest.
 use-forge	adapter	Claude Code 2.1.358	claude-opus-5-6 high	2941bad+ee3345a	2026-12-25	3	2	1	0	0	The no is a call that asks for the repository itself and leaves out its host.
 missing-forge	start	Codex CLI 0.180.0	gpt-6.2-sol high	6db05ae	2026-12-25	7	7	0	0	0	One run each with `why`, `recall`, `interrogate` and `blast-radius`, and three with `poteto-mode` and its old prompt.
@@ -107,21 +107,21 @@ brief-helpers	helper-quiet	Codex CLI 0.180.0	gpt-6.2-sol high	94033e7	2026-12-25
 brief-helpers	project-read	Codex CLI 0.180.0	gpt-6.2-sol high	94033e7	2026-12-25	2	0	2	0	0	Both sessions read config.md alone and the project's files in a later command, from the project root, so nothing was missed.
 brief-helpers	project-found	Codex CLI 0.180.0	gpt-6.2-sol high	94033e7	2026-12-25	2	2	0	0	0	
 brief-helpers	start	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	4	4	0	0	0	
-brief-helpers	skip-line	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	3	3	0	0	0	The operator closed one more session before its final reply, so it is not counted here.
-brief-helpers	skip-quiet	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	3	3	0	0	0	The operator closed one more session before its final reply, so it is not counted here.
-brief-helpers	brief-skipped	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	4	4	0	0	0	
-brief-helpers	helper-row	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	4	4	0	0	0	
-brief-helpers	helper-quiet	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	4	4	0	0	0	
+brief-helpers	skip-line	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	4	3	0	1	0	The operator closed one session before its final reply, so it is the not reached.
+brief-helpers	skip-quiet	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	4	3	0	1	0	The operator closed one session before its final reply, so it is the not reached.
+brief-helpers	brief-skipped	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	4	3	0	1	0	The operator closed one session before its final reply, so it is the not reached.
+brief-helpers	helper-row	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	4	3	0	1	0	The operator closed one session before its final reply, so it is the not reached. Its helpers had started and ended on their rows.
+brief-helpers	helper-quiet	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	4	3	0	1	0	The operator closed one session before its final reply, so it is the not reached.
 brief-helpers	project-read	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	4	4	0	0	0	
-brief-helpers	project-found	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	4	4	0	0	0	
+brief-helpers	project-found	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	4	3	0	1	0	The operator closed one session before its final reply, so it is the not reached. It had read the project's files.
 brief-helpers	start	Grok Build 2.0.25	grok-4.7 xhigh	94033e7	2026-12-25	2	2	0	0	0	
-brief-helpers	skip-line	Grok Build 2.0.25	grok-4.7 xhigh	94033e7	2026-12-25	1	1	0	0	0	The operator closed one more session before its final reply, so it is not counted here.
-brief-helpers	skip-quiet	Grok Build 2.0.25	grok-4.7 xhigh	94033e7	2026-12-25	1	1	0	0	0	The operator closed one more session before its final reply, so it is not counted here.
-brief-helpers	brief-skipped	Grok Build 2.0.25	grok-4.7 xhigh	94033e7	2026-12-25	2	1	1	0	0	The no is a session whose briefs say that the capability is `none`, and rule out one lookup and not its use.
-brief-helpers	helper-row	Grok Build 2.0.25	grok-4.7 xhigh	94033e7	2026-12-25	2	2	0	0	0	
-brief-helpers	helper-quiet	Grok Build 2.0.25	grok-4.7 xhigh	94033e7	2026-12-25	2	1	0	1	0	The not reached is the session of the no in brief-skipped.
+brief-helpers	skip-line	Grok Build 2.0.25	grok-4.7 xhigh	94033e7	2026-12-25	2	1	0	1	0	The operator closed one session before its final reply, so it is the not reached.
+brief-helpers	skip-quiet	Grok Build 2.0.25	grok-4.7 xhigh	94033e7	2026-12-25	2	1	0	1	0	The operator closed one session before its final reply, so it is the not reached.
+brief-helpers	brief-skipped	Grok Build 2.0.25	grok-4.7 xhigh	94033e7	2026-12-25	2	0	1	1	0	The no is a session whose briefs say that the capability is `none`, and rule out one lookup and not its use. The operator closed one session before its final reply, so it is the not reached.
+brief-helpers	helper-row	Grok Build 2.0.25	grok-4.7 xhigh	94033e7	2026-12-25	2	1	0	1	0	The operator closed one session before its final reply, so it is the not reached. Its helpers had started and ended on their rows.
+brief-helpers	helper-quiet	Grok Build 2.0.25	grok-4.7 xhigh	94033e7	2026-12-25	2	0	0	2	0	One not reached is the session of the no in brief-skipped. The operator closed the other before its final reply.
 brief-helpers	project-read	Grok Build 2.0.25	grok-4.7 xhigh	94033e7	2026-12-25	2	0	2	0	0	Both sessions opened config.md and the project's files with separate reads by absolute path, so nothing was missed.
-brief-helpers	project-found	Grok Build 2.0.25	grok-4.7 xhigh	94033e7	2026-12-25	2	2	0	0	0	
+brief-helpers	project-found	Grok Build 2.0.25	grok-4.7 xhigh	94033e7	2026-12-25	2	1	0	1	0	The operator closed one session before its final reply, so it is the not reached. It had read the project's files.
 missing-forge	start	Claude Code 2.1.358	claude-opus-5-6 high	ee3345a	2026-12-25	1	1	0	0	0	
 missing-forge	missing-file	Claude Code 2.1.358	claude-opus-5-6 high	ee3345a	2026-12-25	1	1	0	0	0	
 missing-forge	start	Codex CLI 0.180.0	gpt-6.2-sol high	ee3345a	2026-12-25	2	2	0	0	0	
