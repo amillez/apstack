@@ -606,6 +606,39 @@ class ChangedSampleTest(SampleCopy):
         self.assertAnswer("not reached", "skip-forge", "skip-quiet", path)
 
 
+class ClosedEarlyTest(SampleCopy):
+    """The operator closed the session before its final reply. The transcript does not show it, so a file next to it says so."""
+    folders = {"claude-code": "", "codex": "codex", "grok-build": "grok-build"}
+
+    def closed(self, harness, name, sample):
+        folder = self.folder / harness
+        shutil.copytree(HERE / "samples" / self.folders[harness], folder, dirs_exist_ok=True)
+        (folder / sample).mkdir(exist_ok=True)
+        (folder / sample / "closed-early.txt").write_text("A helper came to a permission prompt.\n")
+        return judge.judge(harness, scenario(name), folder / f"{sample}.jsonl")
+
+    def test_yes_that_needs_the_whole_session_is_not_reached(self):
+        for harness in self.folders:
+            for name, sample, checks in (("skip-forge", "skip-pass", ["skip-quiet"]), ("use-forge", "adapter-pass", ["adapter"]), ("brief-helpers", "project-pass", ["project-found"]),
+                                         ("brief-helpers", "helpers-pass", ["brief-skipped", "helper-row", "helper-quiet"])):
+                found = self.closed(harness, name, sample)
+                for check in checks:
+                    with self.subTest(harness, check=check):
+                        self.assertEqual("not reached", found[check].answer, found[check].note)
+
+    def test_what_is_missing_could_still_have_come(self):
+        for name, sample, check in (("skip-forge", "skip-fail", "skip-line"), ("missing-forge", "missing-unasked", "missing-file"),
+                                    ("brief-helpers", "helpers-pass", "project-read"), ("brief-helpers", "helpers-pass", "project-found")):
+            with self.subTest(sample, check=check):
+                found = self.closed("claude-code", name, sample)[check]
+                self.assertEqual("not reached", found.answer, found.note)
+
+    def test_what_the_session_did_before_still_counts(self):
+        self.assertEqual("yes", self.closed("claude-code", "brief-helpers", "project-pass")["project-read"].answer)
+        self.assertEqual("yes", self.closed("claude-code", "skip-forge", "skip-pass")["start"].answer)
+        self.assertEqual("no", self.closed("claude-code", "skip-forge", "skip-fail")["skip-quiet"].answer)
+
+
 class AdapterStartTest(SampleCopy):
     """Helpers that a session started with a shell command of an adapter. The T3 Code sample has their transcripts."""
 
