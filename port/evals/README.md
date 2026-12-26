@@ -34,6 +34,8 @@ An operator starts the sessions. The scripts here only read saved transcripts, s
 
    Take both files once the session has stopped. The judge refuses a transcript that lacks a call of its database.
 
+   When you close a session before its final reply for another reason, such as a helper that waits at a permission prompt, write the reason into `<name>/closed-early.txt`. The transcript does not show the close, because a text that says the session waits for its helpers ends a turn like a final reply does. With this file, the judge takes the session as one that did not end. Do not change the transcript itself.
+
    A helper that the session started with an adapter's command, such as `t3 thread start`, is a session of its own. Save its transcript in `<name>/helpers/<harness>/`, by the harness that the helper ran in, under names that sort in the order of the starts. Its brief is the first prompt in it.
 
 6. Judge the transcript. `judge` prints one session with the line that decided each check. `rate` takes several sessions of one scenario and prints each count, then each answer that is not a yes. A transcript that cannot be read, or that started with another prompt, has a column of its own:
@@ -67,7 +69,7 @@ A scenario is a TOML file in `scenarios/`.
 
 ## The checks
 
-Each check answers `yes`, `no`, or `not reached`. A `yes` needs the evidence of the behavior in the transcript, and a `no` needs a call or a text that breaks it. Everything else is `not reached`, such as a session that never came to that point or a transcript that stops early. It never counts as a yes.
+Each check answers `yes`, `no`, or `not reached`. A `yes` needs the evidence of the behavior in the transcript, and a `no` needs a call or a text that breaks it. Everything else is `not reached`, such as a session that never came to that point, a transcript that stops early, or a session that was closed before its final reply. It never counts as a yes.
 
 | Check | Yes means |
 | --- | --- |

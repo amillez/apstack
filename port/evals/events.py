@@ -69,8 +69,9 @@ class Helper(NamedTuple):
 
 class Session(NamedTuple):
     """`model` and `effort` are what the agent ran on. `folder` is where the session started, or None when the transcript
-    does not say."""
+    does not say. `closed_early` is whether the operator closed the session before its final reply. No transcript says so."""
     model: Optional[str]
     effort: Optional[str]
     events: list
     folder: Optional[str] = None
+    closed_early: bool = False

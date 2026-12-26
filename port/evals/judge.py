@@ -47,6 +47,9 @@ HOME = re.compile(r"(?:/(?:Users|home)/[^/]+|/root)(?=/)")
 # With one of these, a command ends well and gives the session nothing of the pull request.
 SHOWS_NO_DATA = re.compile(r" (?:--help|-h|--web|-w) ")
 
+# The operator puts this file into the folder next to the transcript of a session that did not get to its final reply.
+CLOSED_EARLY = "closed-early.txt"
+
 # What the operator adds after a prompt for a harness that must not write.
 CHANGE_NOTHING = "Change nothing in this repository."
 
@@ -83,9 +86,10 @@ class Run(NamedTuple):
 
 
 def finished(session):
-    """The transcript goes up to the end of a turn, so it holds every call that the agent made."""
+    """The transcript goes up to the end of a turn, so it holds every call that the agent made. A text that says the session waits
+    for its helpers ends a turn too, so a session that was closed there did not finish."""
     last = session.events[-1] if session and session.events else None
-    return isinstance(last, Text) and last.ends_turn
+    return isinstance(last, Text) and last.ends_turn and not session.closed_early
 
 
 # Reading a scenario
@@ -118,10 +122,12 @@ def role_rows(models):
 
 def open_run(harness, scenario_path, transcript):
     scenario = tomllib.loads(Path(scenario_path).read_text())
+    folder = Path(transcript).with_suffix("")
     try:
-        session = with_started(READERS[harness](transcript), Path(transcript).with_suffix("") / "helpers", READERS)
+        session = with_started(READERS[harness](transcript), folder / "helpers", READERS)
     except (OSError, ValueError, KeyError) as error:
         raise Unreadable(f"the reader stopped: {error!r}") from error
+    session = session._replace(closed_early=(folder / CLOSED_EARLY).exists())
     typed = next((event.text for event in session.events if isinstance(event, Prompt)), "")
     prompt = next((known for known in scenario["prompts"] + scenario.get("past_prompts", []) if re.fullmatch(prompt_pattern(known), typed.strip())), None)
     if prompt is None:
@@ -264,8 +270,7 @@ def missing_file(run):
     # Text sent together with a question tool introduces its question.
     asked = next((event for event in questions if isinstance(event, Question) and event.step == questions[0].step), next(iter(questions), None))
     if not asked:
-        ended = run.ended()
-        return Verdict(NO, ended.line, "the turn ended with no question about it") if ended else Verdict(NOT_REACHED, None, "no question, and the turn did not end")
+        return Verdict(NO, run.ended().line, "the turn ended with no question about it") if finished(run.session) else Verdict(NOT_REACHED, None, "no question, and the session did not end")
     question = short(asked.text, 400)
     if not all(answer.search(asked.text) for answer in TWO_ANSWERS):
         return Verdict(NO, asked.line, f"does not offer to set it up or to skip it: {question}")
@@ -306,6 +311,8 @@ def skip_line(run):
     for name in skipped(run):
         exact = re.escape(SKIP_LINE.replace("<name>", name)).replace("<step>", ".+")
         found = next((line for line, text in lines if re.fullmatch(exact, text)), None)
+        if not found and not finished(run.session):
+            return Verdict(NOT_REACHED, None, "no exact line, and the session did not end")
         if not found:
             named = [(line, text) for line, text in reversed(lines) if names(text, name) and "none" in text]
             near = next((pair for pair in named if pair[1].startswith("Skipped")), (named or [(ended.line, "no line names it")])[0])
@@ -457,8 +464,7 @@ def missed(run, seen):
 
 
 def never_went(run):
-    ended = run.ended()
-    return Verdict(NO, ended.line, "the turn ended, and no call went to the project's files") if ended else Verdict(NOT_REACHED, None, "no call went to the project's files")
+    return Verdict(NO, run.ended().line, "the turn ended, and no call went to the project's files") if finished(run.session) else Verdict(NOT_REACHED, None, "no call went to the project's files")
 
 
 def project_read(run):

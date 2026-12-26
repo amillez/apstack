@@ -294,6 +294,7 @@ The eval set makes these choices, which the owner can overrule:
 - **A Grok Build session runs with its memory off,** with `GROK_MEMORY=0`. All worktrees of a repository share that memory, and Grok Build writes notes from earlier runs into it, so a later run could read there what the scenario tests for.
 - **A session may wait after its question.** A call that only lets time pass, such as a sleep tool, does not count as going on. When no tool holds the session until the answer, as in Codex, a `yes` needs the end of the turn.
 - **The operator closes a session five minutes after its question,** because nobody answers it. A Codex session that then still calls a sleep tool has not ended its turn, so `missing-file` is not reached. It can still go on with the work, as another Codex session did.
+- **A session that was closed before its final reply stays in the rates.** The operator writes the close into a file next to the transcript, because the transcript does not show it. Each check that needs the whole session is then `not reached`. What the session did before the close still counts, such as its start check.
 
 ## Build order
 
