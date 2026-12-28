@@ -71,10 +71,10 @@ def running(output):
 def shell_commands(records):
     """[command, line of its end, output, whether it failed, its folder] for each command, by the line of the `exec` call that ran it.
 
-    Codex logs a command when it ends, with no id of the call. So a command belongs to the oldest call that names it
-    and still waits for it, or else to the call whose output gave the command's process as a session that still runs,
-    or else to the last call before it. A finished script waits for none. What it names and did not run was in a part
-    that it did not reach.
+    Codex logs a command when it ends, with no id of the call. So a command belongs to the call whose output gave its
+    process as a session that still runs, or else to the oldest call that names it and still waits for it, or else to the
+    last call before it. A finished script waits for none. What it names and did not run was in a part that it did not
+    reach.
     """
     calls, numbers, sessions = {}, {}, {}
     for number, record in records:
@@ -90,10 +90,12 @@ def shell_commands(records):
                 calls[call] = [command for command in calls[call] if command[1]]
         elif payload.get("type") == "item_completed" and payload["item"]["type"] == "CommandExecution":
             text = payload["item"]["command"][-1]
-            ran = next((command for call in calls.values() for command in call if command[0] == text and command[1] is None), None)
+            call = sessions.get(payload["item"].get("process_id"))
+            waiting = calls.values() if call is None else [calls[call]]
+            ran = next((command for commands in waiting for command in commands if command[0] == text and command[1] is None), None)
             if ran is None:
                 ran = [text, None, "", None, None]
-                calls[sessions.get(payload["item"].get("process_id"), max(calls))].append(ran)
+                calls[max(calls) if call is None else call].append(ran)
             code = payload["item"].get("exit_code")
             ran[1:] = number, payload["item"]["aggregated_output"], None if code is None else code != 0, payload["item"].get("cwd", "").removeprefix("file://") or None
     return calls
