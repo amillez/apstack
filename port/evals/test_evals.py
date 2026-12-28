@@ -773,11 +773,11 @@ class SourceTextTest(unittest.TestCase):
         """The forms of a scenario that no command of the adapter's text fits, and the commands of the text that fit no form."""
         given = "\n".join(re.findall(r"^```sh\n(.*?)^```", text, re.S | re.M) + re.findall(r"`(gh [^`]+)`", text))
         commands = judge.simple_commands(given)
-        forms = tool["reads"] + tool["forms"]
+        forms = [(form, kind == "exact") for kind in ("reads", "forms", "exact") for form in tool.get(kind, ())]
         need_a_form = [command for command in commands if command.split()[0] in tool["programs"] and "<" in command and not self.NO_FORM.match(command)]
 
         def fits(form, command):
-            return judge.fits(form, command, {}, tool["short_names"])
+            return judge.fits(form[0], command, {}, tool["short_names"], exact=form[1])
 
         return [form for form in forms if not any(fits(form, command) for command in commands)] \
             + [command for command in need_a_form if not any(fits(form, command) for form in forms)]
@@ -795,7 +795,7 @@ class SourceTextTest(unittest.TestCase):
 
     def test_change_in_one_command_of_an_adapter_is_found(self):
         for tool, text in self.adapters():
-            commands = re.findall(r"gh pr (?:view|list|checks) [^`\n]*--repo <[^`\n]*", text)
+            commands = re.findall(r"gh pr (?:view|list|checks|diff) [^`\n]*--repo <[^`\n]*", text)
             self.assertTrue(commands)
             for command in commands:
                 self.assertNotEqual([], self.changed_forms(tool, text.replace(command, command.replace("--repo", "--in"))), command)
