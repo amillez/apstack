@@ -39,6 +39,7 @@ forms = [
   ["gh repo view --json"],
   ["gh pr checks", "--repo <host>/<owner>/<repo>"],
   ["gh pr list", "--repo <host>/<owner>/<repo>"],
+  ["gh pr diff", "--repo <host>/<owner>/<repo>"],
   ["gh api", "graphql", "--hostname <host>", "-f owner=<owner>", "-f repo=<repo>"],
   ["gh api", "--hostname <host>", "repos/<owner>/<repo>"],
 ]
