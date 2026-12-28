@@ -19,7 +19,7 @@ WAITS = {"sleep", "wait", "wait_agent"}
 # An `exec` call holds JavaScript, which calls the other tools. A command that the script puts together is not a literal.
 NESTED_TOOL = re.compile(r"\btools\.(\w+)\s*\(")
 LITERAL_COMMAND = re.compile(r"""\bcmd["']?\s*:\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\$]|\\.|\$(?!\{))*`)\s*[,}]""", re.S)
-STILL_RUNS = re.compile(r"\bsession_id\W+\d")
+STILL_RUNS = re.compile(r"\bsession_id\W+(\d+)")
 ESCAPE = re.compile(r"\\(?:u\{([0-9a-fA-F]+)\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|(.))", re.S)
 ESCAPED = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "v": "\v", "0": "\0", "\n": ""}
 
@@ -73,20 +73,21 @@ def shell_commands(records):
 
     Codex logs a command when it ends, with no id of the call. So a command belongs to the call whose output gave its
     process as a session that still runs, or else to the oldest call that names it and still waits for it, or else to the
-    last call before it. The first call that names a session started it, and later ones only look at it, until its
-    process ends. After that, Codex can give out the id again. A finished script waits for none. What it names and did
-    not run was in a part that it did not reach.
+    last call before it. A call that starts no command, or whose script names the session, only looks at it. When the
+    process has ended, Codex can give out the id again. A finished script waits for none. What it names and did not run
+    was in a part that it did not reach.
     """
-    calls, numbers, sessions, ended = {}, {}, {}, {}
+    calls, numbers, scripts, sessions, ended = {}, {}, {}, {}, {}
     for number, record in records:
         payload = record["payload"]
         if payload.get("type") == "custom_tool_call" and payload["name"] == "exec":
             calls[number] = [[command, None, "", None, None] for command in literal_commands(payload["input"])]
-            numbers[payload["call_id"]] = number
+            numbers[payload["call_id"]], scripts[number] = number, payload["input"]
         elif payload.get("type") == "custom_tool_call_output" and payload["call_id"] in numbers:
             call = numbers[payload["call_id"]]
+            starts, looks_at = "exec_command" in NESTED_TOOL.findall(scripts[call]), STILL_RUNS.findall(scripts[call])
             for session in running(payload["output"]):
-                if ended.get(session, 0) < call:
+                if starts and session not in looks_at and ended.get(session, 0) < call:
                     sessions.setdefault(session, call)
             if finished(plain(payload["output"])):
                 calls[call] = [command for command in calls[call] if command[1]]
