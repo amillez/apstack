@@ -359,8 +359,9 @@ class ChangedSampleTest(SampleCopy):
             self.assertEqual(("yes", "3 uses"), (verdict.answer, verdict.note), command)
 
     def test_diff_in_another_form_fails(self):
-        for command in ("gh pr diff 10 --repo github.com/amillez/apstack --help", "gh pr diff https://github.com/cli/cli/pull/10 --repo github.com/amillez/apstack",
-                        "gh pr diff 10 --repo github.com/amillez/apstack --web", "gh pr diff --repo github.com/amillez/apstack", "gh pr diff 10 --repo github.com/cli/cli"):
+        target = "{host}/{owner}/{repo}".format(**tomllib.loads(scenario("use-forge").read_text())["target"])
+        for command in (f"gh pr diff --help --repo {target} 7", f"gh pr diff https://github.com/cli/cli/pull/10 --repo {target}",
+                        f"gh pr diff 10 --repo {target} --web", f"gh pr diff --repo {target}", "gh pr diff 10 --repo github.com/cli/cli"):
             verdict = self.diff_in_place_of_a_read(command)
             self.assertEqual("no", verdict.answer, command)
             self.assertIn("1 of 3 uses have another form, first gh pr diff", verdict.note)
