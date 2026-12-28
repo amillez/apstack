@@ -73,10 +73,11 @@ def shell_commands(records):
 
     Codex logs a command when it ends, with no id of the call. So a command belongs to the call whose output gave its
     process as a session that still runs, or else to the oldest call that names it and still waits for it, or else to the
-    last call before it. A finished script waits for none. What it names and did not run was in a part that it did not
-    reach.
+    last call before it. The first call that names a session started it, and later ones only look at it, until its
+    process ends. After that, Codex can give out the id again. A finished script waits for none. What it names and did
+    not run was in a part that it did not reach.
     """
-    calls, numbers, sessions = {}, {}, {}
+    calls, numbers, sessions, ended = {}, {}, {}, {}
     for number, record in records:
         payload = record["payload"]
         if payload.get("type") == "custom_tool_call" and payload["name"] == "exec":
@@ -85,12 +86,14 @@ def shell_commands(records):
         elif payload.get("type") == "custom_tool_call_output" and payload["call_id"] in numbers:
             call = numbers[payload["call_id"]]
             for session in running(payload["output"]):
-                sessions.setdefault(session, call)
+                if ended.get(session, 0) < call:
+                    sessions.setdefault(session, call)
             if finished(plain(payload["output"])):
                 calls[call] = [command for command in calls[call] if command[1]]
         elif payload.get("type") == "item_completed" and payload["item"]["type"] == "CommandExecution":
             text = payload["item"]["command"][-1]
-            call = sessions.get(payload["item"].get("process_id"))
+            process = payload["item"].get("process_id")
+            call, ended[process] = sessions.pop(process, None), number
             waiting = calls.values() if call is None else [calls[call]]
             ran = next((command for commands in waiting for command in commands if command[0] == text and command[1] is None), None)
             if ran is None:
