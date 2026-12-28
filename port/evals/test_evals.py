@@ -891,6 +891,16 @@ class CodexReaderTest(unittest.TestCase):
         self.assertEqual((8, 15), (first.line, first.result_line))
         self.assertIn("forge.md", first.result)
 
+    def test_command_in_a_variable_that_ends_after_later_calls_belongs_to_the_call_that_names_its_session(self):
+        def change(records):
+            command = records[9]["payload"]["item"]
+            command["process_id"] = "18980"
+            records[7]["payload"]["input"] = f"const cmd = String.raw`{command['command'][-1]}`; text(await tools.exec_command({{cmd}}))"
+            records[10]["payload"]["output"] = 'Script completed\n{"session_id":18980,"output":""}'
+            records.insert(14, records.pop(9))
+        self.edit("skip-pass", change)
+        self.assertEqual([(8, 15, "grep"), (11, 13, "git ")], [(call.line, call.result_line, call.text[:4]) for call in self.events("skip-pass", Call)])
+
     def test_refused_start_is_not_a_helper(self):
         def change(records):
             records[14]["payload"]["output"] = "collab spawn failed: agent thread limit reached"
