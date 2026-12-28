@@ -68,10 +68,11 @@ Make the worktree as in step 1, and write the brief as in step 2. The start comm
 ## Clean up
 
 1. Check that the work is safe. The commits are pushed or merged, and `git -C <worktree> status --short` prints nothing.
-2. Remove the worktree. Look at what is there before you use `--force`.
+2. After a local worker, stop the servers and other processes that it started.
+3. Remove the worktree. Look at what is there before you use `--force`.
 
    ```sh
    git worktree remove <worktree>
    ```
 
-3. Leave every branch in place, here and on `origin`. In your reply, name the new branch, the temporary one if the start printed another `branch`, and any other that the worker reported, so that the user can delete them.
+4. Leave every branch in place, here and on `origin`. In your reply, name the new branch, the temporary one if the start printed another `branch`, and any other that the worker reported, so that the user can delete them.
