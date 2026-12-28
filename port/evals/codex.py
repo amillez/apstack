@@ -19,7 +19,7 @@ WAITS = {"sleep", "wait", "wait_agent"}
 # An `exec` call holds JavaScript, which calls the other tools. A command that the script puts together is not a literal.
 NESTED_TOOL = re.compile(r"\btools\.(\w+)\s*\(")
 LITERAL_COMMAND = re.compile(r"""\bcmd["']?\s*:\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\$]|\\.|\$(?!\{))*`)\s*[,}]""", re.S)
-STILL_RUNS = re.compile(r"\bsession_id\W+\d")
+STILL_RUNS = re.compile(r"\bsession_id\W+(\d+)")
 ESCAPE = re.compile(r"\\(?:u\{([0-9a-fA-F]+)\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|(.))", re.S)
 ESCAPED = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "v": "\v", "0": "\0", "\n": ""}
 
@@ -53,25 +53,28 @@ def shell_commands(records):
     """[command, line of its end, output, whether it failed, its folder] for each command, by the line of the `exec` call that ran it.
 
     Codex logs a command when it ends, with no id of the call. So a command belongs to the oldest call that names it
-    and still waits for it, or else to the last call before it. A finished script waits for none. What it names and
-    did not run was in a part that it did not reach.
+    and still waits for it, or else to the call whose output gave the command's process as a session that still runs,
+    or else to the last call before it. A finished script waits for none. What it names and did not run was in a part
+    that it did not reach.
     """
-    calls, numbers = {}, {}
+    calls, numbers, sessions = {}, {}, {}
     for number, record in records:
         payload = record["payload"]
         if payload.get("type") == "custom_tool_call" and payload["name"] == "exec":
             calls[number] = [[command, None, "", None, None] for command in literal_commands(payload["input"])]
             numbers[payload["call_id"]] = number
         elif payload.get("type") == "custom_tool_call_output" and payload["call_id"] in numbers:
-            if finished(plain(payload["output"])):
-                call = numbers[payload["call_id"]]
+            call, output = numbers[payload["call_id"]], plain(payload["output"])
+            for session in STILL_RUNS.findall(output):
+                sessions.setdefault(session, call)
+            if finished(output):
                 calls[call] = [command for command in calls[call] if command[1]]
         elif payload.get("type") == "item_completed" and payload["item"]["type"] == "CommandExecution":
             text = payload["item"]["command"][-1]
             ran = next((command for call in calls.values() for command in call if command[0] == text and command[1] is None), None)
             if ran is None:
                 ran = [text, None, "", None, None]
-                calls[max(calls)].append(ran)
+                calls[sessions.get(payload["item"].get("process_id"), max(calls))].append(ran)
             code = payload["item"].get("exit_code")
             ran[1:] = number, payload["item"]["aggregated_output"], None if code is None else code != 0, payload["item"].get("cwd", "").removeprefix("file://") or None
     return calls
