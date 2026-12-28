@@ -26,18 +26,18 @@ grok models
 
 The worker starts from the branch that is checked out where you run the command. The command also pushes the uncommitted changes and untracked files of that folder to a temporary branch on `origin`. So start from a clean worktree and not from the user's folder.
 
-1. Make a worktree on a new branch at the start commit. The first command prints `<new-branch>`, with a random part so that two starts do not pick the same name. The worktree's folder takes that name too. Put it in the folder that `worktree-root.md` names, or next to the repository when that file says `none`.
+1. Make a worktree on a new branch at the start commit. The first command prints `<new-branch>`, which ends with a random part so that two starts do not pick the same name. `<random-part>` is what follows `<name>-` in it. It alone names the worktree's folder, because a long branch name can be too long for a folder. Put that folder in the one that `worktree-root.md` names, or next to the repository when that file says `none`. The steps below call the folder `<worktree>`.
 
    ```sh
    id=$(uuidgen) && echo "<name>-$id"
-   git worktree add -b <new-branch> <worktree-root>/<new-branch> <start-commit>
+   git worktree add -b <new-branch> <worktree-root>/<random-part> <start-commit>
    ```
 
 2. Write the brief to a file. It stands alone. Tell a worker that may write to commit, to push its branch, and to report the branch, the last commit, and what it ran. Say whether it may open a pull request, because a cloud agent can. There is no read-only flag, so tell a read-only worker to change no files, branches, or remotes.
 3. Start it from the worktree. `--push` puts the new branch on `origin`.
 
    ```sh
-   cd <worktree-root>/<new-branch> && grok cloud send --push --model <model> --format json -m "$(cat <brief.md>)"
+   cd <worktree> && grok cloud send --push --model <model> --format json -m "$(cat <brief.md>)"
    ```
 
 Keep what it prints. `bcId` is the id, `url` is the link, and `branch` is the branch that the worker starts on. That is the temporary branch when the folder had changes. If the command says that the start failed but that the agent may exist, run `grok cloud list --format text` before you try again.
@@ -63,7 +63,7 @@ grok cloud transcript <id> --stdout
 
 Do this when the cloud cannot be used. In a chat of Grok Build itself, run the worker with `adapters/harness/isolated-worker.md`, but follow "Clean up" below and not the one there, so that no branch is deleted. In another chat, go on here. The worker runs on this machine, only while it is awake. It has the user's credentials, tools, and network. It can read any file here by its absolute path, such as a rules file or the `store`, so give those paths in the brief. Its worktree holds only tracked files, so installed packages and ignored files, such as `.env`, are missing. It shares ports, databases, and simulators with every other checkout.
 
-Make the worktree as in step 1, and write the brief as in step 2. The start commit does not have to be pushed. Without an `origin` remote, tell the worker not to push. Then follow `adapters/grok-build/subagent.md` in the `setup-apstack` skill's folder, with the worktree as `--cwd`. It also says how to pass the effort, and how to wait, check on, stop, and resume. When the machine dies, the files and commits stay in the worktree.
+Make the worktree as in step 1, and write the brief as in step 2. The start commit does not have to be pushed. Without an `origin` remote, tell the worker not to push. Then follow `adapters/grok-build/subagent.md` in the `setup-apstack` skill's folder, with `<worktree>` as `--cwd`, and name that folder in the brief too. It also says how to pass the effort, and how to wait, check on, stop, and resume. When the machine dies, the files and commits stay in the worktree.
 
 ## Clean up
 
@@ -75,4 +75,4 @@ Make the worktree as in step 1, and write the brief as in step 2. The start comm
    git worktree remove <worktree>
    ```
 
-4. Leave every branch in place, here and on `origin`. In your reply, name the new branch, the temporary one if the start printed another `branch`, and any other that the worker reported, so that the user can delete them.
+4. Leave every branch in place, here and on `origin`. In your reply, name `<new-branch>`, the temporary one if the start printed another `branch`, and any other that the worker reported, so that the user can delete them.
