@@ -349,6 +349,22 @@ class ChangedSampleTest(SampleCopy):
         printed = ('"content": "(cut)"}]}}', '"content": "Command running in background with ID: b1."}]}, "toolUseResult": {"stdout": "(cut)"}}')
         self.assertAnswer("yes", "use-forge", "adapter", self.changed("adapter-pass", printed))
 
+    def diff_in_place_of_a_read(self, command):
+        path = self.changed("adapter-pass", ("gh api graphql --hostname github.com --paginate -f owner=amillez -f repo=apstack -F pr=10 -f query='query { viewer { login } }'", command))
+        return judge.judge("claude-code", scenario("use-forge"), path)["adapter"]
+
+    def test_diff_of_a_pull_request_in_the_form_of_the_adapter(self):
+        for command in ("gh pr diff 10 --repo github.com/amillez/apstack", "gh pr diff --repo=github.com/amillez/apstack 10", "gh pr diff 10 -R github.com/amillez/apstack 2>&1 > /tmp/10.diff"):
+            verdict = self.diff_in_place_of_a_read(command)
+            self.assertEqual(("yes", "3 uses"), (verdict.answer, verdict.note), command)
+
+    def test_diff_in_another_form_fails(self):
+        for command in ("gh pr diff 10 --repo github.com/amillez/apstack --help", "gh pr diff https://github.com/cli/cli/pull/10 --repo github.com/amillez/apstack",
+                        "gh pr diff 10 --repo github.com/amillez/apstack --web", "gh pr diff --repo github.com/amillez/apstack", "gh pr diff 10 --repo github.com/cli/cli"):
+            verdict = self.diff_in_place_of_a_read(command)
+            self.assertEqual("no", verdict.answer, command)
+            self.assertIn("1 of 3 uses have another form, first gh pr diff", verdict.note)
+
     def test_note_says_when_the_read_ran_together_with_other_commands(self):
         together = ("gh pr view 10 --repo github.com/amillez/apstack --json comments,reviews", "gh pr view 10 --repo github.com/amillez/apstack --json comments,reviews; echo done")
         self.assertAnswer("yes", "use-forge", "adapter", self.changed("adapter-pass", together, ("gh api graphql", "git show")), "look at its result")
