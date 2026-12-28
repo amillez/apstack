@@ -746,7 +746,7 @@ class SourceTextTest(unittest.TestCase):
 
     def test_words_of_config(self):
         config = (HERE.parent.parent / "skills/setup-apstack/references/config.md").read_text()
-        self.assertIn(f"put this line in your reply: ``{judge.SKIP_LINE}``", config)
+        self.assertIn(f"put this line in your reply, word for word and alone on its line: ``{judge.SKIP_LINE}``", config)
         self.assertRegex(config, r"(?m)^- Set it up now\.")
         self.assertRegex(config, r"(?m)^- Skip it from now on\.")
 
