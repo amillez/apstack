@@ -26,18 +26,18 @@ grok models
 
 The worker starts from the branch that is checked out where you run the command. The command also pushes the uncommitted changes and untracked files of that folder to a temporary branch on `origin`. So start from a clean worktree and not from the user's folder.
 
-1. Make a worktree on a new branch at the start commit. The first command prints a name for the branch, with a random part so that two starts do not pick the same one. Put the worktree in the folder that `worktree-root.md` names, or next to the repository when that file says `none`.
+1. Make a worktree on a new branch at the start commit. The first command prints `<new-branch>`, with a random part so that two starts do not pick the same name. The worktree's folder takes that name too. Put it in the folder that `worktree-root.md` names, or next to the repository when that file says `none`.
 
    ```sh
    id=$(uuidgen) && echo "<name>-$id"
-   git worktree add -b <new-branch> <worktree-root>/<name> <start-commit>
+   git worktree add -b <new-branch> <worktree-root>/<new-branch> <start-commit>
    ```
 
 2. Write the brief to a file. It stands alone. Tell a worker that may write to commit, to push its branch, and to report the branch, the last commit, and what it ran. Say whether it may open a pull request, because a cloud agent can. There is no read-only flag, so tell a read-only worker to change no files, branches, or remotes.
 3. Start it from the worktree. `--push` puts the new branch on `origin`.
 
    ```sh
-   cd <worktree-root>/<name> && grok cloud send --push --model <model> --format json -m "$(cat <brief.md>)"
+   cd <worktree-root>/<new-branch> && grok cloud send --push --model <model> --format json -m "$(cat <brief.md>)"
    ```
 
 Keep what it prints. `bcId` is the id, `url` is the link, and `branch` is the branch that the worker starts on. That is the temporary branch when the folder had changes. If the command says that the start failed but that the agent may exist, run `grok cloud list --format text` before you try again.
