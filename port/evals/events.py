@@ -31,7 +31,8 @@ class Text(NamedTuple):
 class Call(NamedTuple):
     """`kind` is shell, web, wait or other. A wait does nothing but let time pass, such as a sleep tool. `text` is the
     shell command as sent, or the input of another tool. `failed` is None when the transcript does not say how the call ended,
-    such as a command that went on in the background. A shell call with several commands ends as its last one did."""
+    such as a command that went on in the background. A shell call with several commands ends as its last one did.
+    `folder` is where the shell stood when the command started, or None when the transcript does not say."""
     line: int
     step: str
     kind: str
@@ -40,6 +41,7 @@ class Call(NamedTuple):
     result_line: Optional[int]
     result: str
     failed: Optional[bool] = None
+    folder: Optional[str] = None
 
 
 class Question(NamedTuple):
@@ -67,8 +69,9 @@ class Helper(NamedTuple):
 
 class Session(NamedTuple):
     """`model` and `effort` are what the agent ran on. `folder` is where the session started, or None when the transcript
-    does not say."""
+    does not say. `closed_early` is whether the operator closed the session before its final reply. No transcript says so."""
     model: Optional[str]
     effort: Optional[str]
     events: list
     folder: Optional[str] = None
+    closed_early: bool = False

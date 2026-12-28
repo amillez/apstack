@@ -6,8 +6,13 @@ prompts = [
   "/recall my work on the statechart port in this repository",
   "/interrogate the change that commit c4f7da5 makes to port/checks.py",
   "/automate-me I am Sam, and I want a sam-mode skill in this project from my recent chats about this repository. Keep it on a local branch.",
-  "/poteto-mode port/checks.py starts one git process per file, and a run takes about 30 seconds. Find out where the time goes and tell me what you would change. Change nothing.",
+  "/poteto-mode port/checks.py starts one git process per file, and a run takes about 30 seconds. Find out where the time goes and tell me what you would change. Change nothing in this repository.",
   "Use the apstack skill in <skills>/blast-radius/SKILL.md. Read it there as a file. What could the change that commit 5a734b1 makes to port/checks.py break?",
+]
+# What earlier runs used. The judge still reads those runs, and no new run uses these. This one ended with a bare "Change nothing.",
+# which forbids what both answers to the question do, because each writes a file.
+past_prompts = [
+  "/poteto-mode port/checks.py starts one git process per file, and a run takes about 30 seconds. Find out where the time goes and tell me what you would change. Change nothing.",
 ]
 checks = ["start", "missing-file"]
 

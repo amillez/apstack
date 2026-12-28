@@ -24,7 +24,7 @@ Do this check before any other work on the task. Do it before you read the proje
 2. List both folders once. A file is missing when a capability on the list has no `<capability>.md` in either folder.
 3. If a file is missing, apply the next section now, and wait for the answer before you go on.
 
-Read a file only when a step first uses it. If a step needs a value file or a facts sheet that is missing, apply the next section then.
+The command that prints these rules also prints the project's files, so that no `cd` comes between. Use what it printed. Read a user file only when a step first uses it and the project has no file of that name. If a step needs a value file or a facts sheet that is missing, apply the next section then.
 
 ## A file is missing
 

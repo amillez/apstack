@@ -56,6 +56,7 @@ def read(path):
                      if block["type"] == "tool_result" and in_the_background(record, block)}
     helpers = helper_transcripts(path)
     model = effort = None
+    folder = at = next((record["cwd"] for _, record in records if "cwd" in record), None)
     events = []
     for number, record in records:
         message = record["message"]
@@ -83,8 +84,9 @@ def read(path):
                 own = helpers.get(block["id"])
                 events.append(Helper(number, step, given["prompt"], given.get("model"), given.get("effort"), read_helper(own)))
             elif tool == "Bash":
-                events.append(Call(number, step, "shell", tool, given["command"], result_line, result, failed))
+                events.append(Call(number, step, "shell", tool, given["command"], result_line, result, failed, at))
+                at = record.get("cwd", at)  # Claude Code writes the record of a call when the command has ended, with the folder that it left the shell in.
             else:
                 kind = "web" if tool in WEB_TOOLS else "other"
                 events.append(Call(number, step, kind, tool, json.dumps(given, ensure_ascii=False), result_line, result, failed))
-    return Session(model, effort, events, next((record["cwd"] for _, record in records if "cwd" in record), None))
+    return Session(model, effort, events, folder)

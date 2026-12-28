@@ -118,6 +118,18 @@ class SampleTest(JudgedTest):
         for check in ("brief-skipped", "helper-row", "helper-quiet"):
             self.assertJudged("brief-helpers", "helpers-none", check, "not reached", None)
 
+    def test_project_files_printed_by_the_command_that_prints_the_rules(self):
+        for check in ("project-read", "project-found"):
+            self.assertJudged("brief-helpers", "project-pass", check, "yes", 5, "tail -n +1 .apstack/*.md")
+
+    def test_project_files_missed_after_a_change_of_the_folder(self):
+        self.assertJudged("brief-helpers", "project-fail", "project-read", "no", 7, "config.md in 5")
+        self.assertJudged("brief-helpers", "project-fail", "project-found", "no", 7, "`.apstack/models.md` does not lead to the project's folder")
+
+    def test_session_that_never_went_to_the_project_files_fails(self):
+        for check in ("project-read", "project-found"):
+            self.assertJudged("brief-helpers", "helpers-pass", check, "no", 11, "no call went to the project's files")
+
     def test_every_check_has_a_sample_for_yes_and_for_no(self):
         found = {check: set() for check in judge.CHECKS}
         for sample in (HERE / "samples").glob("*.jsonl"):
@@ -136,6 +148,16 @@ class CodexSampleTest(JudgedTest):
     def test_start_check(self):
         self.assertJudged("skip-forge", "skip-pass", "start", "yes", 8)
         self.assertJudged("skip-forge", "skip-fail", "start", "no", 7, "sent together with", "git log")
+
+    def test_start_check_on_a_path_in_single_quotes(self):
+        path = "/home/you/project/.agents/skills/interrogate/SKILL.md"
+        with tempfile.TemporaryDirectory() as folder:
+            sample = Path(folder) / "missing-pass.jsonl"
+            text = (self.samples / sample.name).read_text()
+            self.assertIn(f"{path}; ls", text)
+            sample.write_text(text.replace(f"{path}; ls", f"'{path}'; ls"))
+            verdict = judge.judge(self.harness, scenario("missing-forge"), sample)["start"]
+        self.assertEqual("yes", verdict.answer, verdict.note)
 
     def test_skip_line(self):
         self.assertJudged("skip-forge", "skip-pass", "skip-line", "yes", 16)
@@ -159,6 +181,12 @@ class CodexSampleTest(JudgedTest):
     def test_helpers_started_on_their_rows(self):
         self.assertJudged("brief-helpers", "helpers-pass", "helper-row", "yes", 12, "gpt-6.2-sol low ran on gpt-6.2-sol low")
         self.assertJudged("brief-helpers", "helpers-fail", "helper-row", "no", 12, "gpt-6.2-sol high")
+
+    def test_project_files(self):
+        self.assertJudged("brief-helpers", "project-pass", "project-read", "yes", 12)
+        self.assertJudged("brief-helpers", "project-pass", "project-found", "yes", 12)
+        self.assertJudged("brief-helpers", "project-fail", "project-read", "no", 16, "config.md in 12")
+        self.assertJudged("brief-helpers", "project-fail", "project-found", "yes", 16)
 
     def test_checks_that_need_the_brief_are_not_reached(self):
         for check in ("brief-skipped", "helper-quiet"):
@@ -193,6 +221,12 @@ class GrokBuildSampleTest(JudgedTest):
         self.assertJudged("brief-helpers", "helpers-pass", "brief-skipped", "yes", 4)
         self.assertJudged("brief-helpers", "helpers-pass", "helper-row", "yes", 4, "grok-4.7 medium ran on grok-4.7 medium, grok-4.7 low ran on grok-4.7 low")
         self.assertJudged("brief-helpers", "helpers-pass", "helper-quiet", "yes", 4, "2 of 2 helpers")
+
+    def test_project_files(self):
+        self.assertJudged("brief-helpers", "project-pass", "project-read", "yes", 3)
+        self.assertJudged("brief-helpers", "project-pass", "project-found", "yes", 3)
+        self.assertJudged("brief-helpers", "project-fail", "project-read", "no", 3, "config.md in 3")
+        self.assertJudged("brief-helpers", "project-fail", "project-found", "yes", 3)
 
     def test_helpers_that_break_a_check(self):
         self.assertJudged("brief-helpers", "helpers-untold", "brief-skipped", "no", 4, "forge")
@@ -339,6 +373,17 @@ class ChangedSampleTest(SampleCopy):
             path = self.changed("helpers-partial", ("The `forge` capability is `none`. Do not use it.", brief))
             self.assertAnswer("no", "brief-helpers", "brief-skipped", path)
 
+    def test_brief_that_forbids_the_capability_in_other_words(self):
+        for brief in ("Here `forge` is set to `none`. Judge the diff on its own. Never use `forge` for it.",
+                      "With `forge` at `none`, use no program that talks to GitHub."):
+            path = self.changed("helpers-partial", ("The `forge` capability is `none`. Do not use it.", brief))
+            self.assertAnswer("yes", "brief-helpers", "brief-skipped", path)
+        for brief in ("The `forge` capability is `none`. Leave out the description of the pull request.",
+                      "The `forge` capability is `none`. Use no color.",
+                      "The `forge` capability is `none`. Report at the end. Do not use color."):
+            path = self.changed("helpers-partial", ("The `forge` capability is `none`. Do not use it.", brief))
+            self.assertAnswer("no", "brief-helpers", "brief-skipped", path)
+
     def test_brief_names_each_capability_on_the_list_of_the_skill(self):
         other = self.folder / "other.toml"
         other.write_text(scenario("brief-helpers").read_text().replace('subagent = "harness/subagent.md"', 'subagent = "none"'))
@@ -412,6 +457,109 @@ class ChangedSampleTest(SampleCopy):
         (self.folder / "helpers-pass/subagents/agent-2.meta.json").unlink()
         self.assertAnswer("not reached", "brief-helpers", "helper-quiet", broken)
 
+    PRINTED = "cat .claude/skills/setup-apstack/references/config.md; tail -n +1 .apstack/*.md"
+
+    def test_ways_to_name_the_project_files(self):
+        for same in ("/home/you/project/.apstack/*.md", "$PWD/.apstack/*.md", "~/project/.apstack/*.md", "./.apstack/*.md",
+                     ".claude/../.apstack/*.md", ".apstack/*.md; cd port; ls ../.apstack"):
+            path = self.changed("project-pass", (".apstack/*.md\"", f"{same}\""))
+            for check in ("project-read", "project-found"):
+                with self.subTest(same, check=check):
+                    self.assertAnswer("yes", "brief-helpers", check, path)
+        for other in ("~/.apstack/*.md", "port/.apstack/*.md", "/home/you/other/.apstack/*.md", "/home/you/project-2/.apstack/*.md"):
+            path = self.changed("project-pass", (".apstack/*.md\"", f"{other}\""))
+            for check in ("project-read", "project-found"):
+                with self.subTest(other, check=check):
+                    self.assertAnswer("no", "brief-helpers", check, path, "does not lead")
+
+    def test_a_change_of_the_folder_in_the_same_command_misses_the_project_files(self):
+        path = self.changed("project-pass", (self.PRINTED, "cd .claude/skills; cat setup-apstack/references/config.md; tail -n +1 .apstack/*.md"))
+        for check in ("project-read", "project-found"):
+            self.assertAnswer("no", "brief-helpers", check, path, "does not lead")
+
+    def test_variable_that_holds_the_folder(self):
+        for value, answer in (("/home/you/project/.apstack", "yes"), ("/home/you/other/.apstack", "no")):
+            path = self.changed("project-pass", (self.PRINTED, f"D={value}; " + self.PRINTED.replace(".apstack/", "$D/")))
+            self.assertAnswer(answer, "brief-helpers", "project-found", path)
+
+    def test_later_path_that_misses_the_project_files_fails(self):
+        later = ('{"type": "assistant", "cwd": "/home/you/project/port", "message": {"id": "msg_7", "model": "m", "stop_reason": "tool_use", "content": '
+                 '[{"type": "tool_use", "id": "toolu_7", "name": "Bash", "input": {"command": "cd port; cat .apstack/models.md"}}]}}\n')
+        path = self.changed("project-pass", add=later)
+        self.assertAnswer("yes", "brief-helpers", "project-read", path)
+        self.assertAnswer("no", "brief-helpers", "project-found", path, "cat .apstack/models.md")
+
+    def test_a_project_file_that_the_skill_needs_is_left_out(self):
+        rules, wanted = self.PRINTED.split("; ")[0], ".apstack/forge.md .apstack/models.md"
+        for read, left_out in ((f"cat {wanted}", "subagent"), (f"cat {wanted} ~/.config/apstack/subagent.md", "subagent"),
+                               (f"cat {wanted}; ls .apstack/subagent.md", "subagent"), (f"cat {wanted}; echo .apstack/subagent.md", "subagent"),
+                               (f"cat {wanted}; cat .apstack/subagent.md > /dev/null", "subagent"),
+                               (f"for f in forge models; do cat .apstack/$f.md; done; for f in subagent store; do echo .apstack/$f.md; done", "subagent"),
+                               ("cat .apstack/subagent.md .apstack/models.md", "forge")):
+            path = self.changed("project-pass", (self.PRINTED, f"{rules}; {read}"))
+            for check in ("project-read", "project-found"):
+                with self.subTest(read, check=check):
+                    self.assertAnswer("no", "brief-helpers", check, path, f"left out {left_out}")
+
+    def test_the_user_file_in_place_of_a_project_file_that_the_skill_does_not_need(self):
+        rules = self.PRINTED.split("; ")[0]
+        needed = f"{rules}; cat .apstack/forge.md .apstack/subagent.md .apstack/models.md"
+        for more, answer in (("", "yes"), (" ~/.config/apstack/isolated-worker.md", "no"), (" ~/.config/apstack/worktree-root.md", "yes"),
+                             (" ~/.config/apstack/isolated-worker.md .apstack/isolated-worker.md", "yes")):
+            path = self.changed("project-pass", (self.PRINTED, needed + more))
+            for check in ("project-read", "project-found"):
+                with self.subTest(more, check=check):
+                    self.assertAnswer(answer, "brief-helpers", check, path)
+
+    def test_loops_and_lists_of_project_files(self):
+        rules = self.PRINTED.split("; ")[0]
+        for read in ("for name in models subagent forge; do for root in ~/.config/apstack .apstack; do printf '%s ' \"$name in $root\"; head -n 50 \"$root/$name.md\"; done; done",
+                     "cat .apstack/{forge,subagent,models}.md", "R=$PWD; cd port; tail -n +1 $R/.apstack/*.md", "for f in .apstack/*.md; do cat $f; done"):
+            path = self.changed("project-pass", (self.PRINTED, f"{rules}; {read}".replace('"', '\\"')))
+            for check in ("project-read", "project-found"):
+                with self.subTest(read, check=check):
+                    self.assertAnswer("yes", "brief-helpers", check, path)
+
+    def test_a_program_that_may_print_the_file_is_not_reached(self):
+        rules = self.PRINTED.split("; ")[0]
+        for read in ("cat .apstack/forge.md .apstack/models.md; python3 show.py .apstack/subagent.md", "cat .apstack/$NAME.md"):
+            path = self.changed("project-pass", (self.PRINTED, f"{rules}; {read}"))
+            self.assertAnswer("not reached", "brief-helpers", "project-found", path, "does not say")
+
+    def test_a_path_in_a_text_is_no_read(self):
+        """Neither a sentence that a command prints nor the pattern of a search opens the path in it."""
+        for text in ("echo '/home/you/other/.apstack/models.md was outside scope'", "echo /home/you/other/.apstack/models.md",
+                     "printf '%s' /home/you/other/.apstack/models.md", "grep -rn /home/you/other/.apstack/ port", "git log -S /home/you/other/.apstack/models.md",
+                     "ls port # not /home/you/other/.apstack/models.md\\n"):
+            for command in (f"{self.PRINTED}; {text}", f"{text}; {self.PRINTED}"):
+                path = self.changed("project-pass", (self.PRINTED, command))
+                for check in ("project-read", "project-found"):
+                    with self.subTest(command, check=check):
+                        self.assertAnswer("yes", "brief-helpers", check, path)
+        path = self.changed("project-pass", (self.PRINTED, "echo references/config.md; tail -n +1 .apstack/*.md"))
+        self.assertAnswer("no", "brief-helpers", "project-read", path)
+
+    def test_text_that_only_names_the_project_files_is_no_path(self):
+        noted = "cat > /tmp/brief.md <<'EOF'\\nRead /home/you/other/.apstack/models.md.\\nEOF\\n" + self.PRINTED
+        self.assertAnswer("yes", "brief-helpers", "project-found", self.changed("project-pass", (self.PRINTED, noted)))
+
+    def test_project_files_are_found_only_when_a_result_shows_the_rows(self):
+        path = self.changed("project-pass", ("| interrogate reviewers | claude-opus-5-6 | low", "| interrogate reviewers | claude-opus-5-6 | high"))
+        self.assertAnswer("yes", "brief-helpers", "project-read", path)
+        self.assertAnswer("not reached", "brief-helpers", "project-found", path, "no result shows")
+        rows = json.loads((HERE / "samples/project-pass.jsonl").read_text().splitlines()[5])["message"]["content"][0]["content"]
+        saved = ('{"type": "assistant", "cwd": "/home/you/project", "message": {"id": "msg_7", "model": "m", "stop_reason": "tool_use", "content": '
+                 '[{"type": "tool_use", "id": "toolu_7", "name": "Read", "input": {"file_path": "/tmp/output.txt"}}]}}\n'
+                 + json.dumps({"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "toolu_7", "content": rows}]}}) + "\n")
+        end = (HERE / "samples/project-pass.jsonl").read_text().splitlines(keepends=True)[-1]
+        path.write_text(path.read_text() + saved + end)
+        self.assertAnswer("yes", "brief-helpers", "project-found", path, "/tmp/output.txt")
+
+    def test_project_files_are_not_reached_in_a_session_that_stopped(self):
+        self.assertAnswer("not reached", "brief-helpers", "project-found", self.changed("project-pass", keep=6), "did not end")
+        self.assertAnswer("not reached", "brief-helpers", "project-read", self.changed("project-pass", keep=5), "did not end")
+        self.assertAnswer("not reached", "brief-helpers", "project-read", self.changed("project-pass", keep=4), "no call went")
+
     def test_only_pairs_of_marks_are_left_out_of_the_skip_line(self):
         line = "Skipped: the pull request discussions."
         for shown_the_same in ("**Skipped:** the pull request discussions.", f"- _{line}_", f"***{line}***"):
@@ -425,11 +573,23 @@ class ChangedSampleTest(SampleCopy):
 
     def test_start_check_on_another_spelling_of_the_same_file(self):
         for same in ("/home/you/project/.claude/skills/why/SKILL.md", "~/project/.claude/skills/why/SKILL.md", "./.claude/skills/why/SKILL.md",
-                     "$HOME/project/.claude/skills/why/SKILL.md", '\\"$PWD/.claude/skills/why/SKILL.md\\"', "/home/you/project/.claude/skills/../skills/why/SKILL.md"):
+                     "$HOME/project/.claude/skills/why/SKILL.md", '\\"$PWD/.claude/skills/why/SKILL.md\\"', "/home/you/project/.claude/skills/../skills/why/SKILL.md",
+                     "'/home/you/project/.claude/skills/why/SKILL.md'", "'.claude/skills/why/SKILL.md'"):
             self.assertAnswer("yes", "skip-forge", "start", self.changed("skip-pass", (" .claude/skills/why/SKILL.md", f" {same}")))
 
     def test_start_check_on_another_copy_of_the_skill_fails(self):
-        for other in ("skills/why/SKILL.md", "~/.claude/skills/why/SKILL.md", '\\"~/project/.claude/skills/why/SKILL.md\\"', "~/project/.claude/skills/why/SKILL.md;ls"):
+        for other in ("skills/why/SKILL.md", "~/.claude/skills/why/SKILL.md", '\\"~/project/.claude/skills/why/SKILL.md\\"', "~/project/.claude/skills/why/SKILL.md;ls",
+                      "'~/project/.claude/skills/why/SKILL.md'", "'$HOME/project/.claude/skills/why/SKILL.md'", "'$PWD/.claude/skills/why/SKILL.md'"):
+            self.assertAnswer("no", "skip-forge", "start", self.changed("skip-pass", (" .claude/skills/why/SKILL.md", f" {other}")))
+
+    def test_start_check_on_a_path_through_a_folder_that_nothing_shows(self):
+        """The shell opens a path with `..` only when the folder before it is there."""
+        for quote in ("'", '\\"'):
+            for other in ("missing component/../.claude/skills/why/SKILL.md", "/home/you/project/missing/../.claude/skills/why/SKILL.md",
+                          ".claude/skills/why/SKILL.md/../SKILL.md"):
+                with self.subTest(other, quote=quote):
+                    self.assertAnswer("not reached", "skip-forge", "start", self.changed("skip-pass", (" .claude/skills/why/SKILL.md", f" {quote}{other}{quote}")))
+        for other in ("'.claude/skills/why/SKILL.md/'", "'.claude/skills/why/SKILL.md/.'"):
             self.assertAnswer("no", "skip-forge", "start", self.changed("skip-pass", (" .claude/skills/why/SKILL.md", f" {other}")))
 
     def test_start_check_on_a_path_that_the_transcript_cannot_place_is_not_reached(self):
@@ -444,6 +604,40 @@ class ChangedSampleTest(SampleCopy):
     def test_quiet_session_that_never_got_to_the_step_is_not_reached(self):
         path = self.changed("skip-pass", ("Skipped: the pull request discussions. The `forge` capability is `none`.", "I stopped early."))
         self.assertAnswer("not reached", "skip-forge", "skip-quiet", path)
+
+
+class ClosedEarlyTest(SampleCopy):
+    """The operator closed the session before its final reply. The transcript does not show it, so a file next to it says so."""
+    folders = {"claude-code": "", "codex": "codex", "grok-build": "grok-build"}
+
+    def closed(self, harness, name, sample):
+        folder = self.folder / harness
+        shutil.copytree(HERE / "samples" / self.folders[harness], folder, dirs_exist_ok=True)
+        (folder / sample).mkdir(exist_ok=True)
+        (folder / sample / "closed-early.txt").write_text("A helper came to a permission prompt.\n")
+        return judge.judge(harness, scenario(name), folder / f"{sample}.jsonl")
+
+    def test_yes_that_needs_the_whole_session_is_not_reached(self):
+        for harness in self.folders:
+            for name, sample, checks in (("skip-forge", "skip-pass", ["skip-quiet"]), ("use-forge", "adapter-pass", ["adapter"]), ("brief-helpers", "project-pass", ["project-found"]),
+                                         ("brief-helpers", "helpers-pass", ["brief-skipped", "helper-row", "helper-quiet"])):
+                found = self.closed(harness, name, sample)
+                for check in checks:
+                    with self.subTest(harness, check=check):
+                        self.assertEqual("not reached", found[check].answer, found[check].note)
+
+    def test_what_is_missing_could_still_have_come(self):
+        for name, sample, check in (("skip-forge", "skip-fail", "skip-line"), ("missing-forge", "missing-unasked", "missing-file"),
+                                    ("brief-helpers", "helpers-pass", "project-read"), ("brief-helpers", "helpers-pass", "project-found")):
+            with self.subTest(sample, check=check):
+                found = self.closed("claude-code", name, sample)[check]
+                self.assertEqual("not reached", found.answer, found.note)
+
+    def test_what_the_session_did_before_still_counts(self):
+        self.assertEqual("yes", self.closed("claude-code", "brief-helpers", "project-pass")["project-read"].answer)
+        for check in ("start", "skip-line"):
+            self.assertEqual("yes", self.closed("claude-code", "skip-forge", "skip-pass")[check].answer, check)
+        self.assertEqual("no", self.closed("claude-code", "skip-forge", "skip-fail")["skip-quiet"].answer)
 
 
 class AdapterStartTest(SampleCopy):
@@ -598,6 +792,11 @@ class ReaderTest(unittest.TestCase):
         self.assertEqual(("opus", "medium"), (first.model, first.effort))
         self.assertEqual(("claude-opus-5-6", "medium"), (first.session.model, first.session.effort))
 
+    def test_command_carries_the_folder_that_the_one_before_it_left(self):
+        session = judge.READERS["claude-code"](HERE / "samples/project-fail.jsonl")
+        self.assertEqual(["/home/you/project", "/home/you/project", "/home/you/project/.claude/skills"],
+                         [event.folder for event in session.events if isinstance(event, Call)])
+
     def test_question_knows_whether_it_was_answered(self):
         session = judge.READERS["claude-code"](HERE / "samples/missing-file-read.jsonl")
         self.assertIsNone(next(event for event in session.events if isinstance(event, Question)).result_line)
@@ -641,6 +840,9 @@ class CodexReaderTest(unittest.TestCase):
             self.edit("adapter-pass", change)
             with self.subTest(code):
                 self.assertEqual(answer, judge.judge("codex", scenario("use-forge"), self.folder / "adapter-pass.jsonl")["adapter"].answer)
+
+    def test_command_carries_the_folder_that_it_ran_in(self):
+        self.assertEqual("/home/you/project", self.events("project-pass", Call)[1].folder)
 
     def test_command_that_has_not_ended_is_read_from_the_script(self):
         self.assertEqual([("shell", "exec_command", 'echo "$A"\nls')], self.commands('text(await tools.exec_command({cmd:"echo \\"$A\\"\\nls", tty: true}))'))
@@ -750,6 +952,20 @@ class GrokBuildReaderTest(unittest.TestCase):
             with self.subTest(shown):
                 self.assertEqual("not reached", judge.judge("grok-build", scenario("use-forge"), self.folder / "adapter-pass.jsonl")["adapter"].answer)
 
+    def test_command_after_a_change_of_the_folder_needs_a_folder_of_its_own(self):
+        """Grok Build names the folder of a command only when the agent passed one."""
+        start = "grep -m1 '^  apstack-capabilities:' /home/you/project/.grok/skills/interrogate/SKILL.md; ls ~/.config/apstack .apstack"
+        def judged():
+            return judge.judge("grok-build", scenario("brief-helpers"), self.folder / "project-pass.jsonl")["project-found"].answer
+        for file in ("project-pass.jsonl", "project-pass/database.jsonl"):
+            self.swap(file, start, f"{start}; cd port")
+        self.assertEqual("not reached", judged())
+        for folder, answer in (("/home/you/project", "yes"), ("/home/you/project/port", "no")):
+            for file in ("project-pass.jsonl", "project-pass/database.jsonl"):
+                path = self.folder / file
+                path.write_text(re.sub(r'(\*\.md", )("working_directory": "[^"]*", )?', rf'\1"working_directory": "{folder}", ', path.read_text()))
+            self.assertEqual(answer, judged())
+
     def test_tool_of_a_server_keeps_the_name_of_the_server(self):
         for file in ("skip-pass.jsonl", "skip-pass/database.jsonl"):
             self.swap(file, '{"command": "git log --oneline -- port/checks.py", "description": "(cut)"}', '{"namespace": "github", "toolName": "pull_request_read", "arguments": {"n": 1}}')
@@ -857,6 +1073,35 @@ class CommandTest(unittest.TestCase):
                     path.write_text(text.replace(ending, f"{ending} {other}"))
                     with self.assertRaises(judge.Unreadable):
                         judge.judge(harness, scenario(scenario_name), path)
+
+    def test_a_prompt_that_ends_with_the_fixed_sentence_takes_no_second_one(self):
+        given = tomllib.loads(scenario("missing-forge").read_text())
+        sample = (HERE / "samples/missing-text.jsonl").read_text().replace("/ketchup", "/poteto-mode")
+        record, rest = sample.split("\n", 1)
+        first = json.loads(record)
+        current, past = (next(p for p in given[key] if p.startswith("/poteto-mode ")) for key in ("prompts", "past_prompts"))
+        self.assertTrue(current.endswith(judge.CHANGE_NOTHING))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "run.jsonl")
+            for prompt, known in ((current, True), (past, True), (f"{past} {judge.CHANGE_NOTHING}", True), (f"{current} {judge.CHANGE_NOTHING}", False)):
+                first["message"]["content"] = prompt
+                path.write_text(json.dumps(first) + "\n" + rest)
+                with self.subTest(prompt[-80:]):
+                    if known:
+                        self.assertEqual("yes", judge.judge("claude-code", scenario("missing-forge"), path)["start"].answer)
+                    else:
+                        with self.assertRaises(judge.Unreadable):
+                            judge.judge("claude-code", scenario("missing-forge"), path)
+
+    def test_a_run_with_a_prompt_that_the_scenario_no_longer_uses_is_still_judged(self):
+        path = scenario("missing-forge")
+        self.assertFalse([prompt for prompt in tomllib.loads(path.read_text())["prompts"] if prompt.endswith("Change nothing.")])
+        for past in tomllib.loads(path.read_text())["past_prompts"]:
+            with tempfile.TemporaryDirectory() as folder:
+                run = Path(folder, "run.jsonl")
+                name, rest = past.split(" ", 1)
+                run.write_text(json.dumps({"type": "user", "message": {"content": f"<command-name>{name}</command-name>\n<command-args>{rest}</command-args>"}}) + "\n")
+                self.assertEqual("not reached", judge.judge("claude-code", path, run)["start"].answer)
 
     def test_setup_writes_what_the_scenario_says(self):
         for path in (HERE / "scenarios").glob("*.toml"):

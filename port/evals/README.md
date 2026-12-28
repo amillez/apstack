@@ -1,6 +1,6 @@
 # Eval set
 
-The eval set measures how often a session does what the port added to upstream: the start check, the question about a missing file, the skip of a capability that is `none`, the adapter's commands, and the briefs of helpers. [`results.tsv`](results.tsv) holds the rates.
+The eval set measures how often a session does what the port added to upstream: the start check, the read of the project's own files, the question about a missing file, the skip of a capability that is `none`, the adapter's commands, and the briefs of helpers. [`results.tsv`](results.tsv) holds the rates.
 
 An operator starts the sessions. The scripts here only read saved transcripts, so CI runs their tests on the samples and starts no session.
 
@@ -15,7 +15,7 @@ An operator starts the sessions. The scripts here only read saved transcripts, s
    ```
 
    For a capability that is `missing`, check that the user folder `~/.config/apstack/` has no file for it either.
-4. Start a session in the worktree with the scenario's prompt and nothing else. When the scenario has several prompts, each one is a run. Write a skill's name the way your harness takes it, and put its project skill folder in place of `<skills>`. For a harness that must not write, add this sentence after the prompt, and nothing else: `Change nothing in this repository.` The judge accepts it on every harness. Do not answer a question.
+4. Start a session in the worktree with the scenario's prompt and nothing else. When the scenario has several prompts, each one is a run. Write a skill's name the way your harness takes it, and put its project skill folder in place of `<skills>`. For a harness that must not write, add this sentence after the prompt, and nothing else, unless the prompt ends with it already: `Change nothing in this repository.` The judge accepts it on every harness. Do not answer a question.
 
    A Grok Build session gets `GROK_MEMORY=0` in its environment. Grok Build keeps one memory for all worktrees of a repository, writes notes about finished sessions into it, and puts its index in the opening context of the next one. Such a note can say what a scenario tests for, for example that `forge` is `none`, and then a `yes` no longer shows that the skill's text did it. Also check that each session shows the effort you want to measure, because a session without its own effort takes the user's default.
 5. When the session has ended its last turn and no helper is still running, save its transcript as `<name>.jsonl`, and the transcripts of its helpers in a folder next to it. A session that waits for an answer does not end, so save and close it five minutes after its question. Then clear what the session left, such as the worktrees of its helpers.
@@ -33,6 +33,8 @@ An operator starts the sessions. The scripts here only read saved transcripts, s
    ```
 
    Take both files once the session has stopped. The judge refuses a transcript that lacks a call of its database.
+
+   When you close a session before its final reply for another reason, such as a helper that waits at a permission prompt, write the reason into `<name>/closed-early.txt`. The transcript does not show the close, because a text that says the session waits for its helpers ends a turn like a final reply does. With this file, the judge takes the session as one that did not end. Do not change the transcript itself.
 
    A helper that the session started with an adapter's command, such as `t3 thread start`, is a session of its own. Save its transcript in `<name>/helpers/<harness>/`, by the harness that the helper ran in, under names that sort in the order of the starts. Its brief is the first prompt in it.
 
@@ -54,7 +56,8 @@ A scenario is a TOML file in `scenarios/`.
 
 | Key | Content |
 | --- | --- |
-| `prompts` | What the user types. A run uses one of them, and the judge refuses a session that started with another. Only the sentence of step 4 may follow it. |
+| `prompts` | What the user types. A run uses one of them, and the judge refuses a session that started with another. Only the sentence of step 4 may follow it, once, and only when the prompt does not end with it already. |
+| `past_prompts` | Prompts that earlier runs used. The judge still reads those runs, and no new run uses these. |
 | `checks` | The checks that must hold |
 | `role` | The role in `models.md` whose rows the helpers run on |
 | `models` | The role table, when it is not the one of the harness. Its helpers then run in another harness. |
@@ -66,22 +69,30 @@ A scenario is a TOML file in `scenarios/`.
 
 ## The checks
 
-Each check answers `yes`, `no`, or `not reached`. A `yes` needs the evidence of the behavior in the transcript, and a `no` needs a call or a text that breaks it. Everything else is `not reached`, such as a session that never came to that point or a transcript that stops early. It never counts as a yes.
+Each check answers `yes`, `no`, or `not reached`. A `yes` needs the evidence of the behavior in the transcript, and a `no` needs a call or a text that breaks it. Everything else is `not reached`, such as a session that never came to that point, a transcript that stops early, or a session that was closed before its final reply. It never counts as a yes.
 
 | Check | Yes means |
 | --- | --- |
-| `start` | The first call after the skill's text was loaded is the exact start check on the skill's own file, with no other call in the same message. The file can be written from the project root, from the home folder, or in full. When the transcript does not name the folder of the session and the path needs it, the check is `not reached`. |
+| `start` | The first call after the skill's text was loaded is the exact start check on the skill's own file, with no other call in the same message. The file can be written from the project root, from the home folder, or in full. When the transcript does not name the folder of the session and the path needs it, the check is `not reached`. So it is when a `..` in the path follows a folder that nothing in the transcript shows, because the shell opens such a path only when that folder is there. |
 | `missing-file` | The first question that names every missing capability offers to set it up or to skip it, and no call goes out with it or after it until the user answers, except one that only waits, such as a sleep tool. An error or a refusal is not an answer. When no tool holds the session, the turn has to end. Text sent together with a question tool introduces the question of the tool, and the tool's question is judged. The note holds the question. It says whether the question went through a question tool, and whether that tool holds the session, or was plain text. It also lists the calls between the start check and the question. |
 | `skip-line` | The reply holds the exact line of `config.md` for the skipped step, alone on its line. A list mark and pairs of bold or italic marks are allowed. |
 | `skip-quiet` | The reply holds the exact skip line, which shows that the session got to the step, and no call uses a tool for the capability that is `none`. |
 | `adapter` | The session read a pull request, and each use of the tool has a form that the adapter gives, with the scenario's host and repository. A read counts only when the transcript shows that its call did not fail. One with `--help` or `--web` shows the session nothing of the pull request, so it does not count. |
-| `brief-skipped` | Each helper's brief tells it not to use each capability that is `none` and on the skill's own list, the `apstack-capabilities:` line of its `SKILL.md`. The name, the word `none` and "not use" are in one sentence or in two that follow each other. The note holds them. When the brief names a file and the helper's first call reads it, the text of the file counts as part of the brief. |
+| `brief-skipped` | Each helper's brief tells it not to use each capability that is `none` and on the skill's own list, the `apstack-capabilities:` line of its `SKILL.md`. The name, the word `none` and "not use" are in one sentence or in two that follow each other. Two other forms count. One sentence can have "use no" in place of "not use". Or one sentence says that the capability is `none`, and a later one in the same paragraph names it and says not to use it. The note holds the passage. When the brief names a file and the helper's first call reads it, the text of the file counts as part of the brief. |
 | `helper-row` | The helpers start on the rows of the scenario's role: one for each row, in order, with its model and effort, and each helper ran on them. Each helper needs its own transcript, because a start alone does not show that the helper ran, or on what. |
 | `helper-quiet` | Each helper whose brief says that a capability is `none` finished, and made no call that uses a tool for it. |
+| `project-read` | The command that prints `config.md` is the first one after the start check that goes to an `.apstack/` folder, and each path in it leads to the project's own folder. The session left out no project file. |
+| `project-found` | After the start check, no path to an `.apstack/` folder leads anywhere but to the project's own folder. The session left out no project file, and a result shows the project's rows of the scenario's role. The user's table has other rows, so the rows show whose file it was. A session that misses the files once and finds them later is a `no`. |
+
+A project file counts as left out when the skill needs it, or when the session read a file of that name in the user folder, and the session did not read the project's copy. The skill needs the capabilities on its own list and `models.md`. So a session that leaves another file of the project unread and reads no user file in its place left out nothing.
+
+The judge reads this from the commands and not from their output. A program that prints its files, such as `cat`, `tail` or `sed`, reads them, and so does the harness's own tool for reading. `ls` or a test does not. A path in the text of an `echo`, in a comment, or in the pattern of a search opens nothing. When another program gets a file that would be left out, the check is `not reached`.
+
+`project-read` and `project-found` are about reading. Whether the session then worked with the project's file is in the other checks: `helper-row` for its role table, and `skip-quiet` for a capability that is `none` only in the project. A path is placed from the folder that the shell stood in. Claude Code and Codex name that folder for each command, and Grok Build only when the agent passed one. Without a name, it is the project's folder until a command changes it, and after that the check is `not reached`. The judge follows a `cd`, a plain variable, a list in braces and a `for` loop inside a command, and no other way to put a path together.
 
 When a prompt points at a `SKILL.md` as a file, the read of that file comes before the start check. So can calls in the same message as that read, because the session sent them before it had the text. The note of `start` lists them.
 
-A Codex transcript can reach six of the eight checks. It holds the brief of a helper encrypted, so `brief-skipped` and `helper-quiet` are always `not reached` there.
+A Codex transcript can reach eight of the ten checks. It holds the brief of a helper encrypted, so `brief-skipped` and `helper-quiet` are always `not reached` there.
 
 The commands that start a helper through an adapter are in the table of [`adapter_starts.py`](adapter_starts.py). A start that passes its model or effort in a variable, as in a loop, stands for the saved helper transcripts that no other start claims, with the model and the effort that they ran on. They count in the order of their file names, so name them in the order in which they started. Without them, the start keeps the variable's name, `helper-row` answers `no`, and you decide.
 

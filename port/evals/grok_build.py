@@ -101,7 +101,7 @@ def read_session(path, database, helpers):
                 events.append(Helper(number, str(number), given["prompt"], *split_model(given.get("model")), read_helper(helpers, result)))
             elif tool == "Shell":
                 code = EXIT_CODE.match(result)
-                events.append(Call(number, str(number), "shell", tool, given["command"], result_line, result, error or (code and code[1] != "0")))
+                events.append(Call(number, str(number), "shell", tool, given["command"], result_line, result, error or (code and code[1] != "0"), given.get("working_directory")))
             else:
                 kind = "wait" if tool in WAITS else "web" if tool in WEB_TOOLS else "other"
                 events.append(Call(number, str(number), kind, tool, text, result_line, result, None if result_line is None else error))

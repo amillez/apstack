@@ -50,7 +50,7 @@ def finished(output):
 
 
 def shell_commands(records):
-    """[command, line of its end, output, whether it failed] for each command, by the line of the `exec` call that ran it.
+    """[command, line of its end, output, whether it failed, its folder] for each command, by the line of the `exec` call that ran it.
 
     Codex logs a command when it ends, with no id of the call. So a command belongs to the oldest call that names it
     and still waits for it, or else to the last call before it. A finished script waits for none. What it names and
@@ -60,7 +60,7 @@ def shell_commands(records):
     for number, record in records:
         payload = record["payload"]
         if payload.get("type") == "custom_tool_call" and payload["name"] == "exec":
-            calls[number] = [[command, None, "", None] for command in literal_commands(payload["input"])]
+            calls[number] = [[command, None, "", None, None] for command in literal_commands(payload["input"])]
             numbers[payload["call_id"]] = number
         elif payload.get("type") == "custom_tool_call_output" and payload["call_id"] in numbers:
             if finished(plain(payload["output"])):
@@ -70,10 +70,10 @@ def shell_commands(records):
             text = payload["item"]["command"][-1]
             ran = next((command for call in calls.values() for command in call if command[0] == text and command[1] is None), None)
             if ran is None:
-                ran = [text, None, "", None]
+                ran = [text, None, "", None, None]
                 calls[max(calls)].append(ran)
             code = payload["item"].get("exit_code")
-            ran[1:] = number, payload["item"]["aggregated_output"], None if code is None else code != 0
+            ran[1:] = number, payload["item"]["aggregated_output"], None if code is None else code != 0, payload["item"].get("cwd", "").removeprefix("file://") or None
     return calls
 
 
