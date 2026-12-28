@@ -19,7 +19,7 @@ WAITS = {"sleep", "wait", "wait_agent"}
 # An `exec` call holds JavaScript, which calls the other tools. A command that the script puts together is not a literal.
 NESTED_TOOL = re.compile(r"\btools\.(\w+)\s*\(")
 LITERAL_COMMAND = re.compile(r"""\bcmd["']?\s*:\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\$]|\\.|\$(?!\{))*`)\s*[,}]""", re.S)
-STILL_RUNS = re.compile(r"\bsession_id\W+(\d+)")
+STILL_RUNS = re.compile(r"\bsession_id\W+\d")
 ESCAPE = re.compile(r"\\(?:u\{([0-9a-fA-F]+)\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|(.))", re.S)
 ESCAPED = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "v": "\v", "0": "\0", "\n": ""}
 
@@ -49,6 +49,25 @@ def finished(output):
     return output.startswith("Script completed") and not STILL_RUNS.search(output)
 
 
+def running(output):
+    """The session ids of the commands that still run, from the results that Codex gave the script.
+
+    What a command printed is one string in its result, so an id in it does not count.
+    """
+    found, values = [], []
+    for block in output if isinstance(output, list) else []:
+        try:
+            values.append(json.loads(block.get("text", "")))
+        except ValueError:
+            pass  # not a result
+    while values:
+        value = values.pop()
+        if isinstance(value, dict) and {"chunk_id", "session_id"} <= value.keys():
+            found.append(str(value["session_id"]))
+        values += value.values() if isinstance(value, dict) else value if isinstance(value, list) else []
+    return found
+
+
 def shell_commands(records):
     """[command, line of its end, output, whether it failed, its folder] for each command, by the line of the `exec` call that ran it.
 
@@ -64,10 +83,10 @@ def shell_commands(records):
             calls[number] = [[command, None, "", None, None] for command in literal_commands(payload["input"])]
             numbers[payload["call_id"]] = number
         elif payload.get("type") == "custom_tool_call_output" and payload["call_id"] in numbers:
-            call, output = numbers[payload["call_id"]], plain(payload["output"])
-            for session in STILL_RUNS.findall(output):
+            call = numbers[payload["call_id"]]
+            for session in running(payload["output"]):
                 sessions.setdefault(session, call)
-            if finished(output):
+            if finished(plain(payload["output"])):
                 calls[call] = [command for command in calls[call] if command[1]]
         elif payload.get("type") == "item_completed" and payload["item"]["type"] == "CommandExecution":
             text = payload["item"]["command"][-1]
