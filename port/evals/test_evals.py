@@ -944,6 +944,17 @@ class CodexReaderTest(unittest.TestCase):
             self.assertEqual([(8, 10), (12, 13), (17, 20)], self.shells(
                 self.script("a", self.IN_A_VARIABLE), self.end(4711, "make docs"), self.result("a", session_id=4711), self.script("b", self.POLL), self.result("b", exit_code=0), *again))
 
+    def test_call_that_only_looks_at_a_running_command_did_not_start_it(self):
+        """The result of the start came through another tool, because the script was still running at the end of its own call."""
+        for look in (self.POLL, "text(await tools.write_stdin({session_id: load('id'), chars: ''}))", self.POLL + "; text(await tools.exec_command({cmd: 'date'}))"):
+            shutil.copy(HERE / "samples/codex/skip-pass.jsonl", self.folder)
+            start = self.result("a")
+            start["payload"]["output"] = "Script running with cell ID 3"
+            with self.subTest(look):
+                self.assertIn((12, 16), self.shells(
+                    self.script("a", 'text(await tools.exec_command({cmd: "make docs"}))'), start,
+                    self.script("b", look), self.result("b", session_id=4711), self.end(4711, "make docs")))
+
     def test_two_running_commands_with_the_same_text_end_in_their_own_calls(self):
         self.assertEqual([(8, 10), (12, 16), (14, 17)], self.shells(
             self.script("a", self.IN_A_VARIABLE), self.result("a", session_id=4711),
