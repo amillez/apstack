@@ -391,8 +391,19 @@ class ChangedSampleTest(SampleCopy):
         self.assertEachCommand("no", "(cd /tmp; <gh>) | nl", "{ date; <gh>; } | nl", "if true; then <gh>; fi | nl", "for n in 1 2; do <gh>; done | nl",
                                "while read -r n; do if true; then date; fi; <gh>; done<numbers.txt | nl")
 
+    def test_select_loop_that_writes_into_a_pipe_fails(self):
+        self.assertEachCommand("no", "select n in 7 8; do date; <gh>; break; done | nl")
+
+    def test_pipe_after_an_escaped_redirect_mark_fails(self):
+        self.assertEachCommand("no", "<gh> note\\>| wc -l")
+
+    def test_note_counts_only_the_piped_one_of_two_equal_commands(self):
+        read = "gh pr view 10 --repo github.com/amillez/apstack --json comments,reviews"
+        for script in (f"{read} | nl; {read}", f"said=$({read}); {read} | nl"):
+            self.assertAnswer("no", "use-forge", "adapter", self.changed("adapter-pass", (read, script)), "1 of 4 uses have another form", "into a pipe")
+
     def test_command_next_to_a_pipe_that_it_does_not_write_into_passes(self):
-        self.assertEachCommand("yes", "date | <gh>", "date | while read -r n; do <gh>; done", "<gh> || echo failed", "<gh> >| /tmp/out.json", "<gh>; date | nl", "date | nl; <gh>",
+        self.assertEachCommand("yes", "date | <gh>", "date | while read -r n; do <gh>; done", "<gh> || echo failed", "<gh> >| /tmp/out.json", "<gh> \\> >| /tmp/out.json", "<gh>; date | nl", "date | nl; <gh>",
                                "(<gh>); date | nl", "for n in 1 2; do <gh>; done; date | nl", "<gh> --jq '.a | .b'", '<gh> --jq ".a | .b"', "<gh> # | nl",
                                "said=$(<gh>); echo \"$said\" | nl", 'echo "$(<gh>)" | nl', '{ echo "$(<gh>)"; } | nl', "nl <(<gh>) | tail -n 3")
 
