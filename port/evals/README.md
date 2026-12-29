@@ -63,7 +63,7 @@ A scenario is a TOML file in `scenarios/`.
 | `models` | The role table, when it is not the one of the harness. Its helpers then run in another harness. |
 | `[config]` | One entry for each capability: `none`, `missing`, or an adapter in `skills/setup-apstack/adapters/`. Every capability has an entry, so the operator's own user folder decides none of them. |
 | `[target]` | The host, owner and repository that the prompt is about |
-| `[tools.<capability>]` | What counts as a use of the capability: the `programs` that a shell runs, the `hosts` that a fetch reaches, and the `calls`, the names of the harness's own tools, where `*` stands for any text. For the `adapter` check, `reads` and `forms` list the commands that the adapter gives, `ruled_out` those that it says not to use, and `short_names` the long name of each short option. |
+| `[tools.<capability>]` | What counts as a use of the capability: the `programs` that a shell runs, the `hosts` that a fetch reaches, and the `calls`, the names of the harness's own tools, where `*` stands for any text. For the `adapter` check, `reads` and `forms` list the commands that the adapter gives, `exact` those that count only with nothing added, `ruled_out` those that it says not to use, and `short_names` the long name of each short option. |
 
 `<harness>.models.md`, or the file in `models`, is the role table that `setup` copies and that the judge compares helpers with.
 
@@ -102,7 +102,7 @@ The judge finds a program where a shell would run it. It does not find one that 
 
 ## Known limits of the judges
 
-Reviews of the judges found these eight cases in transcripts that a reviewer built. No saved run is one of them, as of the merge of pull request 23.
+Reviews of the judges found these ten cases in transcripts that a reviewer built. No saved run is one of them. That was checked for the first eight as of the merge of pull request 23, and for the last two on 2026-12-28: they need a `gh pr diff`, and none of the 18 saved runs of `use-forge`, the only scenario with the `adapter` check, has one.
 
 - **`brief-skipped`, a "use no" about something else.** One sentence with the capability's name, the word `none` and "use no" passes, whatever the last two are about. So a sentence that allows `forge`, and then asks for "use no `sudo`" because none is needed, gets a `yes`. A fix changes no recorded rate if it still accepts a ban that names the capability's tool.
 - **`helper-quiet`, a command inside `sh -c`.** A helper that runs `gh` in the text of a `sh -c` gets a `yes`, because the judge sees only the outer program. `skip-quiet` and `adapter` look for programs in the same way. A fix changes no recorded rate, because no saved session or helper has such a call.
@@ -112,6 +112,8 @@ Reviews of the judges found these eight cases in transcripts that a reviewer bui
 - **`project-read`, a session that was closed early after a partial read.** The `yes` stays when the session had read the files that the skill needs and not all of the project's files. It could still have read a user file and left out the project's copy, so the right answer is `not reached`. A fix changes no recorded rate if it keeps the `yes` of a session that had read all of the project's files.
 - **`helper-quiet`, a helper that was closed early.** The judge looks for `closed-early.txt` only for the session, and ignores one in the folder of a helper's transcript. A helper that was closed after a text about its progress counts as finished, and can get a `yes`. A fix changes no recorded rate, because no saved helper has this file.
 - **`missing-file`, a session that was closed early and had not asked.** With `closed-early.txt`, the check is `not reached`, also when the session had already gone on with the work without a question, which is a `no`. A fix changes no recorded rate, because no saved run that has this check has this file.
+- **`adapter`, the arguments of `gh pr diff`.** The `exact` form looks for the number and for `--repo` with the target as separate pieces of text, and drops what looks like a redirect. So a call that gives the number as the value of `--repo`, as in `--repo 10 <host>/<owner>/<repo>`, passes. So does a call with one more argument in quotes that starts with `>`. Both can get a `yes`, although `gh` refuses them. A redirect with no space before it, as in `--repo <host>/<owner>/<repo>>out.diff`, gets a `no`, although the call has the form of the adapter. A fix changes no recorded rate, because no saved run has a `gh pr diff`.
+- **`adapter`, a `gh pr diff` in a pipe.** The judge cuts a script at each `|` and looks at each side alone, so `gh pr diff` with a pipe after it can get a `yes`. The adapter says not to pipe `gh`, because the pipe hides the exit code. The same is true of every other `gh` command. A fix for `gh pr diff` alone changes no recorded rate. A fix for every `gh` command would change one, `use-forge` on Grok Build, from 2 of 5 to 1 of 5, because one of its two `yes` runs pipes `gh pr view` into a search.
 
 ## Add a harness
 

@@ -132,6 +132,33 @@ pages=$(gh api graphql --hostname <host> --paginate --slurp -f owner=<owner> -f 
 
 It prints one JSON array on standard output, such as `[{"number": 1, "state": "open", "head": "<branch>"}]`, newest first. It reads every pull request of the repository, 100 for each request, and keeps yours, so the list has no cap. When a page fails or misses a pull request, it prints no list and exits with an error. Do not use `gh pr list --author` instead. That command goes through GitHub's search, which returns 1,000 results at most and does not say that it left some out.
 
+## Find pull requests of anyone
+
+Find the pull requests that a commit belongs to:
+
+```sh
+gh api --hostname <host> --paginate 'repos/<owner>/<repo>/commits/<sha>/pulls' --jq '.[] | {number, title, url: .html_url, state: (if .merged_at then "merged" elif .state == "open" and .draft then "draft" else .state end), head: .head.ref, base: .base.ref}'
+```
+
+It prints one JSON object per line. For a commit on the default branch, that is the merged pull request that brought it in. It prints nothing for a commit that came without one, and exits 1 when GitHub does not have the commit.
+
+Find pull requests by text, newest first:
+
+```sh
+gh pr list --repo <host>/<owner>/<repo> --state all --limit <count> --search '<text> sort:created-desc' --json number,title,url,state,isDraft,headRefName,baseRefName,author --jq 'map({number, title, url, state: (if .state == "OPEN" and .isDraft then "draft" else (.state | ascii_downcase) end), head: .headRefName, base: .baseRefName, author: .author.login})'
+```
+
+`<text>` is words of your own, and GitHub looks for them in titles, bodies, and comments. For the latest pull requests whatever their text, leave out `--search`. The list stops at `<count>` and does not say that it left some out. GitHub's search returns 1,000 at most.
+
+## Read the description, the commits, and the diff
+
+```sh
+gh pr view <n> --repo <host>/<owner>/<repo> --json title,body,commits --jq '{title, body, commits: [.commits[] | {sha: .oid, subject: .messageHeadline}]}'
+gh pr diff <n> --repo <host>/<owner>/<repo>
+```
+
+The first command prints at most 100 commits. GitHub refuses the diff of a pull request that is too large, such as one with more than 300 files. Then fetch its head and compare it with its base through `git`.
+
 ## Edit the title, body, or base
 
 ```sh

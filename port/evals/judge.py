@@ -195,13 +195,22 @@ def is_own_file(run, word):
     return None if f"/{own}".endswith(f"/{other}") or f"/{other}".endswith(f"/{own}") else False
 
 
-def fits(form, command, target, short_names):
+def fits(form, command, target, short_names, exact=False):
     """The command starts with the first part of the form and holds each other part, on this target. `short_names` has
-    the long name of each short option."""
+    the long name of each short option. With `exact`, it holds nothing else but a redirect, and `<n>` stands for a number."""
     for name, value in target.items():
         form = [part.replace(f"<{name}>", value) for part in form]
     text = f" {' '.join(short_names.get(word, word) for word in words(command).split(' '))} "
-    return text.startswith(f" {form[0]} ") and all(re.search(rf" /?{re.escape(part)}[ /=]", text) for part in form[1:])
+    if not text.startswith(f" {form[0]} "):
+        return False
+    if not exact:
+        return all(re.search(rf" /?{re.escape(part)}[ /=]", text) for part in form[1:])
+    text = re.sub(r" [\d&]?>>?&? ?\S+", "", text)
+    for part in form:
+        text, count = re.subn(rf" {re.escape(part)}(?= )".replace("<n>", r"(?:\d+|<n>)"), "", text, count=1)
+        if not count:
+            return False
+    return not text.strip()
 
 
 def uses(events, tool):
@@ -334,9 +343,9 @@ def adapter(run):
     found = [(event, command, tool) for tool in run.scenario["tools"].values() for event, command in uses(run.after_load(Call), tool)]
 
     def has_form(command, tool, *kinds):
-        return any(fits(form, command, run.scenario["target"], tool["short_names"]) for kind in kinds for form in tool[kind])
+        return any(fits(form, command, run.scenario["target"], tool["short_names"], exact=kind == "exact") for kind in kinds for form in tool.get(kind, ()))
 
-    other = [(event, command) for event, command, tool in found if has_form(command, tool, "ruled_out") or not has_form(command, tool, "reads", "forms")]
+    other = [(event, command) for event, command, tool in found if has_form(command, tool, "ruled_out") or not has_form(command, tool, "reads", "forms", "exact")]
     if other:
         return Verdict(NO, other[0][0].line, f"{len(other)} of {len(found)} uses have another form, first {short(other[0][1])}")
     reads = [event for event, command, tool in found if event.failed is False and has_form(command, tool, "reads")

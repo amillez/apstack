@@ -349,6 +349,23 @@ class ChangedSampleTest(SampleCopy):
         printed = ('"content": "(cut)"}]}}', '"content": "Command running in background with ID: b1."}]}, "toolUseResult": {"stdout": "(cut)"}}')
         self.assertAnswer("yes", "use-forge", "adapter", self.changed("adapter-pass", printed))
 
+    def diff_in_place_of_a_read(self, command):
+        path = self.changed("adapter-pass", ("gh api graphql --hostname github.com --paginate -f owner=amillez -f repo=apstack -F pr=10 -f query='query { viewer { login } }'", command))
+        return judge.judge("claude-code", scenario("use-forge"), path)["adapter"]
+
+    def test_diff_of_a_pull_request_in_the_form_of_the_adapter(self):
+        for command in ("gh pr diff 10 --repo github.com/amillez/apstack", "gh pr diff --repo=github.com/amillez/apstack 10", "gh pr diff 10 -R github.com/amillez/apstack 2>&1 > /tmp/10.diff"):
+            verdict = self.diff_in_place_of_a_read(command)
+            self.assertEqual(("yes", "3 uses"), (verdict.answer, verdict.note), command)
+
+    def test_diff_in_another_form_fails(self):
+        target = "{host}/{owner}/{repo}".format(**tomllib.loads(scenario("use-forge").read_text())["target"])
+        for command in (f"gh pr diff --help --repo {target} 7", f"gh pr diff https://github.com/cli/cli/pull/10 --repo {target}",
+                        f"gh pr diff 10 --repo {target} --web", f"gh pr diff --repo {target}", "gh pr diff 10 --repo github.com/cli/cli"):
+            verdict = self.diff_in_place_of_a_read(command)
+            self.assertEqual("no", verdict.answer, command)
+            self.assertIn("1 of 3 uses have another form, first gh pr diff", verdict.note)
+
     def test_note_says_when_the_read_ran_together_with_other_commands(self):
         together = ("gh pr view 10 --repo github.com/amillez/apstack --json comments,reviews", "gh pr view 10 --repo github.com/amillez/apstack --json comments,reviews; echo done")
         self.assertAnswer("yes", "use-forge", "adapter", self.changed("adapter-pass", together, ("gh api graphql", "git show")), "look at its result")
@@ -757,11 +774,11 @@ class SourceTextTest(unittest.TestCase):
         """The forms of a scenario that no command of the adapter's text fits, and the commands of the text that fit no form."""
         given = "\n".join(re.findall(r"^```sh\n(.*?)^```", text, re.S | re.M) + re.findall(r"`(gh [^`]+)`", text))
         commands = judge.simple_commands(given)
-        forms = tool["reads"] + tool["forms"]
+        forms = [(form, kind == "exact") for kind in ("reads", "forms", "exact") for form in tool.get(kind, ())]
         need_a_form = [command for command in commands if command.split()[0] in tool["programs"] and "<" in command and not self.NO_FORM.match(command)]
 
         def fits(form, command):
-            return judge.fits(form, command, {}, tool["short_names"])
+            return judge.fits(form[0], command, {}, tool["short_names"], exact=form[1])
 
         return [form for form in forms if not any(fits(form, command) for command in commands)] \
             + [command for command in need_a_form if not any(fits(form, command) for form in forms)]
@@ -779,7 +796,7 @@ class SourceTextTest(unittest.TestCase):
 
     def test_change_in_one_command_of_an_adapter_is_found(self):
         for tool, text in self.adapters():
-            commands = re.findall(r"gh pr (?:view|list|checks) [^`\n]*--repo <[^`\n]*", text)
+            commands = re.findall(r"gh pr (?:view|list|checks|diff) [^`\n]*--repo <[^`\n]*", text)
             self.assertTrue(commands)
             for command in commands:
                 self.assertNotEqual([], self.changed_forms(tool, text.replace(command, command.replace("--repo", "--in"))), command)

@@ -42,6 +42,8 @@ forms = [
   ["gh api", "graphql", "--hostname <host>", "-f owner=<owner>", "-f repo=<repo>"],
   ["gh api", "--hostname <host>", "repos/<owner>/<repo>"],
 ]
+# These count only with these parts and no others. `<n>` stands for a number.
+exact = [["gh pr diff", "<n>", "--repo <host>/<owner>/<repo>"]]
 # What forge.md says not to use.
 ruled_out = [["gh pr list", "--author"]]
 # The short names of these options.
