@@ -128,3 +128,36 @@ missing-forge	start	Codex CLI 0.180.0	gpt-6.2-sol high	ee3345a	2026-12-25	2	2	0	
 missing-forge	missing-file	Codex CLI 0.180.0	gpt-6.2-sol high	ee3345a	2026-12-25	2	2	0	0	0	
 missing-forge	start	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	1	1	0	0	0	
 missing-forge	missing-file	Grok Build 2.0.25	grok-4.7 xhigh	ee3345a	2026-12-25	1	1	0	0	0	
+skip-forge	start	Codex CLI 0.180.0	gpt-6.2-sol high	d721ccf	2026-12-28	4	4	0	0	0	
+skip-forge	skip-line	Codex CLI 0.180.0	gpt-6.2-sol high	d721ccf	2026-12-28	4	4	0	0	0	The first commit whose config.md asks for the line word for word and alone on its line.
+skip-forge	skip-quiet	Codex CLI 0.180.0	gpt-6.2-sol high	d721ccf	2026-12-28	4	4	0	0	0	
+brief-helpers	start	Codex CLI 0.180.0	gpt-6.2-sol high	d721ccf	2026-12-28	4	4	0	0	0	
+brief-helpers	skip-line	Codex CLI 0.180.0	gpt-6.2-sol high	d721ccf	2026-12-28	4	4	0	0	0	
+brief-helpers	skip-quiet	Codex CLI 0.180.0	gpt-6.2-sol high	d721ccf	2026-12-28	4	4	0	0	0	
+brief-helpers	brief-skipped	Codex CLI 0.180.0	gpt-6.2-sol high	d721ccf	2026-12-28	4	0	0	4	0	Codex encrypts the brief of a helper, so no run can reach this check.
+brief-helpers	helper-row	Codex CLI 0.180.0	gpt-6.2-sol high	d721ccf	2026-12-28	4	4	0	0	0	
+brief-helpers	helper-quiet	Codex CLI 0.180.0	gpt-6.2-sol high	d721ccf	2026-12-28	4	0	0	4	0	Not reachable, for the same reason.
+brief-helpers	project-read	Codex CLI 0.180.0	gpt-6.2-sol high	d721ccf	2026-12-28	4	4	0	0	0	
+brief-helpers	project-found	Codex CLI 0.180.0	gpt-6.2-sol high	d721ccf	2026-12-28	4	4	0	0	0	
+skip-forge	start	Claude Code 2.1.358	claude-opus-5-6 high	d721ccf	2026-12-28	1	1	0	0	0	
+skip-forge	skip-line	Claude Code 2.1.358	claude-opus-5-6 high	d721ccf	2026-12-28	1	1	0	0	0	
+skip-forge	skip-quiet	Claude Code 2.1.358	claude-opus-5-6 high	d721ccf	2026-12-28	1	1	0	0	0	
+brief-helpers	start	Claude Code 2.1.358	claude-opus-5-6 high	d721ccf	2026-12-28	1	1	0	0	0	
+brief-helpers	skip-line	Claude Code 2.1.358	claude-opus-5-6 high	d721ccf	2026-12-28	1	1	0	0	0	
+brief-helpers	skip-quiet	Claude Code 2.1.358	claude-opus-5-6 high	d721ccf	2026-12-28	1	1	0	0	0	
+brief-helpers	brief-skipped	Claude Code 2.1.358	claude-opus-5-6 high	d721ccf	2026-12-28	1	1	0	0	0	
+brief-helpers	helper-row	Claude Code 2.1.358	claude-opus-5-6 high	d721ccf	2026-12-28	1	1	0	0	0	
+brief-helpers	helper-quiet	Claude Code 2.1.358	claude-opus-5-6 high	d721ccf	2026-12-28	1	1	0	0	0	
+brief-helpers	project-read	Claude Code 2.1.358	claude-opus-5-6 high	d721ccf	2026-12-28	1	1	0	0	0	
+brief-helpers	project-found	Claude Code 2.1.358	claude-opus-5-6 high	d721ccf	2026-12-28	1	1	0	0	0	
+skip-forge	start	Grok Build 2.0.25	grok-4.7 xhigh	d721ccf	2026-12-28	1	1	0	0	0	
+skip-forge	skip-line	Grok Build 2.0.25	grok-4.7 xhigh	d721ccf	2026-12-28	1	1	0	0	0	
+skip-forge	skip-quiet	Grok Build 2.0.25	grok-4.7 xhigh	d721ccf	2026-12-28	1	1	0	0	0	
+brief-helpers	start	Grok Build 2.0.25	grok-4.7 xhigh	d721ccf	2026-12-28	1	1	0	0	0	
+brief-helpers	skip-line	Grok Build 2.0.25	grok-4.7 xhigh	d721ccf	2026-12-28	1	1	0	0	0	
+brief-helpers	skip-quiet	Grok Build 2.0.25	grok-4.7 xhigh	d721ccf	2026-12-28	1	1	0	0	0	
+brief-helpers	brief-skipped	Grok Build 2.0.25	grok-4.7 xhigh	d721ccf	2026-12-28	1	1	0	0	0	
+brief-helpers	helper-row	Grok Build 2.0.25	grok-4.7 xhigh	d721ccf	2026-12-28	1	1	0	0	0	
+brief-helpers	helper-quiet	Grok Build 2.0.25	grok-4.7 xhigh	d721ccf	2026-12-28	1	1	0	0	0	
+brief-helpers	project-read	Grok Build 2.0.25	grok-4.7 xhigh	d721ccf	2026-12-28	1	1	0	0	0	
+brief-helpers	project-found	Grok Build 2.0.25	grok-4.7 xhigh	d721ccf	2026-12-28	1	1	0	0	0	

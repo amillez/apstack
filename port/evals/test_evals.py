@@ -763,7 +763,7 @@ class SourceTextTest(unittest.TestCase):
 
     def test_words_of_config(self):
         config = (HERE.parent.parent / "skills/setup-apstack/references/config.md").read_text()
-        self.assertIn(f"put this line in your reply: ``{judge.SKIP_LINE}``", config)
+        self.assertIn(f"put this line in your reply, word for word and alone on its line: ``{judge.SKIP_LINE}``", config)
         self.assertRegex(config, r"(?m)^- Set it up now\.")
         self.assertRegex(config, r"(?m)^- Skip it from now on\.")
 
@@ -907,6 +907,76 @@ class CodexReaderTest(unittest.TestCase):
         first = self.events("skip-pass", Call)[0]
         self.assertEqual((8, 15), (first.line, first.result_line))
         self.assertIn("forge.md", first.result)
+
+    def test_command_in_a_variable_that_ends_after_later_calls_belongs_to_the_call_that_names_its_session(self):
+        def change(records):
+            command = records[9]["payload"]["item"]
+            command["process_id"] = "18980"
+            records[7]["payload"]["input"] = f"const cmd = String.raw`{command['command'][-1]}`; text(await tools.exec_command({{cmd}}))"
+            records[10] = self.result("call_1", session_id=18980)
+            records.insert(14, records.pop(9))
+        self.edit("skip-pass", change)
+        self.assertEqual([(8, 15, "grep"), (11, 13, "git ")], [(call.line, call.result_line, call.text[:4]) for call in self.events("skip-pass", Call)])
+
+    @staticmethod
+    def script(call, text):
+        return {"type": "response_item", "payload": {"type": "custom_tool_call", "name": "exec", "call_id": call, "input": text}}
+
+    @staticmethod
+    def result(call, **fields):
+        """What the script got back from one command. `session_id` is there while the command runs, and `exit_code` once it has ended."""
+        blocks = ["Script completed\nWall time 1.0 seconds\nOutput:\n", json.dumps({"chunk_id": "c0ffee", "output": "", **fields})]
+        return {"type": "response_item", "payload": {"type": "custom_tool_call_output", "call_id": call, "output": [{"type": "input_text", "text": block} for block in blocks]}}
+
+    @staticmethod
+    def end(process, command, folder="/home/you/project"):
+        item = {"type": "CommandExecution", "process_id": str(process), "command": ["/bin/zsh", "-lc", command], "exit_code": 0, "aggregated_output": "", "cwd": f"file://{folder}"}
+        return {"type": "event_msg", "payload": {"type": "item_completed", "item": item}}
+
+    def shells(self, *records):
+        """(line of its call, line of its end) for each command, with these records in place of the sample's second call. The first of them is line 12."""
+        self.edit("skip-pass", lambda saved: saved.__setitem__(slice(11, 15), records))
+        return [(call.line, call.result_line) for call in self.events("skip-pass", Call) if call.kind == "shell"]
+
+    IN_A_VARIABLE = "const cmd = ['make', 'docs'].join(' '); text(await tools.exec_command({cmd}))"
+    POLL = "text(await tools.write_stdin({session_id: 4711, chars: ''}))"
+
+    def test_session_id_that_a_command_printed_starts_nothing(self):
+        for printed in ("notes.txt: session_id 4711", '{"chunk_id": "beef00", "session_id": 4711}'):
+            shutil.copy(HERE / "samples/codex/skip-pass.jsonl", self.folder)
+            self.edit("skip-pass", lambda records: records.__setitem__(10, self.result("call_1", exit_code=0, output=printed)))
+            with self.subTest(printed):
+                self.assertEqual([(8, 10), (12, 15)], self.shells(
+                    self.script("a", self.IN_A_VARIABLE), self.result("a", session_id=4711),
+                    self.script("b", self.POLL), self.end(4711, "make docs"), self.result("b", exit_code=0)))
+
+    def test_session_id_that_codex_gives_out_again_belongs_to_the_new_command(self):
+        again = self.script("c", self.IN_A_VARIABLE), self.result("c", session_id=4711), self.script("d", self.POLL), self.end(4711, "make docs"), self.result("d", exit_code=0)
+        with self.subTest("the first command still ran when the session looked at it"):
+            self.assertEqual([(8, 10), (12, 17), (19, 22)], self.shells(
+                self.script("a", self.IN_A_VARIABLE), self.result("a", session_id=4711), self.script("b", self.POLL), self.result("b", session_id=4711),
+                self.script("e", self.POLL), self.end(4711, "make docs"), self.result("e", exit_code=0), *again))
+        shutil.copy(HERE / "samples/codex/skip-pass.jsonl", self.folder)
+        with self.subTest("the first command ended before the output of its own call"):
+            self.assertEqual([(8, 10), (12, 13), (17, 20)], self.shells(
+                self.script("a", self.IN_A_VARIABLE), self.end(4711, "make docs"), self.result("a", session_id=4711), self.script("b", self.POLL), self.result("b", exit_code=0), *again))
+
+    def test_call_that_only_looks_at_a_running_command_did_not_start_it(self):
+        """The result of the start came through another tool, because the script was still running at the end of its own call."""
+        for look in (self.POLL, "text(await tools.write_stdin({session_id: load('id'), chars: ''}))", self.POLL + "; text(await tools.exec_command({cmd: 'date'}))"):
+            shutil.copy(HERE / "samples/codex/skip-pass.jsonl", self.folder)
+            start = self.result("a")
+            start["payload"]["output"] = "Script running with cell ID 3"
+            with self.subTest(look):
+                self.assertIn((12, 16), self.shells(
+                    self.script("a", 'text(await tools.exec_command({cmd: "make docs"}))'), start,
+                    self.script("b", look), self.result("b", session_id=4711), self.end(4711, "make docs")))
+
+    def test_two_running_commands_with_the_same_text_end_in_their_own_calls(self):
+        self.assertEqual([(8, 10), (12, 16), (14, 17)], self.shells(
+            self.script("a", self.IN_A_VARIABLE), self.result("a", session_id=4711),
+            self.script("b", 'text(await tools.exec_command({cmd: "make docs"}))'), self.result("b", session_id=4712),
+            self.end(4711, "make docs"), self.end(4712, "make docs")))
 
     def test_refused_start_is_not_a_helper(self):
         def change(records):

@@ -41,7 +41,7 @@ If you have nobody to ask, as in a subagent or an isolated worker, treat the fil
 
 A file says `none` when `none` is its first nonblank line. Decide whether the user's goal still holds without the step that needs the file:
 
-- It holds. Skip the step and put this line in your reply: ``Skipped: <step>. The `<name>` capability is `none`.``
+- It holds. Skip the step and put this line in your reply, word for word and alone on its line: ``Skipped: <step>. The `<name>` capability is `none`.``
 - It does not hold. Stop, and offer to configure the capability.
 
 For example, opening a pull request is optional when the goal is the change itself. It is required when the user asked for a pull request.
