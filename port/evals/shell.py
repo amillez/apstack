@@ -8,11 +8,15 @@ ASSIGNMENT = re.compile(r"(?:^|[;&|(])[ \t]*(\w+)=(['\"]?)([\w./:@-]+)\2(?=[\s;&
 BEFORE_A_PROGRAM = re.compile(r"(?:(?:do|then|else|elif|if|while|until|!|\{|command(?!\s+-[vV])|builtin|\w+=(?!\S*\$\()\S*"
                               r"|(?:time|env|exec|nohup|nice|sudo|timeout|xargs)(?:\s+(?:-\S+|\d+\w?|\{\}))*)\s+)*")
 
+OPENS_A_GROUP = re.compile(r"(?<!\S)(?:\{|if|while|until|for)(?=\s)")
+CLOSES_A_GROUP = re.compile(r"(?:\}|fi|done)(?![\w-])")
 
-def simple_commands(script):
+
+def simple_commands(script, piped=False):
     """Each command that a shell script runs, also inside $( ) and backticks. Text in quotes and in a heredoc is not one.
 
-    A variable that the script sets once, to a plain word, is replaced by that word.
+    A variable that the script sets once, to a plain word, is replaced by that word. With `piped`, only the commands that write
+    into a pipe, alone or with the group that they stand in. The output of $( ) goes to the command around it and not into its pipe.
     """
     values = ASSIGNMENT.findall(script)
     for name, _, value in values:
@@ -20,16 +24,25 @@ def simple_commands(script):
             continue
         script = re.sub(rf"\$(?:{name}\b|\{{{name}\}})", value, script)
     script = HEREDOC.sub(lambda m: m[0] if RUNS_ITS_INPUT.search(m["head"]) else m["head"] + m["rest"], script)
-    found = []
+    found = []  # [command, how many substitutions it stands in, whether it writes into a pipe]
 
-    def scan(at, closer):
-        start, quoted = at, False
+    def scan(at, closer, depth):
+        start, quoted, open_groups, group = at, False, [], None
 
-        def flush(end):
-            command = script[start:end].strip()
-            command = command[BEFORE_A_PROGRAM.match(command).end():]
+        def flush(end, into_pipe=False):
+            nonlocal group
+            text = script[start:end].strip()
+            command = text[BEFORE_A_PROGRAM.match(text).end():]
+            first = len(found) if group is None else group
+            if CLOSES_A_GROUP.match(command) and open_groups:
+                first = open_groups.pop()
+            before = text[:len(text) - len(command)] + command.partition(" ")[0] + " "
+            open_groups.extend(len(found) for _ in OPENS_A_GROUP.finditer(before))
             if command:
-                found.append(command)
+                found.append([command, depth, False])
+            for each in found[first:] if into_pipe else []:
+                each[2] = each[2] or each[1] == depth
+            group = None
 
         while at < len(script):
             char = script[at]
@@ -40,27 +53,29 @@ def simple_commands(script):
             elif char == '"':
                 quoted, at = not quoted, at + 1
             elif script.startswith("$(", at):
-                at = scan(at + 2, ")") + 1
+                at = scan(at + 2, ")", depth + 1) + 1
             elif char == closer and not quoted:
                 break
             elif char == "`":
-                at = scan(at + 1, "`") + 1
+                at = scan(at + 1, "`", depth + 1) + 1
             elif quoted:
                 at += 1
             elif char == "(":
-                at = scan(at + 1, ")") + 1
+                substitution = script[at - 1:at] in ("<", ">")
+                group = group if substitution else len(found)
+                at = scan(at + 1, ")", depth + substitution) + 1
             elif char == "#" and script[at - 1:at].strip() == "":
                 at = script.find("\n", at) if "\n" in script[at:] else len(script)
             elif char in ";|\n" or char == "&" and ">" not in script[at - 1:at + 2:2]:
-                flush(at)
+                flush(at, char == "|" and script[at + 1:at + 2] != "|" and script[at - 1:at] != ">")
                 at = start = at + 1
             else:
                 at += 1
         flush(at)
         return at
 
-    scan(0, None)
-    return found
+    scan(0, None, 0)
+    return [command for command, _, into_pipe in found if into_pipe or not piped]
 
 
 def words(command):
