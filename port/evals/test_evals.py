@@ -394,6 +394,18 @@ class ChangedSampleTest(SampleCopy):
     def test_select_loop_that_writes_into_a_pipe_fails(self):
         self.assertEachCommand("no", "select n in 7 8; do date; <gh>; break; done | nl")
 
+    def test_program_named_like_a_word_that_opens_a_group_opens_none(self):
+        for word in ("select", "for", "while", "until", "if", "{"):
+            self.assertEachCommand("no", *(f"{{ date; <gh>; {before}{word} now; }} | nl" for before in ("command ", "nohup ", "LANG=C ")))
+        self.assertEachCommand("no", "{ <gh>; 'select' now; } | nl", "{ <gh>; \\select now; } | nl")
+
+    def test_word_like_one_that_closes_a_group_closes_none(self):
+        self.assertEachCommand("no", "for n in 1 2; do env done; <gh>; done | nl", "if true; then <gh>; command fi; fi | nl", "{ date; command } now; <gh>; } | nl", "while true; do <gh>; done=1; done | nl")
+
+    def test_group_that_opens_after_other_words_of_the_shell_is_one(self):
+        self.assertEachCommand("no", "{ <gh>; time for n in 1; do date; done; } | nl", "{ <gh>; if ! { false; }; then date; fi; } | nl", "date; time while true; do <gh>; done | nl",
+                               "{ <gh>; for if in 1 2; do date; done; } | nl")
+
     def test_pipe_after_an_escaped_redirect_mark_fails(self):
         self.assertEachCommand("no", "<gh> note\\>| wc -l")
 
