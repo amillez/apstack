@@ -8,10 +8,8 @@ ASSIGNMENT = re.compile(r"(?:^|[;&|(])[ \t]*(\w+)=(['\"]?)([\w./:@-]+)\2(?=[\s;&
 BEFORE_A_PROGRAM = re.compile(r"(?:(?:do|then|else|elif|if|while|until|!|\{|command(?!\s+-[vV])|builtin|\w+=(?!\S*\$\()\S*"
                               r"|(?:time|env|exec|nohup|nice|sudo|timeout|xargs)(?:\s+(?:-\S+|\d+\w?|\{\}))*)\s+)*")
 
-# The words at the start of a command that the shell reads as its own. After any other word, such as `command`, they name a program.
-SHELL_WORDS = re.compile(r"(?:(?:do|then|else|elif|if|while|until|!|\{|time(?:\s+-p)?)\s+)*(?:(?:for|select)\s)?")
 OPENS_A_GROUP = re.compile(r"(?<!\S)(?:\{|if|while|until|for|select)(?=\s)")
-CLOSES_A_GROUP = re.compile(r"(?:\}|fi|done)(?=[\s<>]|$)")
+CLOSES_A_GROUP = re.compile(r"(?:\}|fi|done)(?![\w-])")
 
 
 def simple_commands(script, piped=False):
@@ -36,9 +34,10 @@ def simple_commands(script, piped=False):
             text = script[start:end].strip()
             command = text[BEFORE_A_PROGRAM.match(text).end():]
             first = len(found) if group is None else group
-            if CLOSES_A_GROUP.match(text) and open_groups:
+            if CLOSES_A_GROUP.match(command) and open_groups:
                 first = open_groups.pop()
-            open_groups.extend(len(found) for _ in OPENS_A_GROUP.finditer(SHELL_WORDS.match(text + " ")[0]))
+            before = text[:len(text) - len(command)] + command.partition(" ")[0] + " "
+            open_groups.extend(len(found) for _ in OPENS_A_GROUP.finditer(before))
             if command:
                 found.append([command, depth, False])
             for each in found[first:] if into_pipe else []:
