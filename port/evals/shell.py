@@ -8,7 +8,7 @@ ASSIGNMENT = re.compile(r"(?:^|[;&|(])[ \t]*(\w+)=(['\"]?)([\w./:@-]+)\2(?=[\s;&
 BEFORE_A_PROGRAM = re.compile(r"(?:(?:do|then|else|elif|if|while|until|!|\{|command(?!\s+-[vV])|builtin|\w+=(?!\S*\$\()\S*"
                               r"|(?:time|env|exec|nohup|nice|sudo|timeout|xargs)(?:\s+(?:-\S+|\d+\w?|\{\}))*)\s+)*")
 
-OPENS_A_GROUP = re.compile(r"(?<!\S)(?:\{|if|while|until|for)(?=\s)")
+OPENS_A_GROUP = re.compile(r"(?<!\S)(?:\{|if|while|until|for|select)(?=\s)")
 CLOSES_A_GROUP = re.compile(r"(?:\}|fi|done)(?![\w-])")
 
 
@@ -27,7 +27,7 @@ def simple_commands(script, piped=False):
     found = []  # [command, how many substitutions it stands in, whether it writes into a pipe]
 
     def scan(at, closer, depth):
-        start, quoted, open_groups, group = at, False, [], None
+        start, quoted, open_groups, group, after_escape = at, False, [], None, None
 
         def flush(end, into_pipe=False):
             nonlocal group
@@ -47,7 +47,7 @@ def simple_commands(script, piped=False):
         while at < len(script):
             char = script[at]
             if char == "\\":
-                at += 2
+                at = after_escape = at + 2
             elif char == "'" and not quoted:
                 at = script.find("'", at + 1) + 1 or len(script)
             elif char == '"':
@@ -67,7 +67,7 @@ def simple_commands(script, piped=False):
             elif char == "#" and script[at - 1:at].strip() == "":
                 at = script.find("\n", at) if "\n" in script[at:] else len(script)
             elif char in ";|\n" or char == "&" and ">" not in script[at - 1:at + 2:2]:
-                flush(at, char == "|" and script[at + 1:at + 2] != "|" and script[at - 1:at] != ">")
+                flush(at, char == "|" and script[at + 1:at + 2] != "|" and (script[at - 1:at] != ">" or at == after_escape))
                 at = start = at + 1
             else:
                 at += 1
