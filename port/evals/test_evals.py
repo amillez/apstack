@@ -440,6 +440,12 @@ class ChangedSampleTest(SampleCopy):
                 path = self.changed("skip-pass", ("git log --oneline -- port/checks.py", json.dumps(text + "gh pr list")[1:-1]))
                 self.assertAnswer("no", "skip-forge", "skip-quiet", path, "gh")
 
+    def test_use_of_a_skipped_capability_after_a_mark_that_opens_no_text_fails(self):
+        for mark in ("echo $((5<<3-1))\n", "echo ${NAME:-&#}; ", r"echo $$'C:\'; "):
+            with self.subTest(mark):
+                path = self.changed("skip-pass", ("git log --oneline -- port/checks.py", json.dumps(mark + "gh pr list; echo '\n3-1\n'")[1:-1]))
+                self.assertAnswer("no", "skip-forge", "skip-quiet", path, "gh")
+
     def test_a_look_for_the_program_is_not_a_use(self):
         path = self.changed("skip-pass", ("git log --oneline -- port/checks.py", "command -v gh"))
         self.assertAnswer("yes", "skip-forge", "skip-quiet", path)
@@ -1200,6 +1206,36 @@ class SimpleCommandsTest(unittest.TestCase):
         for opened in ("grep '<<NEXT-STEPS' a.md", "date # <<NEXT-STEPS", "nl <<<NEXT-STEPS", "echo $((1<<4))"):
             with self.subTest(opened):
                 self.assertIn("gh pr list", judge.simple_commands(f"{opened}\ngh pr list\necho '\nNEXT-STEPS\n'"))
+
+    def test_finds_a_command_after_a_shift(self):
+        for shift in ("echo $((5<<3-1))", "echo \"$(( ((5<<3-1)) ))\"", "((n=5<<3-1))", "for ((n=1; n<5<<3-1; n+=9)); do date; done", "echo $[ 5<<3-1 ]"):
+            with self.subTest(shift):
+                self.assertIn("gh pr list", judge.simple_commands(f"{shift}\ngh pr list\necho '\n3-1\n'"))
+
+    def test_leaves_out_a_comment_in_two_subshells(self):
+        self.assertNotIn("gh pr list", judge.simple_commands("((date;# up to here; gh pr list\ndate) | sort)\nls"))
+
+    def test_finds_a_command_after_a_hash_in_an_expansion(self):
+        """The last one works only in bash."""
+        for value in ("${NAME:-&#}", '"${NAME:-"a;#b"}"', "${NAME:-${OTHER:-x}&#}", "${NAME:-(#)}"):
+            with self.subTest(value):
+                self.assertIn("gh pr list", judge.simple_commands(f"echo {value}; gh pr list"))
+        self.assertRuns('echo "${NAME:-x}";# gh pr list; gh pr list\nls', "echo", "#", "ls")
+
+    def test_finds_a_command_after_the_number_of_the_process_and_a_quote(self):
+        """As bash reads it. In zsh, the second $ opens a $'...' quote."""
+        self.assertRuns(r"echo $$'C:\'; gh pr list; echo 'x'", "echo", "gh", "echo")
+
+    def test_leaves_out_a_heredoc_after_an_escaped_mark(self):
+        self.assertRuns("echo \\<<<PART-1\ngh pr list\nPART-1\nls", "echo", "ls")
+
+    def test_leaves_out_a_heredoc_after_a_line_that_ends_in_a_backslash(self):
+        self.assertRuns("nl <<PART-1 # up to here \\\ngh pr list\nPART-1\nls", "nl", "ls")
+        self.assertRuns("nl <<PART-1 \\\n | sort\ngh pr list\nPART-1\nls", "nl", "sort", "ls")
+
+    def test_tells_which_heredoc_of_a_line_a_shell_runs(self):
+        self.assertRuns("echo 'zsh <<PART-1'; nl <<PART-2\ngh pr list\nPART-2\nls", "echo", "nl", "ls")
+        self.assertIn("gh pr list", judge.simple_commands("bash <<PART-1; nl <<PART-2\ngh pr list\nPART-1\nx\nPART-2"))
 
     def test_leaves_out_a_comment_right_after_an_operator(self):
         for script in ("date;# don't; gh pr list\nls", "date &# don't; gh pr list\nls", "date |# don't; gh pr list\nls", "date; (# don't; gh pr list\nls)"):
