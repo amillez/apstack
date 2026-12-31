@@ -132,15 +132,24 @@ Reviews and tests of the judges found these ten cases in built transcripts and c
     - A value in quotes with a space in it, as in `A='not gh pr list'`.
     - The rest of a quote `$'…'` after an escaped apostrophe, when another `$` stands right before the quote. The judge reads `$$'…'` as bash does, as the number of the process and a plain quote. In zsh, it is a `$'…'` quote.
     - A here-document that starts on the same line after one that a shell runs.
-    - A here-document whose first line ends inside a quote, or goes on after a `\` and has a `#` in quotes.
+    - A here-document whose first line ends inside a quote or a `$( )`, or goes on after a `\` and has a `#` in quotes.
     - A here-document whose end mark has a quote or a backslash inside quotes, as in `<<"A'B"`.
     - The rest of a here-document after a line that ends in a `\`, when the next line looks like the end mark. The shell joins the two lines when the end mark has no quotes.
     - A here-document with no line that holds only its end mark. When a line has the mark after spaces, the judge before pull request 28 left out the text up to there, and so gave the right `yes`.
   - **A `yes` for a `gh` after a shift in the subscript of an array.** In bash, `a[1<<4+1]=x` is a shift. The judge takes it for a here-document when a later line holds only `4+1]=x`, and leaves out the commands up to there. The judge before pull request 28 gave the right `no`.
+  - **An expansion or arithmetic whose start or end the judge misses.** No comment and no here-document starts in `${ }`, `$[ ]`, `$(( ))` or `(( ))`, so the judge has to know where each one starts and ends. It is wrong about these forms. The judge before pull request 28 gave the right verdict for each.
+    - Arithmetic that holds a parenthesis in quotes, or four pairs of parentheses inside one another with spaces between them. The judge takes a shift in it for a here-document. As with the subscript, a `gh` before a later line that looks like the end mark gets a `yes`.
+    - Arithmetic in `$[ ]` with an element of an array before the shift, as in `$[n[0]<<2]`. The judge takes the first `]` for the end, so a `gh` gets a `yes` in the same way.
+    - Two subshells of bash that open with `((`, when the first command has a `))` in quotes. The judge takes them for arithmetic, so a `gh` in a comment in them gets a `no`.
+    - The number of the process before a brace or a bracket. This is `"$${"` in zsh, and `$${` or `$$[` without quotes in bash. The judge waits for an end that never comes, so a `gh` in the text of a later here-document gets a `no`.
+    - A `<( )` or `>( )` of bash in the default of a `${ }`. A `gh` in the text of a here-document in it gets a `no`.
+    - A `case` in a `$( )` that stands in the default of a `${ }` or in arithmetic, in zsh, when its pattern has no `(` before it. A `gh` in a comment or a here-document in the branch gets a `no`.
   - **A `yes` for a `gh` in the text of a here-document.** The shell runs a `$( )` there when the end mark has no quotes. The judge does not look into the text.
   - **A here-document that a shell runs, or seems to run.** The judge looks for the word `sh`, `bash` or `zsh` before the `<<`, and stops at a `;`, a `|` or a `&`. One of these in quotes hides the word, as in `bash -s 'a;b' <<A`, and a `gh` in the text gets a `yes`. A program that only has the word in its arguments counts as a shell, and a `gh` in the text gets a `no`. So does a script that a command writes into a `.sh` file, also when nothing runs it. Sessions start their helpers with such scripts.
 
-  The last four also hold for `skip-quiet` and `helper-quiet`, which find programs in the same way. A fix changes no recorded rate there either, if it still finds the starts of helpers in `.sh` files.
+  The judge before pull request 28 did not know an end mark with a character other than a letter, a digit or `_`, and left out no text for it. So with such a mark, it could give the right verdict for a form above that has a here-document. An example is a `$( )` in the text, where it gave the right `no`.
+
+  The last five also hold for `skip-quiet` and `helper-quiet`, which find programs in the same way. A fix changes no recorded rate there either, if it still finds the starts of helpers in `.sh` files.
 
 ## Add a harness
 
