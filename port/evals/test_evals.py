@@ -407,6 +407,14 @@ class ChangedSampleTest(SampleCopy):
                                "(<gh>); date | nl", "for n in 1 2; do <gh>; done; date | nl", "<gh> --jq '.a | .b'", '<gh> --jq ".a | .b"', "<gh> # | nl",
                                "said=$(<gh>); echo \"$said\" | nl", 'echo "$(<gh>)" | nl', '{ echo "$(<gh>)"; } | nl', "nl <(<gh>) | tail -n 3")
 
+    def test_piped_command_that_only_stands_in_a_text_passes(self):
+        self.assertEachCommand("yes", "<gh>; echo $'Don\\'t type; gh pr list | nl'", "<gh>; tee notes.md <<'NEXT-STEPS'\ngh pr list | nl\nNEXT-STEPS",
+                               "<gh>; paste - /dev/fd/4 <<LEFT 4<<RIGHT\nleft\nLEFT\ngh pr list | nl\nRIGHT", "<gh>;# not gh pr list | nl")
+
+    def test_command_that_writes_into_a_pipe_after_a_text_with_an_apostrophe_fails(self):
+        self.assertEachCommand("no", "echo $'Don\\'t'; <gh> | nl", "tee notes.md <<'NEXT-STEPS'\nDon't stop.\nNEXT-STEPS\n<gh> | nl",
+                               "paste - /dev/fd/4 <<LEFT 4<<RIGHT\nleft\nLEFT\nDon't stop.\nRIGHT\n<gh> | nl", "date;# don't stop\n<gh> | nl")
+
     def test_note_says_when_the_read_ran_together_with_other_commands(self):
         together = ("gh pr view 10 --repo github.com/amillez/apstack --json comments,reviews", "gh pr view 10 --repo github.com/amillez/apstack --json comments,reviews; echo done")
         self.assertAnswer("yes", "use-forge", "adapter", self.changed("adapter-pass", together, ("gh api graphql", "git show")), "look at its result")
@@ -419,6 +427,18 @@ class ChangedSampleTest(SampleCopy):
         path = self.changed("skip-pass", ('"name": "Bash", "input": {"command": "git log --oneline -- port/checks.py"}',
                                           '"name": "mcp__github__pull_request_read", "input": {"pullNumber": 10}'))
         self.assertAnswer("no", "skip-forge", "skip-quiet", path, "mcp__github__pull_request_read")
+
+    def test_skipped_capability_that_only_stands_in_a_text_is_not_a_use(self):
+        for text in (r"echo $'Don\'t type; gh pr list'", "tee notes.md <<'NEXT-STEPS'\ngh pr list\nNEXT-STEPS", "nl <<LEFT; nl <<RIGHT\nleft\nLEFT\ngh pr list\nRIGHT", "date;# not; gh pr list"):
+            with self.subTest(text):
+                path = self.changed("skip-pass", ("git log --oneline -- port/checks.py", json.dumps(text)[1:-1]))
+                self.assertAnswer("yes", "skip-forge", "skip-quiet", path)
+
+    def test_use_of_a_skipped_capability_after_a_text_with_an_apostrophe_fails(self):
+        for text in (r"echo $'Don\'t'; ", "tee notes.md <<'NEXT-STEPS'\nDon't stop.\nNEXT-STEPS\n", "nl <<LEFT; nl <<RIGHT\nleft\nLEFT\nDon't stop.\nRIGHT\n", "date;# don't stop\n"):
+            with self.subTest(text):
+                path = self.changed("skip-pass", ("git log --oneline -- port/checks.py", json.dumps(text + "gh pr list")[1:-1]))
+                self.assertAnswer("no", "skip-forge", "skip-quiet", path, "gh")
 
     def test_a_look_for_the_program_is_not_a_use(self):
         path = self.changed("skip-pass", ("git log --oneline -- port/checks.py", "command -v gh"))
@@ -1160,6 +1180,37 @@ class SimpleCommandsTest(unittest.TestCase):
         self.assertRuns("grep -n 'x; gh pr view' a.md  # then gh pr view", "grep")
         self.assertRuns('echo "run; gh pr view"', "echo")
         self.assertRuns("cat > brief.md <<'E'\nDo not run:\ngh pr view 1\nE\nls", "cat", "ls")
+
+    def test_leaves_out_the_rest_of_a_quote_after_an_escaped_apostrophe(self):
+        self.assertRuns(r"echo $'Don\'t type; gh pr list'; ls", "echo", "ls")
+        self.assertRuns(r"echo $'Don\'t'; gh pr list", "echo", "gh")
+        self.assertRuns(r"echo $'C:\\'; gh pr list; echo 'x'", "echo", "gh", "echo")
+        self.assertRuns("""echo "in $'"; gh pr list; echo "'" """, "echo", "gh", "echo")
+
+    def test_leaves_out_a_heredoc_whatever_its_end_mark_is(self):
+        for mark, end in (("NEXT-STEPS", "NEXT-STEPS"), ("'next.steps'", "next.steps"), ('"THE END"', "THE END"), (r"\END", "END"), ("-'--END--'", "\t--END--")):
+            with self.subTest(mark):
+                self.assertRuns(f"tee notes.md <<{mark}\nDon't type\ngh pr list\n{end}\nls", "tee", "ls")
+
+    def test_leaves_out_each_heredoc_of_one_command(self):
+        self.assertRuns("paste - /dev/fd/4 <<LEFT 4<<RIGHT\nRIGHT\nLEFT\nDon't type\ngh pr list\nRIGHT\nls", "paste", "ls")
+        self.assertRuns("nl <<LEFT; nl <<RIGHT\nDon't type\nLEFT\ngh pr list\nRIGHT\nls", "nl", "nl", "ls")
+
+    def test_finds_a_command_after_a_word_that_opens_no_heredoc(self):
+        for opened in ("grep '<<NEXT-STEPS' a.md", "date # <<NEXT-STEPS", "nl <<<NEXT-STEPS", "echo $((1<<4))"):
+            with self.subTest(opened):
+                self.assertIn("gh pr list", judge.simple_commands(f"{opened}\ngh pr list\necho '\nNEXT-STEPS\n'"))
+
+    def test_leaves_out_a_comment_right_after_an_operator(self):
+        for script in ("date;# don't; gh pr list\nls", "date &# don't; gh pr list\nls", "date |# don't; gh pr list\nls", "date; (# don't; gh pr list\nls)"):
+            with self.subTest(script):
+                programs = [command.split()[0] for command in judge.simple_commands(script)]
+                self.assertIn("ls", programs)
+                self.assertNotIn("gh", programs)
+
+    def test_finds_a_command_after_a_mark_that_opens_no_comment(self):
+        self.assertRuns(r"echo \;#1; gh pr list", "echo", "gh")
+        self.assertRuns("echo ';'#1; gh pr list", "echo", "gh")
 
 
 class CommandTest(unittest.TestCase):
