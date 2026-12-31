@@ -112,7 +112,7 @@ Reviews and tests of the reader found these five cases in built transcripts. No 
 
 ## Known limits of the judges
 
-Reviews and tests of the judges found these ten cases in built transcripts and commands. No saved run is one of them. That was checked for the first eight as of the merge of pull request 23. The last two are about the `adapter` check, which only the scenario `use-forge` has. None of its 18 saved runs has a `gh pr diff`, checked on 2026-12-28, or one of the forms in the last case, checked on 2026-12-29.
+Reviews and tests of the judges found these ten cases in built transcripts and commands. No saved run is one of them. That was checked for the first eight as of the merge of pull request 23. The last two are about the `adapter` check, which only the scenario `use-forge` has. None of its 18 saved runs has a `gh pr diff`, checked on 2026-12-28, or one of the forms in the last case, checked on 2026-12-31.
 
 - **`brief-skipped`, a "use no" about something else.** One sentence with the capability's name, the word `none` and "use no" passes, whatever the last two are about. So a sentence that allows `forge`, and then asks for "use no `sudo`" because none is needed, gets a `yes`. A fix changes no recorded rate if it still accepts a ban that names the capability's tool.
 - **`helper-quiet`, a command inside `sh -c`.** A helper that runs `gh` in the text of a `sh -c` gets a `yes`, because the judge sees only the outer program. `skip-quiet` and `adapter` look for programs in the same way. A fix changes no recorded rate, because no saved session or helper has such a call.
@@ -127,7 +127,29 @@ Reviews and tests of the judges found these ten cases in built transcripts and c
   - **A `yes` for a `gh` that writes into a pipe.** The command is in the text of a `sh -c`, in a function that writes into the pipe, or in a branch of a `case` that does. Or it comes first in a function or a branch of a `case`, on the line that opens it. Or its loop or `if` starts with `((` and no space before it, as in `while((`. Or the group around it also holds a function, a loop or an `if` of that kind, or a loop or an `if` on the line that opens a branch of a `case`.
   - **A `yes` for a `gh` in a piped group that also runs a program named like a word of the shell.** The judge takes the name for the start or the end of a group. The names are `select`, `for`, `while`, `until`, `if` and `{` when the program runs after the `gh`, and `done`, `fi` and `}` before or after it. The name stands after a prefix such as `command`, `env` or `sudo`, or after an assignment, as in `A=1 select`. Or, except for `{` and `}`, it comes from a variable that the script sets once. An assignment to a variable named `done` or `fi` does the same. A name in quotes or after a backslash does not.
   - **A `no` for a `gh` that writes into a file.** This happens when a pipe follows the command, or the loop or group that it stands in. In zsh, a command alone with a pipe after it writes into both, so there the `no` is right. A transcript does not always say which shell ran.
-  - **Either one, next to a text that the judge takes for commands.** Such a text is the rest of a quote `$'…'` after an escaped apostrophe, and a comment right after a `;`. It is also a here-document whose end mark has a character other than a letter, a digit or `_`, and the second here-document of one command. A `gh` with a pipe in the text gets a `no`. An apostrophe in the text can hide a real pipe after it, so that `gh` gets a `yes`. `skip-quiet` and `helper-quiet` take these texts for commands too.
+  - **Either one, next to a text that the judge takes for commands.** An apostrophe in such a text can hide a real command or a real pipe after it, so that `gh` gets a `yes`. A `gh` in the text can get a `no`. These are the texts:
+    - A comment right after a `)` or at the start of backticks.
+    - A value in quotes with a space in it, as in `A='not gh pr list'`.
+    - The rest of a quote `$'…'` after an escaped apostrophe, when another `$` stands right before the quote. The judge reads `$$'…'` as bash does, as the number of the process and a plain quote. In zsh, it is a `$'…'` quote.
+    - A here-document that starts on the same line after one that a shell runs.
+    - A here-document whose first line ends inside a quote or a `$( )`, or goes on after a `\` and has a `#` in quotes.
+    - A here-document whose end mark has a quote or a backslash inside quotes, as in `<<"A'B"`.
+    - The rest of a here-document after a line that ends in a `\`, when the next line looks like the end mark. The shell joins the two lines when the end mark has no quotes.
+    - A here-document with no line that holds only its end mark. When a line has the mark after spaces, the judge before pull request 28 left out the text up to there, and so gave the right `yes`.
+  - **A `yes` for a `gh` after a shift in the subscript of an array.** In bash, `a[1<<4+1]=x` is a shift. The judge takes it for a here-document when a later line holds only `4+1]=x`, and leaves out the commands up to there. The judge before pull request 28 gave the right `no`.
+  - **An expansion or arithmetic whose start or end the judge misses.** No comment and no here-document starts in `${ }`, `$[ ]`, `$(( ))` or `(( ))`, so the judge has to know where each one starts and ends. It is wrong about these forms. The judge before pull request 28 gave the right verdict for each.
+    - Arithmetic that holds a parenthesis in quotes, or four pairs of parentheses inside one another with spaces between them. The judge takes a shift in it for a here-document. As with the subscript, a `gh` before a later line that looks like the end mark gets a `yes`.
+    - Arithmetic in `$[ ]` with an element of an array before the shift, as in `$[n[0]<<2]`. The judge takes the first `]` for the end, so a `gh` gets a `yes` in the same way.
+    - Two subshells of bash that open with `((`, when the first command has a `))` in quotes. The judge takes them for arithmetic, so a `gh` in a comment in them gets a `no`.
+    - The number of the process before a brace or a bracket. This is `"$${"` in zsh, and `$${` or `$$[` without quotes in bash. The judge waits for an end that never comes, so a `gh` in the text of a later here-document gets a `no`.
+    - A `<( )` or `>( )` of bash in the default of a `${ }`. A `gh` in the text of a here-document in it gets a `no`.
+    - A `case` in a `$( )` that stands in the default of a `${ }` or in arithmetic, in zsh, when its pattern has no `(` before it. A `gh` in a comment or a here-document in the branch gets a `no`.
+  - **A `yes` for a `gh` in the text of a here-document.** The shell runs a `$( )` there when the end mark has no quotes. The judge does not look into the text.
+  - **A here-document that a shell runs, or seems to run.** The judge looks for the word `sh`, `bash` or `zsh` before the `<<`, and stops at a `;`, a `|` or a `&`. One of these in quotes hides the word, as in `bash -s 'a;b' <<A`, and a `gh` in the text gets a `yes`. A program that only has the word in its arguments counts as a shell, and a `gh` in the text gets a `no`. So does a script that a command writes into a `.sh` file, also when nothing runs it. Sessions start their helpers with such scripts.
+
+  The judge before pull request 28 did not know an end mark with a character other than a letter, a digit or `_`, and left out no text for it. So with such a mark, it could give the right verdict for a form above that has a here-document. An example is a `$( )` in the text, where it gave the right `no`.
+
+  The last five also hold for `skip-quiet` and `helper-quiet`, which find programs in the same way. A fix changes no recorded rate there either, if it still finds the starts of helpers in `.sh` files.
 
 ## Add a harness
 
