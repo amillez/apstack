@@ -3,6 +3,7 @@ import re
 import shlex
 
 ANSI_QUOTE = re.compile(r"\$'(?:[^'\\]|\\.)*'?", re.S)
+ARITHMETIC = re.compile(r"\(\((?:[^()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*\)\)")
 HEREDOC = re.compile(r"(?<!<)<<(-?)[ \t]*((?:'[^'\n]*'|\"[^\"\n]*\"|\\.|[^\s;|&<>()`'\"\\])+)")
 # Also after another heredoc on the line, because the text of the first one comes before that of the second.
 RUNS_ITS_INPUT = re.compile(r"\b(?:ba|z)?sh\b[^\n;|&]*(?:<<.*)?$")
@@ -27,7 +28,8 @@ def simple_commands(script, piped=False):
         script = re.sub(rf"\$(?:{name}\b|\{{{name}\}})", value, script)
     found = []  # [command, how many substitutions it stands in, whether it writes into a pipe]
 
-    def scan(at, closer, depth):
+    def scan(at, closer, depth, expansions=()):
+        """`expansions` has the end of each ${ }, $[ ] and (( )) around `at`, and whether it is in quotes. No comment or heredoc starts in one."""
         nonlocal script
         start, quoted, open_groups, group, after_escape = at, False, [], None, None
 
@@ -50,6 +52,10 @@ def simple_commands(script, piped=False):
             char = script[at]
             if char == "\\":
                 at = after_escape = at + 2
+            elif script[at:at + 2] in ("${", "$["):
+                expansions, at = (*expansions, ("}" if script[at + 1] == "{" else "]", quoted)), at + 2
+            elif expansions and (char, quoted) == expansions[-1]:
+                expansions, at = expansions[:-1], at + 1
             elif char == "$" and not quoted and (ansi := ANSI_QUOTE.match(script, at)):
                 at = ansi.end()
             elif char == "'" and not quoted:
@@ -67,15 +73,15 @@ def simple_commands(script, piped=False):
             elif char == "(":
                 substitution = script[at - 1:at] in ("<", ">")
                 group = group if substitution else len(found)
-                at = scan(at + 1, ")", depth + substitution) + 1
-            elif char == "<" and (here := HEREDOC.match(script, at)):
+                at = scan(at + 1, ")", depth + substitution, expansions or ("))",) * bool(ARITHMETIC.match(script, at - 1))) + 1
+            elif char == "<" and not expansions and (here := HEREDOC.match(script, at)):
                 mark = re.escape(re.sub(r"\\(.)|['\"]", r"\1", here[2]))
                 text = re.compile(r"((?:\\.|[^\\\n])*)\n(?:[^\n]*\n)*?" + r"\t*" * len(here[1]) + mark + r"(?=\n|\Z)", re.S).match(script, here.end())
                 if text and not RUNS_ITS_INPUT.search(script, 0, at):
                     script = script[:at] + text[1] + script[text.end():]
                 else:
                     at = here.end()
-            elif char == "#" and (script[at - 1:at].strip() == "" or script[at - 1] in ";|&(" and at != after_escape):
+            elif char == "#" and not expansions and (script[at - 1:at].strip() == "" or script[at - 1] in ";|&(" and at != after_escape):
                 at = script.find("\n", at) if "\n" in script[at:] else len(script)
             elif char in ";|\n" or char == "&" and ">" not in script[at - 1:at + 2:2]:
                 flush(at, char == "|" and script[at + 1:at + 2] != "|" and (script[at - 1:at] != ">" or at == after_escape))
