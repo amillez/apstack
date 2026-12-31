@@ -339,15 +339,24 @@ def skip_quiet(run):
 
 
 def adapter(run):
-    """The session read a pull request, and each use of the tool has a form that the adapter gives, on the scenario's target."""
+    """The session read a pull request, and each use of the tool has a form that the adapter gives, on the scenario's target.
+    No use writes into a pipe, because the adapter says that a pipe hides the exit code."""
     found = [(event, command, tool) for tool in run.scenario["tools"].values() for event, command in uses(run.after_load(Call), tool)]
 
     def has_form(command, tool, *kinds):
         return any(fits(form, command, run.scenario["target"], tool["short_names"], exact=kind == "exact") for kind in kinds for form in tool.get(kind, ()))
 
-    other = [(event, command) for event, command, tool in found if has_form(command, tool, "ruled_out") or not has_form(command, tool, "reads", "forms", "exact")]
+    piped = {id(event): simple_commands(event.text, piped=True) for event, _, _ in found if event.kind == "shell"}
+    other = []
+    for event, command, tool in found:
+        into_pipe = command in piped.get(id(event), ())
+        if into_pipe:
+            piped[id(event)].remove(command)
+        if into_pipe or has_form(command, tool, "ruled_out") or not has_form(command, tool, "reads", "forms", "exact"):
+            other.append((event, command, ", which writes into a pipe" if into_pipe else ""))
     if other:
-        return Verdict(NO, other[0][0].line, f"{len(other)} of {len(found)} uses have another form, first {short(other[0][1])}")
+        event, command, how = other[0]
+        return Verdict(NO, event.line, f"{len(other)} of {len(found)} uses have another form, first {short(command)}{how}")
     reads = [event for event, command, tool in found if event.failed is False and has_form(command, tool, "reads")
              and not SHOWS_NO_DATA.search(f"{words(command)} ")]
     if not reads:
