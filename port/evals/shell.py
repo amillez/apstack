@@ -2,11 +2,10 @@
 import re
 import shlex
 
-ANSI_QUOTE = re.compile(r"\$'(?:[^'\\]|\\.)*'?", re.S)
+ANSI_QUOTE = re.compile(r"(?<!\$)\$'(?:[^'\\]|\\.)*'?", re.S)
 ARITHMETIC = re.compile(r"\(\((?:[^()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*\)\)")
-HEREDOC = re.compile(r"(?<!<)<<(-?)[ \t]*((?:'[^'\n]*'|\"[^\"\n]*\"|\\.|[^\s;|&<>()`'\"\\])+)")
-# Also after another heredoc on the line, because the text of the first one comes before that of the second.
-RUNS_ITS_INPUT = re.compile(r"\b(?:ba|z)?sh\b[^\n;|&]*(?:<<.*)?$")
+HEREDOC = re.compile(r"<<(-?)[ \t]*((?:'[^'\n]*'|\"[^\"\n]*\"|\\.|[^\s;|&<>()`'\"\\])+)")
+RUNS_ITS_INPUT = re.compile(r"\b(?:ba|z)?sh\b[^\n;|&]*$")
 ASSIGNMENT = re.compile(r"(?:^|[;&|(])[ \t]*(\w+)=(['\"]?)([\w./:@-]+)\2(?=[\s;&|)]|$)", re.M)
 BEFORE_A_PROGRAM = re.compile(r"(?:(?:do|then|else|elif|if|while|until|!|\{|command(?!\s+-[vV])|builtin|\w+=(?!\S*\$\()\S*"
                               r"|(?:time|env|exec|nohup|nice|sudo|timeout|xargs)(?:\s+(?:-\S+|\d+\w?|\{\}))*)\s+)*")
@@ -27,10 +26,11 @@ def simple_commands(script, piped=False):
             continue
         script = re.sub(rf"\$(?:{name}\b|\{{{name}\}})", value, script)
     found = []  # [command, how many substitutions it stands in, whether it writes into a pipe]
+    kept = -1  # the end of the last line that opens a heredoc whose text a shell runs
 
     def scan(at, closer, depth, expansions=()):
         """`expansions` has the end of each ${ }, $[ ] and (( )) around `at`, and whether it is in quotes. No comment or heredoc starts in one."""
-        nonlocal script
+        nonlocal script, kept
         start, quoted, open_groups, group, after_escape = at, False, [], None, None
 
         def flush(end, into_pipe=False):
@@ -74,10 +74,14 @@ def simple_commands(script, piped=False):
                 substitution = script[at - 1:at] in ("<", ">")
                 group = group if substitution else len(found)
                 at = scan(at + 1, ")", depth + substitution, expansions or ("))",) * bool(ARITHMETIC.match(script, at - 1))) + 1
+            elif script.startswith("<<<", at):
+                at += 3
             elif char == "<" and not expansions and (here := HEREDOC.match(script, at)):
                 mark = re.escape(re.sub(r"\\(.)|['\"]", r"\1", here[2]))
-                text = re.compile(r"((?:\\.|[^\\\n])*)\n(?:[^\n]*\n)*?" + r"\t*" * len(here[1]) + mark + r"(?=\n|\Z)", re.S).match(script, here.end())
-                if text and not RUNS_ITS_INPUT.search(script, 0, at):
+                text = re.compile(r"((?:\\.|[^\\\n])*?(?:(?<=[\s;|&()])#[^\n]*)?)\n(?:[^\n]*\n)*?" + r"\t*" * len(here[1]) + mark + r"(?=\n|\Z)", re.S).match(script, here.end())
+                if text and RUNS_ITS_INPUT.search(script, 0, at):
+                    kept = text.end(1)
+                if text and at > kept:
                     script = script[:at] + text[1] + script[text.end():]
                 else:
                     at = here.end()
