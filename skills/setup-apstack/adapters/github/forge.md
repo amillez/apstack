@@ -20,6 +20,8 @@ Never leave the host out. Without it, `gh` uses `GH_HOST` from the environment, 
 
 A command that exits with an error gave no answer, even when it printed something. Read its exit code before you use its output, and do not pipe `gh` into another program, because the pipe hides the exit code. `gh` also prints a hint on standard error after some commands. The JSON stays on standard output.
 
+In each read, keep every field that the command asks for here and every value that its filter prints. You can add more. Without `isDraft`, for example, a draft reads as `open`.
+
 `<n>` is the pull request number. The thread read, the merge answers, and the watcher take nothing else, so turn a branch into its number first:
 
 ```sh
