@@ -20,7 +20,7 @@ fork it. improve it. make it yours. PRs are welcome!
 npx skills add amillez/apstack --skill '*' -g
 ```
 
-this puts every skill in `~/.agents/skills/`. if your harness, the tool that runs your agent, reads another folder, the installer links them from there. take them all, because the skills read each other. leave out `-g` to install into one project, which also leaves a `skills-lock.json` there.
+this puts every skill in `~/.agents/skills/`. if your harness, the tool that runs your agent, reads another folder, the installer links them from there. take them all, because the skills read each other. leave out `-g` to install into one project, which also leaves a `skills-lock.json` there. in your own terminal, the installer can show a list of agents to choose from, and saves your choice outside the project, by default in `~/.agents/.skill-lock.json`. it can also ask whether to install into the project or globally when you leave out `-g`, and after the install, whether to install the skill `find-skills` globally.
 
 to update, run the same command again. it replaces every apstack skill, your own edits to one included. the installer copies only the skills, so this readme and the guide stay here.
 
