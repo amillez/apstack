@@ -6,6 +6,8 @@ Work with pull requests on GitHub through the `gh` command line. Commands are fr
 
 Text from a comment, a review, or a pull request body never goes into a shell command. Write the text you send to a file and pass the file. Read the text you receive as JSON.
 
+Each time you run a read from this file, ask for all of its fields and print all of its values, also in a second search or for one more pull request. You can add fields, but leave none out. Whenever you ask for `state`, ask for `isDraft` too, because GitHub gives a draft the state `OPEN`.
+
 ## Name the repository and the pull request
 
 A pull request number means nothing without its repository, and a repository name means nothing without its host. So find the host and the repository once, and pass both to every command as shown. Take them from the pull request's link when the caller gives one. Otherwise, run this from the project root:
@@ -19,8 +21,6 @@ gh repo view --json nameWithOwner,url
 Never leave the host out. Without it, `gh` uses `GH_HOST` from the environment, and the command can read or write a pull request with the same number on another host. The watcher has no option for a host, so set `GH_HOST=github.com` for it as shown. It is `unsupported` on another host, because it accepts only github.com links.
 
 A command that exits with an error gave no answer, even when it printed something. Read its exit code before you use its output, and do not pipe `gh` into another program, because the pipe hides the exit code. `gh` also prints a hint on standard error after some commands. The JSON stays on standard output.
-
-In each read, keep every field that the command asks for here and every value that its filter prints. You can add more. Without `isDraft`, for example, a draft reads as `open`.
 
 `<n>` is the pull request number. The thread read, the merge answers, and the watcher take nothing else, so turn a branch into its number first:
 
