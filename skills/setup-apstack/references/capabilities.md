@@ -91,7 +91,7 @@ Start a new turn in this chat later, without the user.
 
 Work with pull requests on the service that hosts the repository.
 
-**The caller passes:** the repository, the pull request number or the branch, and any text as a file. Text from comments never goes into a shell command.
+**The caller passes:** the repository and what the operation needs, such as a pull request number, a branch, a commit, or search words and a count. Text to post goes in a file. Text from comments never goes into a shell command.
 
 **What comes back:** the pull request's link, and its state as read back from the service after each write.
 
@@ -101,7 +101,10 @@ Work with pull requests on the service that hosts the repository.
 - Open a pull request that is ready for review, with a title, a body from a file, and a base branch.
 - Read its state, head, base, author, and merge time.
 - Read whether it conflicts with its base, whether it is behind its base, and whether a required approval is still missing. Each answer is yes, no, or unknown. The caller never reads unknown as no.
+- Read its description, its commits, and its diff.
 - List the user's own pull requests in every state, with one command that prints a JSON array such as `[{"number": 1, "state": "open", "head": "<branch>"}]`. `state` is exactly `open`, `draft`, `closed`, or `merged`, in lowercase, and an open draft is `draft`. The adapter turns the values of its service into these.
+- Find the pull requests that a commit belongs to.
+- List pull requests of any author, by words in their text or the latest ones.
 - Edit its title, body, or base branch.
 - Read review threads and comments, reply in a thread from a file, and resolve a thread.
 - Post a comment on the pull request itself, from a file.
