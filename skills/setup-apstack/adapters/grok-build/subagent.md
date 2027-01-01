@@ -1,6 +1,6 @@
 # Subagents through Grok Build
 
-Start each agent as one run of the `grok` command on this machine. Use this adapter in a chat of another harness. In a chat of Grok Build itself, use `adapters/harness/subagent.md` with the Grok Build facts sheet. Commands are from Grok Build 2.x. If yours rejects a command or a flag, read `grok --help`.
+Start each agent as one run of the `grok` command on this machine. Use this adapter in a chat of another harness. In a chat of Grok Build itself, use `adapters/harness/subagent.md` with the Grok Build facts sheet. Commands are from Grok Build 2.x. If yours rejects a command or a flag, read the help of that command, with `grok --help` or `grok <command> --help`.
 
 **Works when** `grok --version` prints a line that starts with `grok 2.`, and then `grok whoami` does not print `Not logged in`. Run them in that order. Version 1 has no `whoami` and no `cloud` command, so it takes the words as a prompt and starts an agent.
 

@@ -1,6 +1,6 @@
 # Isolated worker through Grok Build
 
-Start the worker as a Grok Build cloud agent with the `grok` command. When the cloud cannot be used, run it in a local git worktree. Use this adapter in a chat of any harness. Commands are from Grok Build 2.x. If yours rejects a command or a flag, read `grok cloud send --help`.
+Start the worker as a Grok Build cloud agent with the `grok` command. When the cloud cannot be used, run it in a local git worktree. Use this adapter in a chat of any harness. Commands are from Grok Build 2.x. If yours rejects a command or a flag, read the help of that command, with `grok <command> --help` or `grok cloud <command> --help`.
 
 **Works when** `grok --version` prints a line that starts with `grok 2.`, and then `grok whoami` does not print `Not logged in`. Run them in that order. Version 1 has no `whoami` and no `cloud` command, so it takes the words as a prompt and starts an agent. These two checks are enough for the local worktree below. For the cloud, `grok cloud list --format text` must also succeed, the repository needs an `origin` remote, and the user's Grok Build account needs access to it and a plan with cloud agents.
 
