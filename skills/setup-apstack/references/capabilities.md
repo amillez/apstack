@@ -91,7 +91,7 @@ Start a new turn in this chat later, without the user.
 
 Work with pull requests on the service that hosts the repository.
 
-**The caller passes:** the repository, the pull request number or the branch, and any text as a file. Text from comments never goes into a shell command.
+**The caller passes:** the repository and what the operation needs, such as a pull request number, a branch, a commit, or search words and a count. Text to post goes in a file. Text from comments never goes into a shell command.
 
 **What comes back:** the pull request's link, and its state as read back from the service after each write.
 
