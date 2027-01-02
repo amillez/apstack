@@ -80,6 +80,8 @@ orca orchestration worker-stop --dispatch <dispatch_id>
 
 ## Clean up
 
+Stop the servers and other processes that the worker started.
+
 A worker in the current workspace closes on its own about two minutes after it reports. Close it sooner with:
 
 ```sh

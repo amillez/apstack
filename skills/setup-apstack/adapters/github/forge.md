@@ -6,6 +6,8 @@ Work with pull requests on GitHub through the `gh` command line. Commands are fr
 
 Text from a comment, a review, or a pull request body never goes into a shell command. Write the text you send to a file and pass the file. Read the text you receive as JSON.
 
+Each time you run a read from this file, ask for every field that its command asks for and print every value that its filter prints, also in a second search or for one more pull request. You can add fields, but leave none out. Whenever `--json` asks for the `state` of a pull request, ask for `isDraft` too, because GitHub gives a draft the state `OPEN`.
+
 ## Name the repository and the pull request
 
 A pull request number means nothing without its repository, and a repository name means nothing without its host. So find the host and the repository once, and pass both to every command as shown. Take them from the pull request's link when the caller gives one. Otherwise, run this from the project root:
@@ -26,7 +28,7 @@ A command that exits with an error gave no answer, even when it printed somethin
 gh pr view <branch> --repo <host>/<owner>/<repo> --json number --jq .number
 ```
 
-`gh pr view` reads a branch name made only of digits as a number. For such a branch, run `gh pr list --repo <host>/<owner>/<repo> --head <branch> --state all --json number,state`.
+`gh pr view` reads a branch name made only of digits as a number. For such a branch, run `gh pr list --repo <host>/<owner>/<repo> --head <branch> --state all --json number,state,isDraft`.
 
 In `gh api graphql`, pass a string with `-f`. `-F` turns a value such as `123` or `true` into a number or a boolean. Use `-F` only for the pull request number, and for a text that it reads from a file with `@`.
 

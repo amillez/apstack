@@ -106,7 +106,8 @@ When the worker's machine dies, its unpushed commits and changed files are on th
 ## Clean up
 
 1. Check that the work is safe. The worktree has no changes, and the commits are pushed or merged.
-2. Close the worker. It stays open until you do when the receipt says `"keptOpen": true`, as it does for a worker in a new worktree.
+2. Stop the servers and other processes that the worker started. On a paired server, have the worker do it, with `send` as above, before you close it.
+3. Close the worker. It stays open until you do when the receipt says `"keptOpen": true`, as it does for a worker in a new worktree.
 
    ```sh
    orca orchestration worker-release --dispatch <dispatch_id>
@@ -114,7 +115,7 @@ When the worker's machine dies, its unpushed commits and changed files are on th
 
    Orca does not close a terminal that you created for Grok Build. Close it with `orca terminal close --environment local --terminal <handle> --tab`.
 
-3. Remove the worktree. `<workspace>` is the full id from the receipt. Orca refuses `current`, and it refuses a worktree that fails its git checks. Look at what is there before you use `--force`. For a server, add `--environment <server-id>`. For a worktree that you created for Grok Build, add `--environment local`.
+4. Remove the worktree. `<workspace>` is the full id from the receipt. Orca refuses `current`, and it refuses a worktree that fails its git checks. Look at what is there before you use `--force`. For a server, add `--environment <server-id>`. For a worktree that you created for Grok Build, add `--environment local`.
 
    ```sh
    orca worktree rm --worktree id:<workspace> --json
