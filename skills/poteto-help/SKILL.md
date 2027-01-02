@@ -112,9 +112,9 @@ Close calls:
 - `/figure-it-out` designs one rigorous run. The Autonomous run playbook drives one task to a finish condition.
 - `/correct` starts from recurring agent mistakes and encodes fixes. `/no-prose` audits existing docs, rules, and skills top-down and deletes prose that fails blinded ablation.
 
-Not in apstack:
+Not apstack skills:
 
-- The cleanup pass, driving a CLI, and driving a UI come from the tools the user picked for `code-cleanup`, `drive-cli`, and `drive-ui`. apstack comes with adapters for the first two, which `/setup-apstack` offers.
+- The cleanup pass, driving a CLI, and driving a UI come from the tools the user picked for `code-cleanup`, `drive-cli`, and `drive-ui`. apstack comes with adapters for the first two, which the user can pick in `/setup-apstack`.
 - Waking up later comes from the tool the user picked for `wake-up`. Writing a skill uses the harness's own built-in for authoring SKILL.md files, if it has one.
 - apstack has no `/orchestrate` skill. If the slash menu shows `/orchestrate`, another plugin provides it.
 

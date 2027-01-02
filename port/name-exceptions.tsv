@@ -1,6 +1,6 @@
 path	name	digest	reason
-LICENSE	Cursor	b30342c694e4	Cursor's copyright notice for the text in the cursor-team-kit adapters. The MIT license asks for it.
-LICENSE	cursor-team-kit skills	b30342c694e4	Cursor's copyright notice for the text in the cursor-team-kit adapters. The MIT license asks for it. The path of the folder holds the plugin's name.
+LICENSE	Cursor	e627d9b436de	Cursor's copyright notice for the text in the cursor-team-kit adapters. The MIT license asks for it.
+LICENSE	cursor-team-kit skills	e627d9b436de	Cursor's copyright notice for the text in the cursor-team-kit adapters. The MIT license asks for it. The path of the folder holds the plugin's name.
 skills/ketchup/SKILL.md	skill by slash command	791b44ee6782	Speaks of the command that the user typed, so the form stays as the user types it.
 skills/ketchup-video/SKILL.md	skill by slash command	245c4ba54fdd	Speaks of the commands `/ketchup-video` and `/ketchup` that the user typed, so both forms stay as the user types them.
 skills/create-verification-skill/SKILL.md	skill by slash command	88723fe270b7	The line has the agent point the user at the skill, so it shows what the user types.
