@@ -114,7 +114,7 @@ Close calls:
 
 Not in apstack:
 
-- The cleanup pass, driving a CLI, and driving a UI come from the tools the user picked for `code-cleanup`, `drive-cli`, and `drive-ui`.
+- The cleanup pass, driving a CLI, and driving a UI come from the tools the user picked for `code-cleanup`, `drive-cli`, and `drive-ui`. apstack comes with adapters for the first two, which `/setup-apstack` offers.
 - Waking up later comes from the tool the user picked for `wake-up`. Writing a skill uses the harness's own built-in for authoring SKILL.md files, if it has one.
 - apstack has no `/orchestrate` skill. If the slash menu shows `/orchestrate`, another plugin provides it.
 

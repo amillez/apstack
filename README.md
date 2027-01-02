@@ -252,12 +252,12 @@ twenty-four short skills, one principle each. `poteto-mode` indexes them inline 
 
 </details>
 
-## not shipped here
+## not shipped in `poteto-mode`
 
 a few things `poteto-mode` references but doesn't bundle:
 
-- the cleanup pass over a diff is the `code-cleanup` capability.
-- driving an app is the `drive-cli` capability (for CLIs and TUIs) and the `drive-ui` capability (for browser, Electron, web).
+- the cleanup pass over a diff is the `code-cleanup` capability. setup offers an adapter for it that comes with apstack.
+- driving an app is the `drive-cli` capability (for CLIs and TUIs) and the `drive-ui` capability (for browser, Electron, web). apstack comes with an adapter for `drive-cli`, and with none for `drive-ui`.
 - writing a skill uses your harness's built-in for authoring SKILL.md files, if it has one. your harness may also ship its own skill that watches a pr. inside `poteto-mode`, pr-status requests go to the [babysit playbook](./skills/poteto-mode/playbooks/babysit.md) instead.
 
 pick a tool for each capability in [`/setup-apstack`](./skills/setup-apstack/SKILL.md) if you want the full set.
