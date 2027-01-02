@@ -41,8 +41,9 @@ B  1:1 diff: a file that came from vendor keeps its vendor mode. Its vendor sour
    after it. No other line of a core file is START_CHECK. The declared names are sorted and
    equal the ones that the skill's core files name as "the `<name>` capability". Each has a
    section in skills/setup-apstack/references/capabilities.md.
-   A file named in port/copied-text.tsv holds text from a source that is not in vendor. Its last lines,
-   as many as the row says, have the row's digest, so the copied text stays as its source wrote it.
+   A file named in port/copied-text.tsv holds text from a source that is not in vendor. All of it below
+   the first `---` line, or the whole file when it has none, has the row's number of lines and its
+   digest, so the copied text stays as its source wrote it.
 C  ledger completeness: every file on main and every vendor file is accounted for exactly
    once, every file on main is a regular file, a vendor file that an approved move covers is
    not removed, every declared adapter or sheet is on main, and only the areas DESIGN.md
@@ -555,10 +556,12 @@ def check_copied_text(repo):
         elif not row.source.strip():
             problems.append(f"{where} needs its source")
         else:
-            tail = "\n".join(repo.text(repo.main[row.path].blob).split("\n")[-int(row.lines) - 1:])
-            if digest(tail) != row.digest:
-                problems.append(f"{row.path}: its last {row.lines} lines are not the text copied from {row.source} "
-                                f"(digest {digest(tail)}, not {row.digest}). Put that text back.")
+            text = repo.text(repo.main[row.path].blob)
+            _, divider, below = text.partition("\n---\n")
+            copied = below if divider else text
+            if digest(copied) != row.digest or copied.count("\n") != int(row.lines):
+                problems.append(f"{row.path}: the text below its first `---` line is not the {row.lines} lines copied from "
+                                f"{row.source} (digest {digest(copied)}, not {row.digest}). Put that text back.")
     return problems
 
 

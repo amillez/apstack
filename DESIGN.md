@@ -87,7 +87,7 @@ The cursor-team-kit adapters, `skills/setup-apstack/adapters/cursor-team-kit/`, 
 
 - Each adapter is one file, because setup copies one file per capability. apstack's own sentences are at the top, and Cursor's text follows, whole and unchanged. The source's frontmatter is left out, because it makes a file a skill, and no adapter has one. Nothing else differs from the source.
 - apstack's sentences say when the adapter works, and answer what the contract asks and the text leaves open. For `code-cleanup`, these are the base branch, the files, and the list of changes. For `drive-cli`, these are the terminal's size, special keys, the screen without `tmux`, the exit code, and the captured files.
-- The text is not in `vendor`, which holds only `pstack/`. So `port/copied-text.tsv` records the source with its commit, the number of copied lines, and their digest. Check B fails when a copied line changes. A new version of the text is a new row, which the report shows to the owner.
+- The text is not in `vendor`, which holds only `pstack/`. So `port/copied-text.tsv` records the source with its commit, the number of copied lines, and their digest. Check B fails when a copied line changes, and when the line that separates the two parts does. A new version of the text is a new row, which the report shows to the owner.
 - Cursor's license is in the same folder, because the installer copies only skill folders. Each adapter names it, because setup copies the adapter away from that folder.
 - `drive-ui` has no shipped adapter.
 
