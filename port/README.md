@@ -106,7 +106,14 @@ PY
 | A file that moves to a new path | `port/moves.tsv`, one row per file or folder |
 | A new adapter or facts-sheet file | `port/adapters-and-sheets.tsv`, one row per file |
 | A pattern that one ban must let through everywhere | `port/allowed-names.tsv`, one row per ban |
+| Text that an adapter copies from a source that is not in `vendor` | `port/copied-text.tsv`, one row per file |
 | A claim in a file that apstack added under `skills/`, and what shows it | `port/proofs.tsv`, one row per claim |
+
+A row of `port/copied-text.tsv` says how many of the file's last lines are copied, and holds the first 12 characters of their SHA-256 digest. Check B fails when those lines change. The lines above them are apstack's own. To compare a row with its source, run this on the adapter and on the source file at the commit in the row. Both print the row's digest:
+
+```sh
+tail -n <lines> <file> | shasum -a 256 | cut -c 1-12
+```
 
 The [eval set](evals/README.md) measures how often a session follows the text that the port added.
 

@@ -1,5 +1,5 @@
 path	vendor_lines	digest	reason
-LICENSE	3,0	006dced23ae1	Adds the amillez copyright line for the apstack modifications. Lauren Tan's notice stays unchanged.
+LICENSE	3,0	fa5ff2a5f7ec	Adds two copyright lines: amillez for the apstack modifications, and Cursor for the text in the cursor-team-kit adapters, which has the same license. Lauren Tan's notice stays unchanged.
 skills/poteto-mode/scripts/worktree-audit.sh	7,1	14ecad61a259	Show the two new options in the usage line, so the caller sees that the PR list and the transcript folders are its inputs.
 skills/poteto-mode/scripts/worktree-audit.sh	12,0	e832c6231e71	Say what the caller passes with -p and -t, that -t can repeat, the JSON shape and the four states that -p must print, and that a column is empty without its input.
 skills/poteto-mode/scripts/worktree-audit.sh	15,1	90fbb006e61b	Start both new inputs empty, so a run without them behaves as upstream does when it finds no forge CLI and no transcripts.

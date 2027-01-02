@@ -3,9 +3,9 @@ path	status	note
 .gitattributes	added	A tab ends a port table row with an empty last field, so git diff --check skips blank-at-eol there.
 .github/workflows/checks.yml	added	Runs the port checks and their tests on every PR and on main.
 .gitignore	verbatim	
-CREDITS.md	added	Credit to Lauren Tan and upstream pstack at the pinned commit.
+CREDITS.md	added	Credit to Lauren Tan and upstream pstack, and to Cursor and cursor-team-kit, at the pinned commit.
 DESIGN.md	added	The agreed apstack design.
-LICENSE	ported	Lauren Tan notice unchanged. Adds an amillez copyright line for the modifications.
+LICENSE	ported	Lauren Tan notice unchanged. Adds copyright lines for the amillez modifications and for the text from Cursor's cursor-team-kit.
 README.md	ported	
 automations/benny/FOR_AGENTS.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
 automations/benny/README.md	deferred	Deferred by DESIGN.md with automations/benny. Removed from main until a later step ports it.
@@ -274,6 +274,9 @@ skills/reflect/agents/openai.yaml	added	Marks the skill slash-only for a harness
 skills/reframe/SKILL.md	verbatim	
 skills/reframe/agents/openai.yaml	added	Marks the skill slash-only for a harness that does not read disable-model-invocation. DESIGN.md asks for it.
 skills/setup-apstack/SKILL.md	ported	Moved from skills/setup-pstack/. Writes the configuration folder instead of one rule file.
+skills/setup-apstack/adapters/cursor-team-kit/LICENSE	added	Cursor's MIT license from cursor-team-kit, unchanged. The installer copies only skill folders, so the notice is next to the copied text.
+skills/setup-apstack/adapters/cursor-team-kit/code-cleanup.md	added	The adapter for the code-cleanup capability with Cursor's `deslop` text. DESIGN.md lists it as a shipped adapter.
+skills/setup-apstack/adapters/cursor-team-kit/drive-cli.md	added	The adapter for the drive-cli capability with Cursor's `control-cli` text. DESIGN.md lists it as a shipped adapter.
 skills/setup-apstack/adapters/github/bootstrap.ts	verbatim	
 skills/setup-apstack/adapters/github/bun.lock	ported	
 skills/setup-apstack/adapters/github/forge.md	added	Adapter for GitHub as the forge. It runs the watch-pr script next to it.
@@ -294,6 +297,7 @@ skills/setup-apstack/adapters/grok-build/isolated-worker.md	added	Adapter for is
 skills/setup-apstack/adapters/grok-build/subagent.md	added	Adapter for subagents through the `grok` command.
 skills/setup-apstack/adapters/harness/isolated-worker.md	added	Adapter for a worker in a local git worktree.
 skills/setup-apstack/adapters/harness/subagent.md	added	Adapter for a harness's own subagents.
+skills/setup-apstack/adapters/local-folder/store.md	added	The local folder adapter for the store capability. DESIGN.md lists it as a shipped adapter.
 skills/setup-apstack/adapters/orca/isolated-worker.md	added	Adapter for isolated workers through Orca.
 skills/setup-apstack/adapters/orca/subagent.md	added	Adapter for subagents through Orca.
 skills/setup-apstack/adapters/pele/render-visual.md	added	The Pele adapter for the render-visual capability. DESIGN.md lists it as a shipped adapter.
