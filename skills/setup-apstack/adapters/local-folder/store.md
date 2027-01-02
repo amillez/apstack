@@ -1,15 +1,15 @@
 # Store in a folder on this machine
 
-**Works when** `test -w ~` succeeds, so you can write to the user's home folder. It needs no other tool.
+**Works when** `d=~/.local/state/apstack; until [ -e "$d" ] || [ -L "$d" ]; do d=$(dirname "$d"); done; [ -d "$d" ] && [ -w "$d" ] && [ -x "$d" ]` succeeds. It creates nothing, and tests the last part of that path that exists. The store needs no other tool.
 
-The records are plain files. They are outside the project and outside every git worktree, so they stay when a worktree is removed.
+The records are plain files under the user's home folder, so they stay when a git worktree is removed. If a folder on that path is a link, they are where it leads.
 
 ## Find the folder
 
 Each project has one folder, and each run has its own folder in it: `~/.local/state/apstack/<project>/<run>/`. This prints the project's folder, and prints the same one in every git worktree of the project:
 
 ```sh
-root=$(git worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p'); root=${root:-$PWD}
+root=$(unset GIT_DIR GIT_COMMON_DIR GIT_WORK_TREE; git worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p'); root=${root:-$PWD}
 echo "$HOME/.local/state/apstack/$(basename "$root" | tr -c 'A-Za-z0-9\n' '-')-$(printf %s "$root" | cksum | cut -d ' ' -f 1)"
 ```
 
@@ -25,9 +25,9 @@ Write with your file tool or the shell. `ls -lt <run folder>` lists the records,
 
 ## Who can reach it
 
-- **Agents on this machine.** Give each one the absolute path of the run folder and its name for the files in its brief.
+- **Agents on this machine** can, when their sandbox and the permissions of the folders let them. Give each one the absolute path of the run folder and its name for the files in its brief.
 - **Agents on another machine cannot.** Have each one send its records in its report, and write them to a file with that agent's name yourself.
-- **Other readers.** Every program that the user runs can read the records. So can another user of this machine, when the permissions of the home folder allow it.
+- **Other readers.** The same holds for every other program that the user runs, and for other users of this machine.
 
 ## How long it lasts
 
