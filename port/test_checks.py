@@ -48,6 +48,7 @@ TABLES = {
     "port/adapters-and-sheets.tsv": "path\tkind\treason\n",
     "port/allowed-names.tsv": "name\tban\tpattern\tsource\n",
     "port/banned-names.tsv": BANNED,
+    "port/copied-text.tsv": "path\tlines\tdigest\tsource\n",
     "port/hunk-exceptions.tsv": "path\tvendor_lines\tdigest\treason\n",
     "port/moves.tsv": MOVES,
     "port/name-exceptions.tsv": "path\tname\tdigest\treason\n",
@@ -785,6 +786,58 @@ class CheckBTest(CheckTest):
         self.repo.commit("vendor: newer upstream")
         self.repo.git("checkout", "-q", "main")
         self.assertPasses("b")
+
+
+class CopiedTextTest(CheckTest):
+    """Text that an adapter copies from a source that is not in vendor."""
+
+    ADAPTER = "skills/setup-apstack/adapters/demo/drive-cli.md"
+    COPIED = "# Drive a CLI\n\nSend one key at a time.\n"
+    HEADER = "# Adapter\n\n**Works when** a terminal is here.\n\n"
+
+    def setUp(self):
+        super().setUp()
+        self.repo.mark(self.ADAPTER, "added")
+        self.repo.write(self.ADAPTER, self.HEADER + self.COPIED)
+        self.record(3)
+
+    def record(self, lines, digest=hashlib.sha256(COPIED.encode()).hexdigest()[:12], source="test"):
+        self.repo.write("port/copied-text.tsv", f"path\tlines\tdigest\tsource\n{self.ADAPTER}\t{lines}\t{digest}\t{source}\n")
+
+    def test_the_copied_text_passes_and_the_lines_above_it_are_free(self):
+        self.assertPasses("b")
+        self.repo.write(self.ADAPTER, "# Other words\n\n" + self.COPIED)
+        self.assertPasses("b")
+
+    def test_any_edit_of_the_copied_text_fails(self):
+        for name, text in {
+            "reworded": self.COPIED.replace("one key", "two keys"),
+            "line dropped": self.COPIED.replace("# Drive a CLI\n", ""),
+            "line added at the end": self.COPIED + "Then stop.\n",
+            "line added inside": self.COPIED.replace("\n\n", "\n\nWait.\n"),
+            "no last newline": self.COPIED.rstrip("\n"),
+            "carriage return": self.COPIED.replace("time.", "time.\r"),
+        }.items():
+            with self.subTest(name):
+                self.repo.write(self.ADAPTER, self.HEADER + text)
+                self.assertFails("b", f"{self.ADAPTER}: its last 3 lines are not the text copied from test")
+
+    def test_a_row_that_covers_nothing_fails(self):
+        for lines, source, problem in [("0", "test", "bad lines '0'"), ("x", "test", "bad lines 'x'"), ("3", " ", "needs its source")]:
+            with self.subTest(lines=lines, source=source):
+                self.record(lines, source=source)
+                self.assertFails("b", problem)
+        self.record(3)
+        self.repo.mark(self.ADAPTER, "removed", "Gone.")
+        self.repo.remove(self.ADAPTER)
+        self.assertFails("b", f"{self.ADAPTER} is not a file on main")
+
+    def test_the_report_lists_a_dropped_row(self):
+        row = (self.repo.dir / "port/copied-text.tsv").read_text().split("\n")[1]
+        self.assertIn(f"  + {row}\n", self.repo.run("report")[1])
+        self.repo.commit("copied text on main")
+        self.repo.write("port/copied-text.tsv", TABLES["port/copied-text.tsv"])
+        self.assertIn(f"  - {row}\n", self.repo.run("report")[1])
 
 
 class SentenceTest(CheckTest):
