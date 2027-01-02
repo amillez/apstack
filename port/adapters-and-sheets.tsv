@@ -1,4 +1,7 @@
 path	kind	reason
+skills/setup-apstack/adapters/cursor-team-kit/LICENSE	adapter	Part of the cursor-team-kit adapters. Cursor's license for the text that they copy. It names Cursor.
+skills/setup-apstack/adapters/cursor-team-kit/code-cleanup.md	adapter	Instructions for one capability, `code-cleanup`, with the text of Cursor's skill `deslop`.
+skills/setup-apstack/adapters/cursor-team-kit/drive-cli.md	adapter	Instructions for one capability, `drive-cli`, with the text of Cursor's skill `control-cli`.
 skills/setup-apstack/adapters/github/forge.md	adapter	Instructions for one capability, `forge`, with GitHub commands.
 skills/setup-apstack/adapters/github/watch-pr/cli.test.ts	adapter	Part of the GitHub `forge` adapter. Tests the watch-pr command line. Its fixtures name GitHub's pull request fields.
 skills/setup-apstack/adapters/github/watch-pr/cli.ts	adapter	Part of the GitHub `forge` adapter. The watch-pr command line. It describes its options as GitHub owner and repository.
@@ -14,6 +17,7 @@ skills/setup-apstack/adapters/grok-build/isolated-worker.md	adapter	Instructions
 skills/setup-apstack/adapters/grok-build/subagent.md	adapter	Instructions for one capability, `subagent`, with Grok Build commands.
 skills/setup-apstack/adapters/harness/isolated-worker.md	adapter	Instructions for one capability, `isolated-worker`. It is the local git worktree fallback.
 skills/setup-apstack/adapters/harness/subagent.md	adapter	Instructions for one capability, `subagent`. It points to the facts sheet for every harness detail.
+skills/setup-apstack/adapters/local-folder/store.md	adapter	Instructions for one capability, `store`, with a folder on the user's machine.
 skills/setup-apstack/adapters/orca/isolated-worker.md	adapter	Instructions for one capability, `isolated-worker`, with Orca commands.
 skills/setup-apstack/adapters/orca/subagent.md	adapter	Instructions for one capability, `subagent`, with Orca commands.
 skills/setup-apstack/sheets/claude-code.md	sheet	Facts about one harness, Claude Code, that an agent cannot guess.

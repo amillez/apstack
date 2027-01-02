@@ -7,6 +7,7 @@ apstack, short for "abstract pstack", is a 1:1 port of the pstack plugin. Its co
 - The source is the `pstack/` directory of `https://github.com/cursor/plugins`.
 - The port starts from commit `6e5454d3122958dd6a90e7299668a37cf2440ec3`, pstack version `0.15.51`.
 - pstack is MIT licensed, Copyright (c) 2026 Lauren Tan.
+- Two adapters hold text from `cursor-team-kit/`, another plugin of the same repository, at the same commit. It is MIT licensed, Copyright (c) 2026 Cursor.
 - Upstream keeps its own list of tool-coupled terms in the `TERMS` list of `scripts/generate-pstack-harness-trees.mjs`, at the root of `cursor/plugins`. Its mapping tables are in `pstack/docs/harness/claude-code.md`.
 
 ## Scope
@@ -53,7 +54,7 @@ Configuration also holds these values:
 
 ### Shipped adapters
 
-apstack ships adapters for Orca, T3 Code, Grok Build, a harness's own subagents, GitHub as the forge, and Pele as the renderer. Upstream's `watch-pr` script moves into the GitHub forge adapter. Upstream's rendering text for `statechart` moves into the Pele adapter.
+apstack ships adapters for Orca, T3 Code, Grok Build, a harness's own subagents, GitHub as the forge, Pele as the renderer, and a folder on the user's machine as the store. Two more adapters hold Cursor's own text for the code cleanup pass and for driving a CLI. Upstream's `watch-pr` script moves into the GitHub forge adapter. Upstream's rendering text for `statechart` moves into the Pele adapter.
 
 The GitHub forge adapter, `skills/setup-apstack/adapters/github/`, makes these detail choices:
 
@@ -81,6 +82,21 @@ The Pele adapter, `skills/setup-apstack/adapters/pele/`, covers `render-visual`.
 - The line in `statechart/SKILL.md` names the `render-visual` capability. When it is `none`, the skill shows the Mermaid text only.
 - Two tests of `statechart`, `render.test.ts` and `lean-render.test.ts`, read the CSS from `references/render.md` when they load. The path in that one line of each now leads to the moved file, because upstream's tests must still run. Their messages and titles still say `references/render.md`, as upstream wrote them. The new path also holds after an install, where the skill folders are siblings.
 - The adapter pins Pele 1.9.0, as upstream does. It holds a short script that passes upstream's limits and puts upstream's CSS block into the SVG, because Pele has no command line.
+
+The cursor-team-kit adapters, `skills/setup-apstack/adapters/cursor-team-kit/`, cover `code-cleanup` and `drive-cli`. Upstream names the skills `deslop` and `control-cli` of that plugin for these two steps. The owner decided on 2027-01-02 that apstack ships their text as adapters. The details:
+
+- Each adapter is one file, because setup copies one file per capability. apstack's own sentences are at the top, and Cursor's text follows, whole and unchanged. The source's frontmatter is left out, because it makes a file a skill, and no adapter has one. Nothing else differs from the source.
+- apstack's sentences say when the adapter works, and answer what the contract asks and the text leaves open. For `code-cleanup`, these are the base branch, the files, and the list of changes. For `drive-cli`, these are the terminal's size, special keys, the screen without `tmux`, the exit code, and the captured files.
+- The text is not in `vendor`, which holds only `pstack/`. So `port/copied-text.tsv` records the source with its commit, the number of copied lines, and their digest. Check B fails when a copied line changes, and when the line that separates the two parts does. A new version of the text is a new row, which the report shows to the owner.
+- Cursor's license is in the same folder, because the installer copies only skill folders. Each adapter names it, because setup copies the adapter away from that folder.
+- `drive-ui` has no shipped adapter.
+
+The local folder adapter, `skills/setup-apstack/adapters/local-folder/`, covers `store`. The owner decided on 2027-01-02 to ship one, because setup can suggest only a shipped adapter, and one answer fits nearly every user. The text is apstack's own. It makes these detail choices, which the owner can overrule:
+
+- The records are in `~/.local/state/apstack/<project>/<run>/`. The XDG base directory specification names `~/.local/state` as the default place for state, such as logs, that outlasts a restart of a program. The adapter does not read `XDG_STATE_HOME`, because two agents with different environments would then use two folders.
+- The project's folder is named for the repository's main checkout, with a checksum of its path, so every git worktree of a project leads to the same one. A second clone has its own.
+- Each agent writes its own files, and an agent that takes over does too, because the agent that it replaces can still be running.
+- Only the user removes records, or an agent that the user asks.
 
 The T3 Code adapters, `skills/setup-apstack/adapters/t3-code/`, cover `subagent` and `isolated-worker`. They make these detail choices:
 
@@ -255,6 +271,7 @@ These tables grant exemptions from the port checks. The owner reviews every row 
 - `port/moves.tsv` lists the approved moves. A file at a move's destination is compared with the move's source in `vendor`.
 - `port/adapters-and-sheets.tsv` declares each adapter and facts-sheet file by path. The banned-name check skips only these files and the repo's own metadata. It also lets the golden test files of `statechart` hold one name, as [Names that stay in core](#names-that-stay-in-core) describes.
 - `port/allowed-names.tsv` holds the allow rules, one ban each.
+- `port/copied-text.tsv` grants no exemption. It holds text from a source outside `vendor` to that source. The report lists each row that a PR adds or drops, because without its row the text is free to change.
 - `port/name-exceptions.tsv` and `port/hunk-exceptions.tsv` record single lines and single hunks that the checks accept. A port deletes an upstream line only with a row in `port/hunk-exceptions.tsv` that gives the reason. Check B fails a hunk that removes more nonblank lines than it adds lines with a letter or a digit, even when each removed line names a tool. It also fails a hunk that opens an HTML comment.
 - `port/sentence-exceptions.tsv` records each sentence with no banned name that a port rewords or drops, on a line that holds a banned name. A row holds the path, upstream's sentence, and the reason, which names the rule or the section of this document that asks for the change. A row fails when the sentence is back, when `port/hunk-exceptions.tsv` records its hunk, when it is a duplicate, and when it has no reason.
 - The `deferred` and `removed` rows of `port/ledger.tsv`, and each row that goes back to `unported`.
