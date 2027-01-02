@@ -792,42 +792,63 @@ class CopiedTextTest(CheckTest):
     """Text that an adapter copies from a source that is not in vendor."""
 
     ADAPTER = "skills/setup-apstack/adapters/demo/drive-cli.md"
-    COPIED = "# Drive a CLI\n\nSend one key at a time.\n"
-    HEADER = "# Adapter\n\n**Works when** a terminal is here.\n\n"
+    COPIED = "\n# Drive a CLI\n\nSend one key at a time.\n"
+    HEADER = "# Adapter\n\n**Works when** a terminal is here.\n"
+    PROBLEM = f"{ADAPTER}: the text below its first `---` line is not the 4 lines copied from test"
+    FULL = HEADER + "\n---\n" + COPIED
 
     def setUp(self):
         super().setUp()
         self.repo.mark(self.ADAPTER, "added")
-        self.repo.write(self.ADAPTER, self.HEADER + self.COPIED)
-        self.record(3)
+        self.repo.write(self.ADAPTER, self.FULL)
+        self.record(4)
 
     def record(self, lines, digest=hashlib.sha256(COPIED.encode()).hexdigest()[:12], source="test"):
         self.repo.write("port/copied-text.tsv", f"path\tlines\tdigest\tsource\n{self.ADAPTER}\t{lines}\t{digest}\t{source}\n")
 
     def test_the_copied_text_passes_and_the_lines_above_it_are_free(self):
         self.assertPasses("b")
-        self.repo.write(self.ADAPTER, "# Other words\n\n" + self.COPIED)
+        self.repo.write(self.ADAPTER, self.FULL.replace(self.HEADER, "# Other words\n"))
         self.assertPasses("b")
 
     def test_any_edit_of_the_copied_text_fails(self):
         for name, text in {
             "reworded": self.COPIED.replace("one key", "two keys"),
             "line dropped": self.COPIED.replace("# Drive a CLI\n", ""),
+            "blank first line dropped": self.COPIED[1:],
+            "line added above the first": "Wait.\n" + self.COPIED,
             "line added at the end": self.COPIED + "Then stop.\n",
             "line added inside": self.COPIED.replace("\n\n", "\n\nWait.\n"),
             "no last newline": self.COPIED.rstrip("\n"),
             "carriage return": self.COPIED.replace("time.", "time.\r"),
         }.items():
             with self.subTest(name):
-                self.repo.write(self.ADAPTER, self.HEADER + text)
-                self.assertFails("b", f"{self.ADAPTER}: its last 3 lines are not the text copied from test")
+                self.repo.write(self.ADAPTER, self.HEADER + "\n---\n" + text)
+                self.assertFails("b", self.PROBLEM)
+
+    def test_the_line_above_the_copied_text_stays_where_it_is(self):
+        for name, text in {
+            "missing": self.HEADER + self.COPIED,
+            "doubled": self.FULL.replace("---\n", "---\n---\n"),
+            "moved up": "# Adapter\n\n---\n" + self.FULL.replace("---\n", "").removeprefix("# Adapter\n"),
+            "moved down": self.HEADER + self.COPIED.replace("\nSend", "\n---\nSend"),
+            "at the top of the file": "---\n" + self.HEADER + self.COPIED,
+            "carriage return": self.FULL.replace("---\n", "---\r\n"),
+        }.items():
+            with self.subTest(name):
+                self.repo.write(self.ADAPTER, text)
+                self.assertFails("b", self.PROBLEM)
+
+    def test_a_file_with_no_such_line_is_copied_whole(self):
+        self.repo.write(self.ADAPTER, self.COPIED)
+        self.assertPasses("b")
 
     def test_a_row_that_covers_nothing_fails(self):
-        for lines, source, problem in [("0", "test", "bad lines '0'"), ("x", "test", "bad lines 'x'"), ("3", " ", "needs its source")]:
+        for lines, source, problem in [("0", "test", "bad lines '0'"), ("x", "test", "bad lines 'x'"), ("4", " ", "needs its source"), ("3", "test", "is not the 3 lines")]:
             with self.subTest(lines=lines, source=source):
                 self.record(lines, source=source)
                 self.assertFails("b", problem)
-        self.record(3)
+        self.record(4)
         self.repo.commit("adapter")
         self.repo.remove(self.ADAPTER)
         self.assertFails("b", f"{self.ADAPTER} is not a file on main")
