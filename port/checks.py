@@ -41,6 +41,8 @@ B  1:1 diff: a file that came from vendor keeps its vendor mode. Its vendor sour
    after it. No other line of a core file is START_CHECK. The declared names are sorted and
    equal the ones that the skill's core files name as "the `<name>` capability". Each has a
    section in skills/setup-apstack/references/capabilities.md.
+   A file named in port/copied-text.tsv holds text from a source that is not in vendor. Its last lines,
+   as many as the row says, have the row's digest, so the copied text stays as its source wrote it.
 C  ledger completeness: every file on main and every vendor file is accounted for exactly
    once, every file on main is a regular file, a vendor file that an approved move covers is
    not removed, every declared adapter or sheet is on main, and only the areas DESIGN.md
@@ -65,6 +67,7 @@ DECLARED = "port/adapters-and-sheets.tsv"
 HUNK_EXCEPTIONS = "port/hunk-exceptions.tsv"
 NAME_EXCEPTIONS = "port/name-exceptions.tsv"
 SENTENCE_EXCEPTIONS = "port/sentence-exceptions.tsv"
+COPIED = "port/copied-text.tsv"
 BANNED = "port/banned-names.tsv"
 ALLOWED = "port/allowed-names.tsv"
 PROOFS = "port/proofs.tsv"
@@ -243,6 +246,7 @@ class Repo:
         self.hunk_exceptions = self._table(HUNK_EXCEPTIONS, ["path", "vendor_lines", "digest", "reason"])
         self.name_exceptions = self._table(NAME_EXCEPTIONS, ["path", "name", "digest", "reason"])
         self.sentence_exceptions = self._table(SENTENCE_EXCEPTIONS, ["path", "sentence", "reason"])
+        self.copied = self._table(COPIED, ["path", "lines", "digest", "source"])
         self.base = self._snapshot()
         self.vendor = self._tree(self.base) if self.base else {}
         self.banned = [(row.name, row.pattern) for row in self._patterns(BANNED, ["name", "pattern", "source"])]
@@ -540,8 +544,26 @@ def check_declarations(repo):
     return problems
 
 
+def check_copied_text(repo):
+    problems = []
+    for row in repo.copied:
+        where = f"{COPIED}:{row.number}: {row.path}"
+        if row.path not in repo.main:
+            problems.append(f"{where} is not a file on main")
+        elif not re.fullmatch(r"[1-9]\d*", row.lines):
+            problems.append(f"{where} has bad lines {row.lines!r}")
+        elif not row.source.strip():
+            problems.append(f"{where} needs its source")
+        else:
+            tail = "\n".join(repo.text(repo.main[row.path].blob).split("\n")[-int(row.lines) - 1:])
+            if digest(tail) != row.digest:
+                problems.append(f"{row.path}: its last {row.lines} lines are not the text copied from {row.source} "
+                                f"(digest {digest(tail)}, not {row.digest}). Put that text back.")
+    return problems
+
+
 def check_b(repo):
-    problems = check_declarations(repo)
+    problems = check_declarations(repo) + check_copied_text(repo)
     excepted = {(row.path, row.vendor_lines, row.digest): row for row in repo.hunk_exceptions}
     recorded = {(row.path, row.sentence): row for row in repo.sentence_exceptions}
     used = set()
@@ -673,6 +695,7 @@ POLICY = [
     (NAME_EXCEPTIONS, "name exceptions", "+"),
     (HUNK_EXCEPTIONS, "hunk exceptions", "+"),
     (SENTENCE_EXCEPTIONS, "sentence exceptions", "+"),
+    (COPIED, "text copied from outside vendor", "+-"),
     (LEDGER, "files deferred, removed or back to unported", "+"),
     (BANNED, "bans", "+-"),
 ]

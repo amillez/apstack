@@ -828,7 +828,7 @@ class CopiedTextTest(CheckTest):
                 self.record(lines, source=source)
                 self.assertFails("b", problem)
         self.record(3)
-        self.repo.mark(self.ADAPTER, "removed", "Gone.")
+        self.repo.commit("adapter")
         self.repo.remove(self.ADAPTER)
         self.assertFails("b", f"{self.ADAPTER} is not a file on main")
 

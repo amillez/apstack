@@ -37,6 +37,7 @@ port/adapters-and-sheets.tsv	added	Adapter and sheet files that may name tools. 
 port/allowed-names.tsv	added	Rules that let a match of one ban through check A.
 port/banned-names.tsv	added	Names that core text must not contain. Read by checks A and B.
 port/checks.py	added	Checks A, B and C.
+port/copied-text.tsv	added	Text that an adapter copies from a source that is not in vendor, with the digest that check B holds it to.
 port/evals/README.md	added	How to run a scenario, read its checks and add a harness.
 port/evals/__init__.py	added	Makes the folder a package, so the test run of port/ finds its tests.
 port/evals/adapter_starts.py	added	Finds the helpers that a session started with a command of an adapter.
