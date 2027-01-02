@@ -1,10 +1,10 @@
 # Clean up code with Cursor's `deslop` text
 
-**Works when** `git --version` prints a version. The pass runs no other tool.
+**Works when** `git rev-parse --is-inside-work-tree` prints `true`, with Git 2.30 or later, and the repository has the base branch. The pass runs no other tool.
 
 Do the pass yourself. Follow the text below the line, and edit the files in the working tree.
 
-- Where the text says "main", use the base branch that the caller passes. `git diff --merge-base <base>` prints the diff, with the changes that are not committed yet. `git status --short` also lists the new files that Git does not track.
+- Where the text says "main", use the base branch that the caller passes. `git diff --merge-base refs/heads/<base> --` prints the diff, with the changes that are not committed yet. For a branch that only the remote has, the name is `refs/remotes/<remote>/<base>`. `git status --short --untracked-files=all` also lists each new file that Git does not track.
 - When the caller passes files, edit only those.
 - In the final summary, name each thing that you changed.
 
